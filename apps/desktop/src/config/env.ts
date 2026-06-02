@@ -6,29 +6,23 @@ interface EnvConfig {
   env: Environment;
 }
 
-const configs: Record<Environment, EnvConfig> = {
-  dev: {
-    apiUrl: 'https://menufacil-api.mp1rvc.easypanel.host/api',
-    wsUrl: 'https://menufacil-api.mp1rvc.easypanel.host',
-    env: 'dev',
-  },
-  homol: {
-    apiUrl: 'https://menufacil-api-homol.mp1rvc.easypanel.host/api',
-    wsUrl: 'https://menufacil-api-homol.mp1rvc.easypanel.host',
-    env: 'homol',
-  },
-  prod: {
-    apiUrl: 'https://menufacil-api.mp1rvc.easypanel.host/api',
-    wsUrl: 'https://menufacil-api.mp1rvc.easypanel.host',
-    env: 'prod',
-  },
-};
-
 function resolveEnv(): Environment {
-  const envVar = import.meta.env.VITE_ENV as Environment | undefined;
-  if (envVar && configs[envVar]) return envVar;
-  if (import.meta.env.DEV) return 'dev';
-  return 'prod';
+  const env = import.meta.env.VITE_ENV as Environment | undefined;
+  if (env === 'dev' || env === 'homol' || env === 'prod') return env;
+  return import.meta.env.DEV ? 'dev' : 'prod';
 }
 
-export const env: EnvConfig = configs[resolveEnv()];
+function resolveApiUrl(): string {
+  const url = import.meta.env.VITE_API_URL;
+  return url ? `${url}/api` : '/api';
+}
+
+function resolveWsUrl(): string {
+  return import.meta.env.VITE_WS_URL || import.meta.env.VITE_API_URL || '/';
+}
+
+export const env: EnvConfig = {
+  env: resolveEnv(),
+  apiUrl: resolveApiUrl(),
+  wsUrl: resolveWsUrl(),
+};
