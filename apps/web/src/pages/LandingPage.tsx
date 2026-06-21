@@ -41,6 +41,7 @@ import {
   EyeOff,
   CalendarCheck,
   Map,
+  TrendingUp,
 } from 'lucide-react';
 import {
   useCheckSlugAvailabilityQuery,
@@ -104,7 +105,7 @@ function DesktopDownloadSection() {
   return (
     <section id="download" className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-gray-50 to-white">
       <div className="max-w-5xl mx-auto text-center">
-        <div className="inline-flex items-center gap-2 bg-[#FF6B35]/10 text-[#FF6B35] text-sm font-semibold px-4 py-1.5 rounded-full mb-6">
+        <div className="inline-flex items-center gap-2 bg-primary-50 text-primary text-sm font-semibold px-4 py-1.5 rounded-full mb-6">
           <Download className="w-4 h-4" />
           App Desktop
         </div>
@@ -126,16 +127,16 @@ function DesktopDownloadSection() {
               href={d.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex flex-col items-center gap-3 bg-white border border-gray-200 rounded-2xl p-6 hover:border-[#FF6B35] hover:shadow-lg hover:-translate-y-1 transition-all duration-200"
+              className="group flex flex-col items-center gap-3 bg-white border border-gray-200 rounded-2xl p-6 hover:border-primary hover:shadow-lg hover:-translate-y-1 transition-all duration-200"
             >
               <span className="text-4xl">{d.icon}</span>
               <div>
-                <p className="text-base font-bold text-gray-900 group-hover:text-[#FF6B35] transition-colors">
+                <p className="text-base font-bold text-gray-900 group-hover:text-primary transition-colors">
                   {d.label}
                 </p>
                 <p className="text-xs text-gray-400 mt-0.5">{d.size}</p>
               </div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF6B35] bg-[#FF6B35]/10 px-3 py-1.5 rounded-lg group-hover:bg-[#FF6B35] group-hover:text-white transition-all">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary bg-primary-50 px-3 py-1.5 rounded-lg group-hover:bg-primary group-hover:text-white transition-all">
                 <Download className="w-3 h-3" /> Baixar
               </span>
             </a>
@@ -149,7 +150,7 @@ function DesktopDownloadSection() {
 function slugify(text: string): string {
   return text
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9\s-]/g, '')
     .replace(/\s+/g, '-')
@@ -198,6 +199,7 @@ const HOW_IT_WORKS = [
 ];
 
 const ALL_FEATURES = [
+  { icon: TrendingUp, title: 'IA de Vendas', desc: 'Descubra seus melhores dias e horários, preveja a demanda e receba sugestões de promoção.' },
   { icon: UtensilsCrossed, title: 'Cardápio Digital', desc: 'Cardápio completo com fotos, categorias e extras personalizáveis.' },
   { icon: ClipboardList, title: 'Gestão de Pedidos', desc: 'Receba e acompanhe pedidos em tempo real do início ao fim.' },
   { icon: Monitor, title: 'KDS - Tela da Cozinha', desc: 'Display de produção para cozinha com atualização automática.' },
@@ -289,7 +291,6 @@ const STATIC_PLANS = [
     subtitle: 'Sob medida para voce',
   },
 ];
-
 
 export default function LandingPage() {
   const navigate = useNavigate();
@@ -404,183 +405,259 @@ export default function LandingPage() {
     }
   };
 
+  // Split features: first (AI) as hero card, remaining as grid
+  const [aiFeature, ...gridFeatures] = ALL_FEATURES;
+
   return (
     <div className="min-h-screen bg-white">
-      {/* ===== HEADER ===== */}
-      <header className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-lg border-b border-gray-100/80">
+
+      {/* ===== STICKY NAV ===== */}
+      <header className="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-lg border-b border-gray-100/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+          {/* Brand */}
           <div className="flex items-center gap-2.5">
             <img src="/logo-icon.png" alt="MenuFácil" className="w-9 h-9 rounded-xl" />
-            <span className="text-xl font-bold text-gray-900">
-              Menu<span className="text-[#FF6B35]">Fácil</span>
+            <span className="text-xl font-extrabold text-gray-900 tracking-tight">
+              Menu<span className="text-primary">Fácil</span>
             </span>
           </div>
 
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-600">
-            <button onClick={() => scrollToSection('como-funciona')} className="hover:text-[#FF6B35] transition-colors">Como Funciona</button>
-            <button onClick={() => scrollToSection('funcionalidades')} className="hover:text-[#FF6B35] transition-colors">Funcionalidades</button>
-            <button onClick={() => scrollToSection('planos')} className="hover:text-[#FF6B35] transition-colors">Planos</button>
-            <button onClick={() => scrollToSection('download')} className="hover:text-[#FF6B35] transition-colors">Download</button>
+          {/* Desktop nav links */}
+          <nav className="hidden md:flex items-center gap-8 text-sm font-semibold text-gray-600">
+            <button onClick={() => scrollToSection('funcionalidades')} className="hover:text-primary transition-colors">Funcionalidades</button>
+            <button onClick={() => scrollToSection('como-funciona')} className="hover:text-primary transition-colors">Como funciona</button>
+            <button onClick={() => scrollToSection('planos')} className="hover:text-primary transition-colors">Planos</button>
+            <button onClick={() => scrollToSection('download')} className="hover:text-primary transition-colors">Download</button>
           </nav>
 
+          {/* Nav CTA */}
           <div className="flex items-center gap-3">
             <button
               onClick={() => navigate('/login')}
-              className="hidden sm:inline-flex text-sm font-medium text-gray-600 hover:text-[#FF6B35] transition-colors"
+              className="hidden sm:inline-flex text-sm font-semibold text-gray-700 hover:text-primary transition-colors"
             >
               Entrar
             </button>
             <button
               onClick={() => scrollToSignup()}
-              className="bg-[#FF6B35] hover:bg-[#E55A2B] text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-all hover:shadow-lg hover:shadow-orange-200"
+              className="bg-primary hover:bg-primary-dark text-white text-sm font-bold px-5 py-2.5 rounded-xl transition-all hover:shadow-lg hover:shadow-primary-200 active:scale-95"
             >
-              Teste Gratis
+              Começar grátis
             </button>
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 text-gray-600 hover:text-gray-900"
+              className="md:hidden p-2 text-gray-600 hover:text-gray-900 transition-colors"
             >
               <Menu className="w-5 h-5" />
             </button>
           </div>
         </div>
 
+        {/* Mobile menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden bg-white border-t border-gray-100 px-4 py-4 space-y-3">
-            <button onClick={() => scrollToSection('como-funciona')} className="block w-full text-left text-sm font-medium text-gray-600 py-2 hover:text-[#FF6B35]">Como Funciona</button>
-            <button onClick={() => scrollToSection('funcionalidades')} className="block w-full text-left text-sm font-medium text-gray-600 py-2 hover:text-[#FF6B35]">Funcionalidades</button>
-            <button onClick={() => scrollToSection('planos')} className="block w-full text-left text-sm font-medium text-gray-600 py-2 hover:text-[#FF6B35]">Planos</button>
-            <button onClick={() => { setMobileMenuOpen(false); navigate('/login'); }} className="block w-full text-left text-sm font-medium text-gray-600 py-2 hover:text-[#FF6B35]">Entrar</button>
+          <div className="md:hidden bg-white border-t border-gray-100 px-4 py-4 space-y-1">
+            <button onClick={() => scrollToSection('funcionalidades')} className="block w-full text-left text-sm font-semibold text-gray-700 py-2.5 px-3 rounded-xl hover:bg-primary-50 hover:text-primary transition-colors">Funcionalidades</button>
+            <button onClick={() => scrollToSection('como-funciona')} className="block w-full text-left text-sm font-semibold text-gray-700 py-2.5 px-3 rounded-xl hover:bg-primary-50 hover:text-primary transition-colors">Como funciona</button>
+            <button onClick={() => scrollToSection('planos')} className="block w-full text-left text-sm font-semibold text-gray-700 py-2.5 px-3 rounded-xl hover:bg-primary-50 hover:text-primary transition-colors">Planos</button>
+            <button onClick={() => { setMobileMenuOpen(false); navigate('/login'); }} className="block w-full text-left text-sm font-semibold text-gray-700 py-2.5 px-3 rounded-xl hover:bg-primary-50 hover:text-primary transition-colors">Entrar</button>
           </div>
         )}
       </header>
 
       {/* ===== HERO ===== */}
-      <section className="relative pt-28 pb-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-orange-50 via-white to-amber-50" />
-        <div className="absolute top-20 right-0 w-96 h-96 bg-orange-100 rounded-full blur-3xl opacity-40" />
-        <div className="absolute bottom-0 left-0 w-80 h-80 bg-amber-100 rounded-full blur-3xl opacity-30" />
+      <section className="relative pt-24 pb-20 px-4 sm:px-6 lg:px-8 overflow-hidden bg-white">
+        {/* Subtle green ambient blobs */}
+        <div className="absolute inset-0 bg-gradient-to-br from-primary-50/60 via-white to-white pointer-events-none" />
+        <div className="absolute top-16 right-0 w-[480px] h-[480px] bg-primary-100/40 rounded-full blur-3xl opacity-60 pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-80 h-80 bg-primary-50 rounded-full blur-3xl opacity-30 pointer-events-none" />
 
-        <div className="relative max-w-7xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 bg-orange-100/80 text-[#FF6B35] text-sm font-semibold px-4 py-2 rounded-full mb-8 backdrop-blur-sm">
-            <Sparkles className="w-4 h-4" />
-            Plataforma completa para seu restaurante
-          </div>
+        <div className="relative max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-12 items-center">
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold text-gray-900 leading-[1.1] mb-6 tracking-tight">
-            O sistema de delivery
-            <br />
-            que <span className="text-[#FF6B35] relative">
-              vende sozinho
-              <svg className="absolute -bottom-2 left-0 w-full" viewBox="0 0 300 12" fill="none"><path d="M2 8 C60 2, 200 2, 298 8" stroke="#FF6B35" strokeWidth="3" strokeLinecap="round" opacity="0.3" /></svg>
-            </span>
-          </h1>
+            {/* Left: copy */}
+            <div>
+              {/* Eyebrow pill */}
+              <div className="inline-flex items-center gap-2 bg-primary-50 border border-primary-100 text-primary-dark text-[13px] font-bold px-4 py-2 rounded-full mb-6 tracking-wide">
+                <Sparkles className="w-3.5 h-3.5" />
+                Sistema + IA para restaurantes
+              </div>
 
-          <p className="text-lg sm:text-xl text-gray-600 max-w-2xl mx-auto mb-10 leading-relaxed">
-            O sistema completo para delivery, retirada e atendimento presencial.
-            <strong className="text-gray-700"> Sem taxa por pedido.</strong> Tudo por um valor fixo mensal.
-          </p>
+              <h1 className="text-4xl sm:text-5xl lg:text-[52px] xl:text-6xl font-extrabold text-gray-900 leading-[1.08] mb-5 tracking-tight">
+                Seu restaurante vendendo{' '}
+                <span className="text-primary">mais</span>
+                , todo dia
+              </h1>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-8">
-            <button
-              onClick={() => scrollToSignup()}
-              className="w-full sm:w-auto bg-[#FF6B35] hover:bg-[#E55A2B] text-white font-bold px-8 py-4 rounded-2xl text-lg transition-all hover:shadow-xl hover:shadow-orange-200 hover:-translate-y-0.5 flex items-center justify-center gap-2"
-            >
-              Teste Gratis por 7 Dias
-              <ArrowRight className="w-5 h-5" />
-            </button>
-            <button
-              onClick={() => scrollToSection('como-funciona')}
-              className="w-full sm:w-auto bg-white border-2 border-gray-200 hover:border-[#FF6B35] text-gray-700 hover:text-[#FF6B35] font-semibold px-8 py-4 rounded-2xl text-lg transition-all flex items-center justify-center gap-2 shadow-sm"
-            >
-              Como funciona?
-            </button>
-          </div>
+              <p className="text-lg text-gray-600 max-w-xl mb-8 leading-relaxed">
+                Cardápio digital, delivery, PDV e uma IA que mostra <strong className="text-gray-800 font-semibold">quando e o que</strong> seu restaurante vende mais. Tudo numa plataforma só — e <strong className="text-gray-800 font-semibold">sem taxa por pedido</strong>.
+              </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-gray-500">
-            <span className="flex items-center gap-1.5"><Check className="w-4 h-4 text-green-500" /> 7 dias gratis</span>
-            <span className="flex items-center gap-1.5"><Check className="w-4 h-4 text-green-500" /> Sem cartão de crédito</span>
-            <span className="flex items-center gap-1.5"><Check className="w-4 h-4 text-green-500" /> Sem taxa por pedido</span>
-            <span className="flex items-center gap-1.5"><Check className="w-4 h-4 text-green-500" /> Cancele quando quiser</span>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-7">
+                <button
+                  onClick={() => scrollToSignup()}
+                  className="bg-primary hover:bg-primary-dark text-white font-bold px-8 py-4 rounded-xl text-base transition-all hover:shadow-xl hover:shadow-primary-200 hover:-translate-y-0.5 active:scale-95 flex items-center justify-center gap-2"
+                >
+                  Começar grátis
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => scrollToSection('como-funciona')}
+                  className="bg-white border-2 border-gray-200 hover:border-primary text-gray-700 hover:text-primary font-semibold px-8 py-4 rounded-xl text-base transition-all flex items-center justify-center gap-2 shadow-sm"
+                >
+                  Ver como funciona
+                </button>
+              </div>
+
+              {/* Trust line */}
+              <div className="flex items-center gap-3 text-sm text-gray-500">
+                <span className="text-amber-500 tracking-widest text-base">★★★★★</span>
+                <span>+500 restaurantes · sem taxa por pedido · cancele quando quiser</span>
+              </div>
+            </div>
+
+            {/* Right: dark product-preview card */}
+            <div className="hidden lg:block">
+              <div className="bg-[#0F1A14] rounded-2xl p-3.5 shadow-[0_30px_60px_-20px_rgba(15,26,20,0.50)]">
+                {/* macOS-style dots */}
+                <div className="flex gap-1.5 px-1.5 pb-3 pt-0.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#2A3A30]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#2A3A30]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#2A3A30]" />
+                </div>
+                {/* Inner light panel */}
+                <div className="bg-gray-50 rounded-xl p-3.5">
+                  {/* Stat tiles row */}
+                  <div className="grid grid-cols-3 gap-2 mb-2.5">
+                    <div className="bg-primary rounded-xl p-3">
+                      <p className="text-[10px] font-bold text-white/80 uppercase tracking-wider mb-1">Vendas hoje</p>
+                      <p className="text-xl font-extrabold text-white tracking-tight">R$ 3.480</p>
+                    </div>
+                    <div className="bg-white border border-gray-200 rounded-xl p-3">
+                      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Pedidos</p>
+                      <p className="text-xl font-extrabold text-gray-900 tracking-tight">52</p>
+                    </div>
+                    <div className="bg-white border border-gray-200 rounded-xl p-3">
+                      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Ticket médio</p>
+                      <p className="text-xl font-extrabold text-gray-900 tracking-tight">R$ 66</p>
+                    </div>
+                  </div>
+                  {/* Live order list */}
+                  <div className="space-y-2">
+                    {[
+                      { id: '#1042', name: 'Ana Souza', item: '2x Pizza Margherita', status: 'Preparando', amber: true },
+                      { id: '#1041', name: 'João Lima', item: '1x Combo Burger', status: 'Entregue', amber: false },
+                      { id: '#1040', name: 'Maria Reis', item: '3x Açaí 500ml', status: 'Entregue', amber: false },
+                    ].map((order) => (
+                      <div key={order.id} className="flex items-center justify-between bg-white border border-gray-100 rounded-xl px-3 py-2.5">
+                        <div>
+                          <p className="text-[13px] font-bold text-gray-900">{order.id} · {order.name}</p>
+                          <p className="text-[11px] text-gray-500 mt-0.5">{order.item}</p>
+                        </div>
+                        <span className={`text-[10.5px] font-bold px-2.5 py-1 rounded-full ${order.amber ? 'bg-amber-100 text-amber-700' : 'bg-primary-100 text-primary-dark'}`}>
+                          {order.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ===== BUSINESS TYPES ===== */}
-      <section className="py-12 px-4 sm:px-6 lg:px-8 bg-white border-y border-gray-100">
-        <div className="max-w-7xl mx-auto">
-          <p className="text-center text-sm font-semibold text-gray-400 uppercase tracking-wider mb-8">
-            Ideal para todo tipo de negocio
-          </p>
-          <div className="flex flex-wrap justify-center gap-4 sm:gap-6">
-            {BUSINESS_TYPES.map((biz) => (
-              <div
-                key={biz.label}
-                className="flex flex-col items-center gap-2 px-4 py-3 rounded-2xl hover:bg-orange-50 transition-colors cursor-default group"
-              >
-                <div className="w-14 h-14 rounded-2xl bg-gray-50 group-hover:bg-white border border-gray-100 group-hover:border-orange-200 flex items-center justify-center transition-all group-hover:shadow-md">
-                  <biz.icon className="w-6 h-6 text-gray-400 group-hover:text-[#FF6B35] transition-colors" />
-                </div>
-                <span className="text-xs font-medium text-gray-500 group-hover:text-gray-700 transition-colors">{biz.label}</span>
+      {/* ===== STATS STRIP ===== */}
+      <div className="border-y border-gray-100 bg-gray-50/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-around flex-wrap gap-6 py-7">
+            {[
+              { n: '500+', l: 'Restaurantes ativos' },
+              { n: '2M+', l: 'Pedidos processados' },
+              { n: '+27%', l: 'Vendas no 1º mês¹' },
+              { n: '4,9★', l: 'Avaliação dos lojistas' },
+            ].map((m) => (
+              <div key={m.l} className="text-center px-4">
+                <p className="text-3xl font-extrabold text-primary tracking-tight">{m.n}</p>
+                <p className="text-sm text-gray-500 mt-1">{m.l}</p>
               </div>
             ))}
           </div>
+          <p className="text-center text-[10px] text-gray-400 pb-3">¹ média dos clientes</p>
         </div>
-      </section>
+      </div>
 
-      {/* ===== HOW IT WORKS ===== */}
-      <section id="como-funciona" className="py-20 px-4 sm:px-6 lg:px-8 bg-white">
+      {/* ===== FEATURES BENTO GRID ===== */}
+      <section id="funcionalidades" className="py-20 px-4 sm:px-6 lg:px-8 bg-white">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <span className="text-[#FF6B35] font-semibold text-sm uppercase tracking-wider">Simples e rapido</span>
-            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mt-3 mb-4">
-              Comece a vender em 3 passos
+          <div className="text-center mb-14">
+            <span className="text-xs font-extrabold text-primary uppercase tracking-[.1em]">Funcionalidades</span>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mt-3 mb-3 tracking-tight">
+              Tudo pra vender mais e gerir melhor
             </h2>
-            <p className="text-gray-500 text-lg max-w-xl mx-auto">
-              Configure seu restaurante em minutos e comece a receber pedidos hoje mesmo.
+            <p className="text-gray-500 text-lg max-w-2xl mx-auto leading-relaxed">
+              Da cozinha ao caixa, do delivery à fidelização — e uma IA trabalhando pelo seu lucro.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
-            {HOW_IT_WORKS.map((item, i) => (
-              <div key={item.step} className="relative text-center">
-                {i < HOW_IT_WORKS.length - 1 && (
-                  <div className="hidden md:block absolute top-10 left-[60%] w-[80%] h-[2px] bg-gradient-to-r from-orange-200 to-orange-100" />
-                )}
-                <div className="relative inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-[#FF6B35] to-[#E55A2B] rounded-3xl mb-6 shadow-lg shadow-orange-200">
-                  <item.icon className="w-8 h-8 text-white" />
-                  <span className="absolute -top-2 -right-2 w-7 h-7 bg-white rounded-full border-2 border-[#FF6B35] text-[#FF6B35] text-xs font-bold flex items-center justify-center shadow-sm">
-                    {item.step}
-                  </span>
-                </div>
-                <h3 className="text-lg font-bold text-gray-900 mb-2">{item.title}</h3>
-                <p className="text-gray-500 text-sm leading-relaxed max-w-xs mx-auto">{item.description}</p>
+          {/* AI feature hero card + wide dark card row */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+            {/* AI tall card (green gradient) */}
+            <div className="lg:row-span-2 bg-gradient-to-br from-primary to-primary-dark rounded-2xl p-7 text-white flex flex-col">
+              <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center mb-5">
+                <aiFeature.icon className="w-6 h-6 text-white" />
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
+              <h3 className="text-2xl font-extrabold mb-3 tracking-tight">{aiFeature.title}</h3>
+              <p className="text-white/85 text-sm leading-relaxed mb-6">
+                A IA do MenuFácil analisa seu histórico e mostra os <strong className="text-white">melhores dias e horários para vender</strong>, prevê a demanda e sugere a promoção certa na hora certa — pra você nunca mais perder pedido.
+              </p>
+              <ul className="space-y-2.5 mt-auto">
+                {['Melhores dias e horários', 'Previsão de demanda', 'Sugestão de promoções'].map((b) => (
+                  <li key={b} className="flex items-center gap-2.5 text-sm">
+                    <span className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
+                      <Check className="w-3 h-3 text-white" />
+                    </span>
+                    {b}
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-      {/* ===== FEATURES GRID ===== */}
-      <section id="funcionalidades" className="py-20 px-4 sm:px-6 lg:px-8 bg-gray-50">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <span className="text-[#FF6B35] font-semibold text-sm uppercase tracking-wider">Funcionalidades</span>
-            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mt-3 mb-4">
-              Tudo que voce precisa em um so lugar
-            </h2>
-            <p className="text-gray-500 text-lg max-w-2xl mx-auto">
-              Do cardapio digital ao controle financeiro, todas as ferramentas para gerenciar seu restaurante.
-            </p>
+            {/* Wide dark card — Relatórios */}
+            <div className="lg:col-span-2 bg-[#0F1A14] rounded-2xl p-7 text-white flex items-center gap-6">
+              <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center flex-shrink-0">
+                <BarChart3 className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold mb-1.5">Relatórios em tempo real</h3>
+                <p className="text-white/75 text-sm leading-relaxed">Vendas, ticket médio, produtos campeões e desempenho da equipe — decisões com dados, na hora.</p>
+              </div>
+            </div>
+
+            {/* Two regular cards in the second row of wide dark card column */}
+            <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {gridFeatures.slice(0, 2).map((feat) => (
+                <div
+                  key={feat.title}
+                  className="group bg-white border border-gray-100 rounded-2xl p-6 hover:border-primary-100 hover:shadow-lg hover:shadow-primary-50 transition-all duration-200 hover:-translate-y-0.5"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-primary-50 text-primary flex items-center justify-center mb-4 group-hover:bg-primary group-hover:text-white transition-colors duration-200">
+                    <feat.icon className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-sm font-bold text-gray-900 mb-1.5">{feat.title}</h3>
+                  <p className="text-gray-500 text-xs leading-relaxed">{feat.desc}</p>
+                </div>
+              ))}
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {ALL_FEATURES.map((feat) => (
+          {/* Remaining features grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {gridFeatures.slice(2).map((feat) => (
               <div
                 key={feat.title}
-                className="group bg-white p-5 rounded-2xl border border-gray-100 hover:border-orange-200 hover:shadow-lg hover:shadow-orange-50 transition-all duration-300 hover:-translate-y-0.5"
+                className="group bg-white border border-gray-100 rounded-2xl p-5 hover:border-primary-100 hover:shadow-lg hover:shadow-primary-50 transition-all duration-200 hover:-translate-y-0.5"
               >
-                <div className="w-11 h-11 rounded-xl bg-orange-50 text-[#FF6B35] flex items-center justify-center mb-3 group-hover:bg-[#FF6B35] group-hover:text-white transition-colors duration-300">
+                <div className="w-10 h-10 rounded-xl bg-primary-50 text-primary flex items-center justify-center mb-3 group-hover:bg-primary group-hover:text-white transition-colors duration-200">
                   <feat.icon className="w-5 h-5" />
                 </div>
                 <h3 className="text-sm font-bold text-gray-900 mb-1">{feat.title}</h3>
@@ -591,59 +668,105 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ===== PRICING ===== */}
-      <section id="planos" className="py-20 px-4 sm:px-6 lg:px-8 bg-white">
+      {/* ===== BUSINESS TYPES STRIP ===== */}
+      <div className="py-12 px-4 sm:px-6 lg:px-8 border-y border-gray-100 bg-gray-50/50">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <span className="text-[#FF6B35] font-semibold text-sm uppercase tracking-wider">Planos</span>
-            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mt-3 mb-4">
-              Escolha o plano ideal para voce
+          <p className="text-center text-xs font-extrabold text-gray-400 uppercase tracking-[.12em] mb-8">
+            Atende todo tipo de negócio
+          </p>
+          <div className="flex flex-wrap justify-center gap-4 sm:gap-6">
+            {BUSINESS_TYPES.map((biz) => (
+              <div
+                key={biz.label}
+                className="flex flex-col items-center gap-2 px-4 py-3 rounded-2xl hover:bg-primary-50 transition-colors cursor-default group"
+              >
+                <div className="w-13 h-13 rounded-2xl bg-white border border-gray-100 group-hover:border-primary-200 flex items-center justify-center transition-all group-hover:shadow-md">
+                  <biz.icon className="w-6 h-6 text-gray-400 group-hover:text-primary transition-colors" />
+                </div>
+                <span className="text-xs font-semibold text-gray-500 group-hover:text-gray-700 transition-colors">{biz.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ===== HOW IT WORKS ===== */}
+      <section id="como-funciona" className="py-20 px-4 sm:px-6 lg:px-8 bg-white">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-14">
+            <span className="text-xs font-extrabold text-primary uppercase tracking-[.1em]">Como funciona</span>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mt-3 mb-4 tracking-tight">
+              No ar hoje, vendendo amanhã
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
+            {HOW_IT_WORKS.map((item, i) => (
+              <div key={item.step} className="relative text-center">
+                {i < HOW_IT_WORKS.length - 1 && (
+                  <div className="hidden md:block absolute top-[23px] left-[58%] w-[84%] h-[2px] bg-gradient-to-r from-primary-200 to-primary-50" />
+                )}
+                <div className="relative inline-flex items-center justify-center w-[46px] h-[46px] bg-primary rounded-[14px] mb-5 mx-auto">
+                  <span className="text-lg font-extrabold text-white">{item.step}</span>
+                </div>
+                <h3 className="text-base font-bold text-gray-900 mb-2">{item.title}</h3>
+                <p className="text-gray-500 text-sm leading-relaxed max-w-xs mx-auto">{item.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ===== PRICING ===== */}
+      <section id="planos" className="py-20 px-4 sm:px-6 lg:px-8 bg-gray-50">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-14">
+            <span className="text-xs font-extrabold text-primary uppercase tracking-[.1em]">Planos</span>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mt-3 mb-3 tracking-tight">
+              Escolha o plano e comece a vender
             </h2>
             <p className="text-gray-500 text-lg max-w-xl mx-auto">
-              Todos os planos incluem <strong className="text-gray-700">7 dias gratis</strong> e sem taxa por pedido.
+              7 dias grátis. Sem cartão de crédito. Cancele quando quiser.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 max-w-6xl mx-auto">
             {STATIC_PLANS.map((plan) => {
-              const isHighlighted = plan.badge === 'Popular' || plan.badge === 'Recomendado';
+              const isPopular = plan.badge === 'Popular';
+              const isHighlighted = isPopular || plan.badge === 'Recomendado';
               const isPremium = plan.price === null;
               return (
                 <div
                   key={plan.id}
-                  className={`relative rounded-3xl p-6 flex flex-col transition-all duration-300 hover:-translate-y-1 ${
-                    isHighlighted
-                      ? 'bg-gradient-to-br from-[#FF6B35] to-[#E55A2B] text-white shadow-2xl shadow-orange-200 ring-4 ring-orange-100'
-                      : 'bg-white border-2 border-gray-100 shadow-sm hover:border-orange-200 hover:shadow-lg'
+                  className={`relative rounded-2xl p-6 flex flex-col transition-all duration-200 hover:-translate-y-1 ${
+                    isPopular
+                      ? 'bg-white border-2 border-primary shadow-[0_18px_40px_-18px_rgba(22,163,74,0.40)]'
+                      : 'bg-white border border-gray-200 hover:border-primary-200 hover:shadow-lg'
                   }`}
                 >
                   {plan.badge && (
-                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-yellow-400 text-yellow-900 text-xs font-bold px-4 py-1 rounded-full shadow-md flex items-center gap-1 whitespace-nowrap">
+                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-primary text-white text-xs font-bold px-4 py-1 rounded-full shadow-md flex items-center gap-1 whitespace-nowrap">
                       <Star className="w-3 h-3" /> {plan.badge.toUpperCase()}
                     </div>
                   )}
 
-                  <h3 className={`text-xl font-bold mb-2 ${isHighlighted ? 'text-white' : 'text-gray-900'}`}>
-                    {plan.name}
-                  </h3>
+                  <p className="text-sm font-bold text-gray-500 mb-1">{plan.name}</p>
 
-                  <p className={`text-xs leading-relaxed mb-5 ${isHighlighted ? 'text-white/80' : 'text-gray-500'}`}>
+                  <p className="text-xs text-gray-400 leading-relaxed mb-5">
                     {plan.description}
                   </p>
 
                   {plan.price !== null ? (
-                    <div className="flex items-baseline gap-1 mb-6">
-                      <span className={`text-sm ${isHighlighted ? 'text-white/70' : 'text-gray-400'}`}>R$</span>
-                      <span className={`text-4xl font-extrabold ${isHighlighted ? 'text-white' : 'text-gray-900'}`}>
+                    <div className="flex items-baseline gap-1 mb-5">
+                      <span className="text-sm text-gray-400">R$</span>
+                      <span className="text-4xl font-extrabold text-gray-900 tracking-tight">
                         {plan.price}
                       </span>
-                      <span className={`text-sm ${isHighlighted ? 'text-white/70' : 'text-gray-400'}`}>/mes</span>
+                      <span className="text-sm text-gray-400">/mês</span>
                     </div>
                   ) : (
-                    <div className="mb-6">
-                      <span className={`text-sm font-medium ${isHighlighted ? 'text-white/70' : 'text-gray-400'}`}>
-                        Valor sob consulta
-                      </span>
+                    <div className="mb-5">
+                      <span className="text-sm font-medium text-gray-400">Valor sob consulta</span>
                     </div>
                   )}
 
@@ -655,42 +778,40 @@ export default function LandingPage() {
                         scrollToSignup(plan.id);
                       }
                     }}
-                    className={`w-full py-3 rounded-xl font-bold transition-all text-sm mb-6 ${
-                      isHighlighted
-                        ? 'bg-white text-[#FF6B35] hover:bg-gray-50 shadow-lg'
-                        : 'bg-[#FF6B35] text-white hover:bg-[#E55A2B] hover:shadow-lg hover:shadow-orange-200'
+                    className={`w-full py-3 rounded-xl font-bold transition-all text-sm mb-5 active:scale-95 ${
+                      isPopular
+                        ? 'bg-primary text-white hover:bg-primary-dark hover:shadow-lg hover:shadow-primary-200'
+                        : 'bg-white border-2 border-gray-200 text-gray-700 hover:border-primary hover:text-primary'
                     }`}
                   >
                     {plan.cta}
                   </button>
 
                   {plan.inheritsFrom && (
-                    <p className={`text-xs font-semibold mb-3 ${isHighlighted ? 'text-white/70' : 'text-gray-400'}`}>
-                      Tem tudo do {plan.inheritsFrom} e mais:
+                    <p className="text-xs font-semibold text-gray-400 mb-2.5">
+                      Tudo do {plan.inheritsFrom} e mais:
                     </p>
                   )}
                   {isPremium && (
-                    <p className={`text-xs font-semibold mb-3 ${isHighlighted ? 'text-white/70' : 'text-gray-400'}`}>
+                    <p className="text-xs font-semibold text-gray-400 mb-2.5">
                       {'subtitle' in plan ? (plan as any).subtitle : 'Sob medida para voce'}
                     </p>
                   )}
                   {!plan.inheritsFrom && !isPremium && (
-                    <p className={`text-xs font-semibold mb-3 ${isHighlighted ? 'text-white/70' : 'text-gray-400'}`}>
+                    <p className="text-xs font-semibold text-gray-400 mb-2.5">
                       Este plano inclui:
                     </p>
                   )}
 
                   <ul className="space-y-2.5 flex-1">
                     {plan.features.map((feat) => (
-                      <li key={feat} className="flex items-center gap-2 text-sm">
+                      <li key={feat} className="flex items-center gap-2 text-sm text-gray-600">
                         <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 ${
-                          isHighlighted ? 'bg-white/20' : 'bg-green-50'
+                          isHighlighted ? 'bg-primary-50' : 'bg-primary-50'
                         }`}>
-                          <Check className={`w-3 h-3 ${isHighlighted ? 'text-white' : 'text-green-600'}`} />
+                          <Check className="w-3 h-3 text-primary" />
                         </div>
-                        <span className={isHighlighted ? 'text-white/90' : 'text-gray-600'}>
-                          {feat}
-                        </span>
+                        {feat}
                       </li>
                     ))}
                   </ul>
@@ -701,23 +822,41 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ===== CTA BAND ===== */}
+      <section className="py-16 px-4 sm:px-6 lg:px-8 bg-white">
+        <div className="max-w-5xl mx-auto">
+          <div className="bg-gradient-to-br from-primary to-primary-900 rounded-3xl p-10 sm:p-14 text-center text-white">
+            <h2 className="text-3xl sm:text-4xl font-extrabold mb-3 tracking-tight">Pronto para vender mais?</h2>
+            <p className="text-white/85 text-lg mb-8 max-w-lg mx-auto leading-relaxed">
+              Junte-se a centenas de restaurantes que já crescem com o MenuFácil. 7 dias grátis, sem cartão.
+            </p>
+            <button
+              onClick={() => scrollToSignup()}
+              className="inline-flex items-center gap-2 bg-white text-primary font-bold px-8 py-4 rounded-xl text-base hover:bg-gray-50 transition-all active:scale-95 hover:shadow-xl"
+            >
+              Criar minha conta grátis →
+            </button>
+          </div>
+        </div>
+      </section>
+
       {/* ===== SIGNUP FORM ===== */}
-      <section id="cadastro" ref={signupRef} className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-gray-50 to-white">
+      <section id="cadastro" ref={signupRef} className="py-20 px-4 sm:px-6 lg:px-8 bg-gray-50">
         <div className="max-w-xl mx-auto">
           <div className="text-center mb-10">
-            <span className="text-[#FF6B35] font-semibold text-sm uppercase tracking-wider">Cadastro</span>
-            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mt-3 mb-4">
-              Crie sua conta gratis
+            <span className="text-xs font-extrabold text-primary uppercase tracking-[.1em]">Cadastro</span>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mt-3 mb-3 tracking-tight">
+              Crie sua conta grátis
             </h2>
             <p className="text-gray-500 text-lg">
-              Configure em minutos. <strong className="text-gray-700">7 dias gratis</strong>, sem compromisso.
+              Configure em minutos. <strong className="text-gray-700">7 dias grátis</strong>, sem compromisso.
             </p>
           </div>
 
           {submitSuccess ? (
-            <div className="text-center p-10 rounded-3xl bg-green-50 border-2 border-green-200">
-              <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-5">
-                <Check className="w-10 h-10 text-green-600" />
+            <div className="text-center p-10 rounded-2xl bg-primary-50 border-2 border-primary-200">
+              <div className="w-20 h-20 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-5">
+                <Check className="w-10 h-10 text-primary" />
               </div>
               <h3 className="text-2xl font-bold text-gray-900 mb-3">Conta criada com sucesso!</h3>
               <p className="text-gray-600 mb-8">
@@ -725,20 +864,20 @@ export default function LandingPage() {
               </p>
               <button
                 onClick={() => navigate('/login')}
-                className="inline-flex items-center gap-2 bg-[#FF6B35] hover:bg-[#E55A2B] text-white font-bold px-8 py-4 rounded-xl transition-all hover:shadow-lg hover:shadow-orange-200"
+                className="inline-flex items-center gap-2 bg-primary hover:bg-primary-dark text-white font-bold px-8 py-4 rounded-xl transition-all hover:shadow-lg hover:shadow-primary-200 active:scale-95"
               >
                 Acessar painel admin
                 <ArrowRight className="w-5 h-5" />
               </button>
               <p className="mt-6 text-sm text-gray-500">
-                Seu cardapio digital:{' '}
-                <a href={`/${createdSlug}`} className="font-semibold text-[#FF6B35] hover:underline">
+                Seu cardápio digital:{' '}
+                <a href={`/${createdSlug}`} className="font-semibold text-primary hover:underline">
                   menufacil.com/{createdSlug}
                 </a>
               </p>
             </div>
           ) : (
-            <div className="bg-white rounded-3xl shadow-xl shadow-gray-200/50 border border-gray-100 p-8">
+            <div className="bg-white rounded-2xl shadow-xl shadow-gray-200/60 border border-gray-100 p-8">
               <form onSubmit={handleSubmit} className="space-y-5">
                 {/* Name */}
                 <div>
@@ -752,7 +891,7 @@ export default function LandingPage() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Ex: Pizzaria do Joao"
-                    className="w-full px-4 py-3 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:border-[#FF6B35] focus:ring-2 focus:ring-[#FF6B35]/20 outline-none transition-all"
+                    className="w-full px-4 py-3 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
                   />
                 </div>
 
@@ -775,12 +914,12 @@ export default function LandingPage() {
                           setSlugManuallyEdited(true);
                           setSlug(slugify(e.target.value));
                         }}
-                        className="w-full px-4 py-3 rounded-r-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:border-[#FF6B35] focus:ring-2 focus:ring-[#FF6B35]/20 outline-none transition-all"
+                        className="w-full px-4 py-3 rounded-r-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
                         placeholder="pizzaria-do-joao"
                       />
                       <div className="absolute right-3 top-1/2 -translate-y-1/2">
                         {slugChecking && <Loader2 className="w-4 h-4 animate-spin text-gray-400" />}
-                        {!slugChecking && slugAvailable === true && <Check className="w-4 h-4 text-green-500" />}
+                        {!slugChecking && slugAvailable === true && <Check className="w-4 h-4 text-primary" />}
                         {!slugChecking && slugAvailable === false && <X className="w-4 h-4 text-red-500" />}
                       </div>
                     </div>
@@ -789,7 +928,7 @@ export default function LandingPage() {
                     <p className="mt-1.5 text-xs text-red-500 font-medium">Este endereço já está em uso.</p>
                   )}
                   {!slugChecking && slugAvailable === true && (
-                    <p className="mt-1.5 text-xs text-green-600 font-medium">Endereço disponível!</p>
+                    <p className="mt-1.5 text-xs text-primary font-medium">Endereço disponível!</p>
                   )}
                 </div>
 
@@ -806,7 +945,7 @@ export default function LandingPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="seu@email.com"
-                      className="w-full px-4 py-3 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:border-[#FF6B35] focus:ring-2 focus:ring-[#FF6B35]/20 outline-none transition-all"
+                      className="w-full px-4 py-3 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
                     />
                   </div>
                   <div>
@@ -819,7 +958,7 @@ export default function LandingPage() {
                       value={phone}
                       onChange={(e) => setPhone(formatPhoneInput(e.target.value))}
                       placeholder="(11) 99999-9999"
-                      className="w-full px-4 py-3 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:border-[#FF6B35] focus:ring-2 focus:ring-[#FF6B35]/20 outline-none transition-all"
+                      className="w-full px-4 py-3 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
                     />
                   </div>
                 </div>
@@ -838,7 +977,7 @@ export default function LandingPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Mínimo 6 caracteres"
-                      className="w-full px-4 py-3 pr-12 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:border-[#FF6B35] focus:ring-2 focus:ring-[#FF6B35]/20 outline-none transition-all"
+                      className="w-full px-4 py-3 pr-12 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
                     />
                     <button
                       type="button"
@@ -861,7 +1000,7 @@ export default function LandingPage() {
                         key={plan.id}
                         className={`relative flex flex-col items-center p-3 sm:p-4 rounded-xl border-2 cursor-pointer transition-all ${
                           selectedPlanId === plan.id
-                            ? 'border-[#FF6B35] bg-orange-50 shadow-md shadow-orange-100'
+                            ? 'border-primary bg-primary-50 shadow-md shadow-primary-100'
                             : 'border-gray-200 hover:border-gray-300'
                         }`}
                       >
@@ -874,10 +1013,10 @@ export default function LandingPage() {
                           className="sr-only"
                         />
                         <span className="text-xs sm:text-sm font-bold text-gray-900">{plan.name}</span>
-                        <span className="text-sm sm:text-base font-extrabold text-[#FF6B35]">R${plan.price}</span>
-                        <span className="text-[10px] text-gray-400">/mes</span>
+                        <span className="text-sm sm:text-base font-extrabold text-primary">R${plan.price}</span>
+                        <span className="text-[10px] text-gray-400">/mês</span>
                         {selectedPlanId === plan.id && (
-                          <div className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-[#FF6B35] rounded-full flex items-center justify-center shadow-sm">
+                          <div className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-primary rounded-full flex items-center justify-center shadow-sm">
                             <Check className="w-3 h-3 text-white" />
                           </div>
                         )}
@@ -895,7 +1034,7 @@ export default function LandingPage() {
                 <button
                   type="submit"
                   disabled={submitting || slugAvailable === false}
-                  className="w-full bg-[#FF6B35] hover:bg-[#E55A2B] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-4 rounded-xl text-lg transition-all hover:shadow-lg hover:shadow-orange-200 flex items-center justify-center gap-2"
+                  className="w-full bg-primary hover:bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-4 rounded-xl text-base transition-all hover:shadow-lg hover:shadow-primary-200 active:scale-95 flex items-center justify-center gap-2"
                 >
                   {submitting ? (
                     <>
@@ -904,14 +1043,14 @@ export default function LandingPage() {
                     </>
                   ) : (
                     <>
-                      Criar minha conta gratis
+                      Criar minha conta grátis
                       <ArrowRight className="w-5 h-5" />
                     </>
                   )}
                 </button>
 
                 <p className="text-center text-xs text-gray-400">
-                  Ao criar sua conta, voce concorda com nossos Termos de Uso e Politica de Privacidade.
+                  Ao criar sua conta, você concorda com nossos Termos de Uso e Política de Privacidade.
                 </p>
               </form>
             </div>
@@ -923,30 +1062,57 @@ export default function LandingPage() {
       <DesktopDownloadSection />
 
       {/* ===== FOOTER ===== */}
-      <footer className="py-12 px-4 sm:px-6 lg:px-8 bg-gray-900">
+      <footer className="bg-[#0F1A14] text-gray-400 pt-12 pb-8 px-4 sm:px-6 lg:px-8 mt-0">
         <div className="max-w-7xl mx-auto">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-8">
-            <div className="flex items-center gap-3">
-              <img src="/logo-icon.png" alt="MenuFácil" className="w-10 h-10 rounded-xl" />
-              <span className="text-xl font-bold text-white">
-                Menu<span className="text-[#FF6B35]">Fácil</span>
-              </span>
+          <div className="flex flex-col sm:flex-row justify-between gap-10 pb-10">
+            {/* Brand + tagline */}
+            <div className="max-w-xs">
+              <div className="flex items-center gap-2.5 mb-4">
+                <img src="/logo-icon.png" alt="MenuFácil" className="w-9 h-9 rounded-xl" />
+                <span className="text-xl font-extrabold text-white tracking-tight">
+                  Menu<span className="text-primary">Fácil</span>
+                </span>
+              </div>
+              <p className="text-sm text-gray-500 leading-relaxed">
+                A plataforma completa para o seu restaurante vender mais e gerir melhor.
+              </p>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-gray-400">
-              <button onClick={() => scrollToSection('como-funciona')} className="hover:text-white transition-colors">Como Funciona</button>
-              <button onClick={() => scrollToSection('funcionalidades')} className="hover:text-white transition-colors">Funcionalidades</button>
-              <button onClick={() => scrollToSection('planos')} className="hover:text-white transition-colors">Planos</button>
-              <button onClick={() => scrollToSignup()} className="hover:text-white transition-colors">Cadastro</button>
+            {/* Footer columns */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-8">
+              <div>
+                <h4 className="text-white text-sm font-bold mb-3">Produto</h4>
+                <div className="space-y-2">
+                  <button onClick={() => scrollToSection('funcionalidades')} className="block text-sm text-gray-500 hover:text-white transition-colors">Funcionalidades</button>
+                  <button onClick={() => scrollToSection('planos')} className="block text-sm text-gray-500 hover:text-white transition-colors">Planos</button>
+                  <button onClick={() => scrollToSection('como-funciona')} className="block text-sm text-gray-500 hover:text-white transition-colors">Como funciona</button>
+                </div>
+              </div>
+              <div>
+                <h4 className="text-white text-sm font-bold mb-3">Empresa</h4>
+                <div className="space-y-2">
+                  <span className="block text-sm text-gray-500">Sobre</span>
+                  <span className="block text-sm text-gray-500">Contato</span>
+                  <span className="block text-sm text-gray-500">Blog</span>
+                </div>
+              </div>
+              <div>
+                <h4 className="text-white text-sm font-bold mb-3">Suporte</h4>
+                <div className="space-y-2">
+                  <span className="block text-sm text-gray-500">Central de ajuda</span>
+                  <span className="block text-sm text-gray-500">WhatsApp</span>
+                  <button onClick={() => scrollToSignup()} className="block text-sm text-gray-500 hover:text-white transition-colors">Cadastro</button>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="mt-8 pt-8 border-t border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <p className="text-sm text-gray-500">
-              MenuFacil &copy; {new Date().getFullYear()}. Todos os direitos reservados.
+          <div className="border-t border-[#1E2C24] pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p className="text-xs text-gray-600">
+              MenuFácil &copy; {new Date().getFullYear()}. Todos os direitos reservados.
             </p>
-            <p className="text-sm text-gray-500">
-              Feito com <span className="text-[#FF6B35]">&hearts;</span> para restaurantes brasileiros
+            <p className="text-xs text-gray-600">
+              Feito com <span className="text-primary">♥</span> para restaurantes brasileiros
             </p>
           </div>
         </div>
@@ -967,7 +1133,7 @@ export default function LandingPage() {
       {showScrollTop && (
         <button
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="fixed bottom-6 right-6 z-50 w-12 h-12 bg-white border border-gray-200 text-gray-600 hover:text-[#FF6B35] hover:border-[#FF6B35] rounded-full flex items-center justify-center shadow-lg transition-all hover:scale-105"
+          className="fixed bottom-6 right-6 z-50 w-12 h-12 bg-white border border-gray-200 text-gray-600 hover:text-primary hover:border-primary rounded-full flex items-center justify-center shadow-lg transition-all hover:scale-105 active:scale-95"
         >
           <ChevronUp className="w-5 h-5" />
         </button>
