@@ -25,8 +25,10 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -143,7 +145,7 @@ class AuthControllerTest {
     }
 
     @Test
-    void shouldRefreshAccessToken() {
+    void shouldRefreshAccessTokenComBodyCamelCase() {
         // Arrange
         RefreshTokenRequest request = new RefreshTokenRequest();
         request.setRefreshToken("refresh-original");
@@ -158,7 +160,7 @@ class AuthControllerTest {
 
         // Act
         ResponseEntity<RefreshTokenResponse> result =
-                authController.refresh(request, response);
+                authController.refresh(request, null, null, response);
 
         // Assert
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -166,6 +168,115 @@ class AuthControllerTest {
         assertThat(result.getBody().getAccessToken()).isEqualTo("novo-access-token");
         assertThat(result.getBody().getRefreshToken()).isEqualTo("refresh-original");
         verify(authService).refreshAccessToken("refresh-original");
+    }
+
+    @Test
+    void shouldRefreshAccessTokenViaCookieAdminQuandoBodyAusente() {
+        // Arrange — cliente NestJS legado mandando refresh via cookie httpOnly
+        RefreshTokenResponse expected = RefreshTokenResponse.builder()
+                .accessToken("novo-access")
+                .refreshToken("admin-cookie-token")
+                .build();
+        when(authService.refreshAccessToken("admin-cookie-token")).thenReturn(expected);
+
+        HttpServletResponse response = new MockHttpServletResponse();
+
+        // Act
+        ResponseEntity<RefreshTokenResponse> result =
+                authController.refresh(null, "admin-cookie-token", null, response);
+
+        // Assert
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(result.getBody()).isNotNull();
+        assertThat(result.getBody().getAccessToken()).isEqualTo("novo-access");
+        verify(authService).refreshAccessToken("admin-cookie-token");
+    }
+
+    @Test
+    void shouldRefreshAccessTokenViaCookieCustomerQuandoBodyAusente() {
+        // Arrange — storefront mandando refresh via cookie customer_refresh_token
+        RefreshTokenResponse expected = RefreshTokenResponse.builder()
+                .accessToken("novo-access-customer")
+                .refreshToken("customer-cookie-token")
+                .build();
+        when(authService.refreshAccessToken("customer-cookie-token")).thenReturn(expected);
+
+        HttpServletResponse response = new MockHttpServletResponse();
+
+        // Act
+        ResponseEntity<RefreshTokenResponse> result =
+                authController.refresh(null, null, "customer-cookie-token", response);
+
+        // Assert
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(result.getBody()).isNotNull();
+        assertThat(result.getBody().getAccessToken()).isEqualTo("novo-access-customer");
+        verify(authService).refreshAccessToken("customer-cookie-token");
+    }
+
+    @Test
+    void shouldPreferirBodySobreCookiesNoRefresh() {
+        // Arrange — body presente vence ambos os cookies
+        RefreshTokenRequest request = new RefreshTokenRequest();
+        request.setRefreshToken("token-do-body");
+
+        RefreshTokenResponse expected = RefreshTokenResponse.builder()
+                .accessToken("novo-access")
+                .refreshToken("token-do-body")
+                .build();
+        when(authService.refreshAccessToken("token-do-body")).thenReturn(expected);
+
+        HttpServletResponse response = new MockHttpServletResponse();
+
+        // Act
+        ResponseEntity<RefreshTokenResponse> result = authController.refresh(
+                request, "cookie-admin-deve-ser-ignorado", "cookie-customer-tambem", response);
+
+        // Assert
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
+        verify(authService).refreshAccessToken("token-do-body");
+        verify(authService, never()).refreshAccessToken("cookie-admin-deve-ser-ignorado");
+        verify(authService, never()).refreshAccessToken("cookie-customer-tambem");
+    }
+
+    @Test
+    void shouldPropagar400QuandoNaoTemBodyNemCookies() {
+        // Arrange — AuthService.refreshAccessToken(null) lanca 400
+        when(authService.refreshAccessToken(null))
+                .thenThrow(new org.springframework.web.server.ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Refresh token e obrigatorio"));
+
+        HttpServletResponse response = new MockHttpServletResponse();
+
+        // Act + Assert
+        assertThatThrownBy(() -> authController.refresh(null, null, null, response))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class)
+                .hasMessageContaining("Refresh token");
+        verify(authService).refreshAccessToken(null);
+    }
+
+    @Test
+    void shouldIgnorarBodyComRefreshTokenBlankEUsarCookie() {
+        // Arrange — RefreshTokenRequest pode chegar com campo "" (frontend mandou vazio)
+        // O fallback de cookie deve ativar mesmo assim.
+        RefreshTokenRequest request = new RefreshTokenRequest();
+        request.setRefreshToken("   ");
+
+        RefreshTokenResponse expected = RefreshTokenResponse.builder()
+                .accessToken("novo-access")
+                .refreshToken("token-cookie")
+                .build();
+        when(authService.refreshAccessToken("token-cookie")).thenReturn(expected);
+
+        HttpServletResponse response = new MockHttpServletResponse();
+
+        // Act
+        ResponseEntity<RefreshTokenResponse> result =
+                authController.refresh(request, "token-cookie", null, response);
+
+        // Assert
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
+        verify(authService).refreshAccessToken("token-cookie");
     }
 
     @Test

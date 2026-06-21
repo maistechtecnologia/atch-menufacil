@@ -90,19 +90,46 @@ public class AuthController {
     @Operation(
             summary = "Renovação de access token",
             description = "Recebe um refresh token (admin ou customer) e devolve um novo access token. "
+                    + "Aceita o token via body (campo refreshToken ou refresh_token) ou via cookies "
+                    + "refreshToken / customer_refresh_token — compat com o contrato NestJS legado. "
                     + "O refresh token retornado é o mesmo recebido — rotação ainda não implementada."
     )
     @PostMapping("/refresh")
     public ResponseEntity<RefreshTokenResponse> refresh(
-            @Valid @RequestBody RefreshTokenRequest request,
+            @RequestBody(required = false) RefreshTokenRequest request,
+            @CookieValue(name = "refreshToken", required = false) String refreshTokenCookie,
+            @CookieValue(name = "customer_refresh_token", required = false) String customerRefreshCookie,
             HttpServletResponse response) {
 
-        RefreshTokenResponse refreshed = authService.refreshAccessToken(request.getRefreshToken());
+        String token = resolveRefreshToken(request, refreshTokenCookie, customerRefreshCookie);
+
+        RefreshTokenResponse refreshed = authService.refreshAccessToken(token);
 
         // Reescreve o cookie de access (mesma janela do login admin: 24h).
         // Cliente customer continua lendo via body; mantemos o cookie admin para compat.
         addCookie(response, "accessToken", refreshed.getAccessToken(), 86400);
         return ResponseEntity.ok(refreshed);
+    }
+
+    /**
+     * Body tem precedencia sobre cookies. Quando body e cookies estao todos vazios,
+     * devolve {@code null} para o {@link AuthService} disparar o 400 padrao.
+     */
+    private String resolveRefreshToken(RefreshTokenRequest request,
+                                       String refreshTokenCookie,
+                                       String customerRefreshCookie) {
+        if (request != null
+                && request.getRefreshToken() != null
+                && !request.getRefreshToken().isBlank()) {
+            return request.getRefreshToken();
+        }
+        if (refreshTokenCookie != null && !refreshTokenCookie.isBlank()) {
+            return refreshTokenCookie;
+        }
+        if (customerRefreshCookie != null && !customerRefreshCookie.isBlank()) {
+            return customerRefreshCookie;
+        }
+        return null;
     }
 
     @Operation(summary = "Health check da autenticação")
