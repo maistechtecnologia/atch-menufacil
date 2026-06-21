@@ -6,7 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,4 +24,14 @@ public interface AbandonedCartRepository extends JpaRepository<AbandonedCart, UU
     long countByTenantIdAndRecoveredTrue(UUID tenantId);
 
     List<AbandonedCart> findByTenantIdAndRecoveredFalse(UUID tenantId);
+
+    /**
+     * Carrinhos candidatos a disparo de notificacao de recovery:
+     * abandonados antes de {@code cutoff}, ainda nao recuperados e ainda sem
+     * notificacao gerada. Consultado cross-tenant pelo
+     * {@link br.com.menufacil.service.AbandonedCartRecoveryWorker} — o filtro
+     * de tenant esta desativado nesse contexto (scheduler sem TenantContext).
+     */
+    List<AbandonedCart> findByRecoveredFalseAndNotificationSentFalseAndCreatedAtBefore(
+            LocalDateTime cutoff);
 }

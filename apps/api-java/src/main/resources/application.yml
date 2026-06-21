@@ -90,6 +90,13 @@ aws:
 cleanup:
   enabled: ${CLEANUP_ENABLED:true}
 
+# AbandonedCartRecoveryWorker (job horario que dispara notificacao de recovery
+# pra carts com mais de threshold-hours sem finalizacao). Setar
+# ABANDONED_CART_RECOVERY_ENABLED=false em dev para desabilitar.
+abandoned-cart-recovery:
+  enabled: ${ABANDONED_CART_RECOVERY_ENABLED:true}
+  threshold-hours: ${ABANDONED_CART_RECOVERY_THRESHOLD_HOURS:2}
+
 # =============================================================================
 # Observability
 # =============================================================================

@@ -131,6 +131,26 @@ public class MetricsService {
     }
 
     // -------------------------------------------------------------------------
+    // Recuperacao de carrinho abandonado
+    // -------------------------------------------------------------------------
+
+    /**
+     * Incrementa counter de carrinhos processados pelo AbandonedCartRecoveryWorker.
+     *
+     * @param result {@code sent} (notification gerada), {@code skipped_no_contact}
+     *               (cliente sem phone/email), {@code skipped_no_customer}
+     *               (cliente nao encontrado) ou {@code error} (excecao).
+     * @param count  quantidade a incrementar
+     */
+    public void incrementAbandonedCartRecovery(String result, long count) {
+        Counter.builder("abandoned_cart.recovery")
+                .description("Total de carrinhos processados pelo AbandonedCartRecoveryWorker")
+                .tag("result", safe(result))
+                .register(meterRegistry)
+                .increment(count);
+    }
+
+    // -------------------------------------------------------------------------
     // Pedidos / Pagamentos
     // -------------------------------------------------------------------------
 
