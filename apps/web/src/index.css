@@ -137,6 +137,18 @@
   color-scheme: dark;
 }
 
+/* Admin sidebar — dark scope: overrides semantic tokens within the sidebar subtree */
+.admin-sidebar {
+  --card: 147 27% 8%;
+  --foreground: 0 0% 100%;
+  --secondary: 150 16% 15%;
+  --muted: 150 16% 15%;
+  --muted-foreground: 150 8% 64%;
+  --accent: 150 18% 16%;
+  --accent-foreground: 0 0% 100%;
+  --border: 150 12% 18%;
+}
+
 * {
   border-color: hsl(var(--border));
 }
