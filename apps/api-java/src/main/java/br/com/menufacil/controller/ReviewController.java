@@ -68,4 +68,21 @@ public class ReviewController {
         reviewService.delete(id, TenantContext.getRequiredTenantUUID());
         return ResponseEntity.noContent().build();
     }
+
+    @Operation(summary = "Minhas avaliacoes (customer autenticado)")
+    @GetMapping("/my-reviews")
+    public ResponseEntity<List<ReviewResponse>> myReviews() {
+        UUID customerId = br.com.menufacil.config.security.SecurityContextHelper.getCurrentCustomerId()
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED, "Cliente nao autenticado"));
+        return ResponseEntity.ok(reviewService.findByCustomer(
+                TenantContext.getRequiredTenantUUID(), customerId));
+    }
+
+    @Operation(summary = "Ratings agregados por produto (admin)")
+    @RequirePermissions("customer:read")
+    @GetMapping("/product-ratings")
+    public ResponseEntity<List<java.util.Map<String, Object>>> getProductRatings() {
+        return ResponseEntity.ok(reviewService.getProductRatings(TenantContext.getRequiredTenantUUID()));
+    }
 }

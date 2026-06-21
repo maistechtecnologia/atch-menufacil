@@ -19,7 +19,7 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, UUID> {
             "(:action IS NULL OR a.action = :action) AND " +
             "(:entityType IS NULL OR a.entityType = :entityType) AND " +
             "(:userId IS NULL OR a.userId = :userId) AND " +
-            "(:userEmail IS NULL OR LOWER(a.userEmail) LIKE LOWER(CONCAT('%', :userEmail, '%'))) AND " +
+            "(CAST(:userEmail AS string) IS NULL OR LOWER(a.userEmail) LIKE LOWER(CONCAT('%', CAST(:userEmail AS string), '%'))) AND " +
             "(:from IS NULL OR a.createdAt >= :from) AND " +
             "(:to IS NULL OR a.createdAt <= :to)")
     Page<AuditLog> findWithFilters(

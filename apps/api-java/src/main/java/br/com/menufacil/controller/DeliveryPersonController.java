@@ -69,4 +69,26 @@ public class DeliveryPersonController {
         deliveryPersonService.delete(id, TenantContext.getRequiredTenantUUID());
         return ResponseEntity.noContent().build();
     }
+
+    @Operation(summary = "Placar dos entregadores (entregas, ranking) — stub")
+    @RequirePermissions("delivery:read")
+    @GetMapping("/scoreboard")
+    public ResponseEntity<List<java.util.Map<String, Object>>> scoreboard(
+            @RequestParam(required = false) String period) {
+        // Stub: retorna lista de entregadores ativos com count=0.
+        // Futuro: agregar via OrderRepository (count + avg delivery time por delivery_person_id).
+        List<java.util.Map<String, Object>> rows = deliveryPersonService
+                .findActiveByTenant(TenantContext.getRequiredTenantUUID()).stream()
+                .map(dp -> {
+                    java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+                    m.put("id", dp.getId());
+                    m.put("name", dp.getName());
+                    m.put("deliveries_count", 0);
+                    m.put("avg_delivery_time_minutes", 0);
+                    m.put("rating", 0.0);
+                    return m;
+                })
+                .toList();
+        return ResponseEntity.ok(rows);
+    }
 }

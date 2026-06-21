@@ -41,6 +41,7 @@ public class SecurityConfig {
             "/public/units",
             "/abandoned-carts/save",
             "/abandoned-carts/recover",
+            "/loyalty/tiers/public",
             "/qz-tray/**",
             "/payments/webhook",
             "/whatsapp/webhook/**",

@@ -23,6 +23,7 @@ public class LoginResponse {
         private String name;
         private String email;
         private String system_role;
+        private String role;
         private String tenant_id;
     }
 

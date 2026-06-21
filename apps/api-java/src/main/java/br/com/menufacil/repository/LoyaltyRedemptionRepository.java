@@ -11,5 +11,6 @@ import java.util.UUID;
 public interface LoyaltyRedemptionRepository extends JpaRepository<LoyaltyRedemption, UUID> {
     List<LoyaltyRedemption> findByCustomerIdAndTenantId(UUID customerId, UUID tenantId);
     List<LoyaltyRedemption> findByCustomerIdAndRewardIdAndTenantId(UUID customerId, UUID rewardId, UUID tenantId);
+    List<LoyaltyRedemption> findByTenantIdOrderByCreatedAtDesc(UUID tenantId);
     long countByCustomerIdAndRewardIdAndTenantIdAndStatusNot(UUID customerId, UUID rewardId, UUID tenantId, String status);
 }

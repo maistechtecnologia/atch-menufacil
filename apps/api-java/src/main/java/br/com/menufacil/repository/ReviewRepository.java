@@ -13,6 +13,7 @@ import java.util.UUID;
 @Repository
 public interface ReviewRepository extends JpaRepository<Review, UUID> {
     List<Review> findByTenantIdOrderByCreatedAtDesc(UUID tenantId);
+    List<Review> findByCustomerIdAndTenantIdOrderByCreatedAtDesc(UUID customerId, UUID tenantId);
     Optional<Review> findByOrderIdAndTenantId(UUID orderId, UUID tenantId);
 
     @Query("SELECT AVG(r.rating) FROM Review r WHERE r.tenantId = :tenantId")

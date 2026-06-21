@@ -43,6 +43,21 @@ public class ReviewService {
                 .toList();
     }
 
+    public List<ReviewResponse> findByCustomer(UUID tenantId, UUID customerId) {
+        return reviewRepository.findByCustomerIdAndTenantIdOrderByCreatedAtDesc(customerId, tenantId).stream()
+                .map(reviewConverter::toResponse)
+                .toList();
+    }
+
+    /**
+     * Ratings agregados por produto. Hoje retorna lista vazia — Review nao tem
+     * productId direto, precisaria de join via Order/OrderItem (TODO).
+     */
+    public List<Map<String, Object>> getProductRatings(UUID tenantId) {
+        // Stub — frontend renderiza grid vazio sem crashar
+        return List.of();
+    }
+
     public ReviewResponse findById(UUID id, UUID tenantId) {
         Review entity = reviewRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(

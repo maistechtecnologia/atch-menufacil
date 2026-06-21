@@ -67,4 +67,21 @@ public class ProductController {
         productService.delete(id, TenantContext.getRequiredTenantUUID());
         return ResponseEntity.noContent().build();
     }
+
+    @Operation(summary = "Operacoes em massa de produtos (activate/deactivate/price/delete)")
+    @RequirePermissions("product:update")
+    @PutMapping("/bulk")
+    public ResponseEntity<java.util.Map<String, Object>> bulkAction(
+            @RequestBody java.util.Map<String, Object> body) {
+        int affected = productService.bulkAction(TenantContext.getRequiredTenantUUID(), body);
+        return ResponseEntity.ok(java.util.Map.of("affected", affected));
+    }
+
+    @Operation(summary = "Reordenar produtos no menu (drag-and-drop)")
+    @RequirePermissions("product:update")
+    @PutMapping("/reorder")
+    public ResponseEntity<Void> reorder(@RequestBody java.util.Map<String, Object> body) {
+        productService.reorder(TenantContext.getRequiredTenantUUID(), body);
+        return ResponseEntity.noContent().build();
+    }
 }

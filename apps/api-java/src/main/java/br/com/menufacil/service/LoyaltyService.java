@@ -299,6 +299,12 @@ public class LoyaltyService {
                 .toList();
     }
 
+    public List<LoyaltyRedemptionResponse> findAllRedemptionsByTenant(UUID tenantId) {
+        return redemptionRepository.findByTenantIdOrderByCreatedAtDesc(tenantId).stream()
+                .map(loyaltyConverter::toRedemptionResponse)
+                .toList();
+    }
+
     private void validateRewardTenant(LoyaltyReward reward, UUID tenantId) {
         if (!reward.getTenantId().equals(tenantId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acesso negado a este recurso");

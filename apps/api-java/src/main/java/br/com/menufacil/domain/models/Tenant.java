@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -45,7 +47,8 @@ public class Tenant {
     private String phone;
     private String address;
 
-    @Column(name = "business_hours", columnDefinition = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "business_hours")
     private String businessHours;
 
     @Column(name = "min_order_value")
@@ -57,13 +60,16 @@ public class Tenant {
     @Column(name = "plan_id", columnDefinition = "uuid")
     private UUID planId;
 
-    @Column(name = "notification_settings", columnDefinition = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "notification_settings")
     private String notificationSettings;
 
-    @Column(name = "order_modes", columnDefinition = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "order_modes")
     private String orderModes;
 
-    @Column(name = "payment_config", columnDefinition = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "payment_config")
     private String paymentConfig;
 
     @Column(name = "cancel_time_limit")
