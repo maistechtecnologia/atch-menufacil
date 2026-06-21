@@ -53,3 +53,6 @@ apps/desktop/src-tauri/target/
 # Maven (Java)
 apps/api-java/target/
 apps/api-java/.idea/
+
+# Superpowers scratch (brainstorm + sdd)
+.superpowers/
