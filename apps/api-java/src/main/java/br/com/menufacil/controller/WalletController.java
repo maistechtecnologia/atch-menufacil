@@ -57,48 +57,29 @@ public class WalletController {
 
     @Operation(summary = "Consultar saldo da minha carteira (cliente)")
     @GetMapping("/my-balance")
-    public ResponseEntity<WalletResponse> getMyBalance(
-            @RequestHeader(value = "X-Customer-Id", required = false) String customerIdHeader) {
-        UUID customerId = getCurrentCustomerId(customerIdHeader);
+    public ResponseEntity<WalletResponse> getMyBalance() {
+        UUID customerId = getCurrentCustomerId();
         UUID tenantId = TenantContext.getRequiredTenantUUID();
         return ResponseEntity.ok(walletService.getBalance(customerId, tenantId));
     }
 
     @Operation(summary = "Listar minhas transações da carteira (cliente)")
     @GetMapping("/my-transactions")
-    public ResponseEntity<List<WalletTransactionResponse>> getMyTransactions(
-            @RequestHeader(value = "X-Customer-Id", required = false) String customerIdHeader) {
-        UUID customerId = getCurrentCustomerId(customerIdHeader);
+    public ResponseEntity<List<WalletTransactionResponse>> getMyTransactions() {
+        UUID customerId = getCurrentCustomerId();
         UUID tenantId = TenantContext.getRequiredTenantUUID();
         return ResponseEntity.ok(walletService.getTransactions(customerId, tenantId));
     }
 
     /**
-     * Resolve o customerId logado.
-     *
-     * Estrategia:
-     *   1. Tenta extrair do JWT atual via {@link SecurityContextHelper#getCurrentCustomerId()}.
-     *   2. Fallback: aceita o header {@code X-Customer-Id} para backwards-compat
-     *      enquanto o frontend / clientes externos migram para o novo JWT.
-     *
-     * TODO: remover o fallback de header assim que todos os consumidores estiverem
-     * emitindo o JWT de customer com o claim {@code customerId} (deadline alvo: proximo release).
+     * Extrai o customerId do JWT atual via {@link SecurityContextHelper}.
+     * Dispara 401 quando o token nao carrega o claim — o storefront sempre emite
+     * o JWT de customer pelos endpoints {@code /auth/customer/login} e
+     * {@code /auth/customer/register}.
      */
-    private UUID getCurrentCustomerId(String customerIdHeader) {
+    private UUID getCurrentCustomerId() {
         return SecurityContextHelper.getCurrentCustomerId()
-                .orElseGet(() -> parseHeaderFallback(customerIdHeader));
-    }
-
-    private UUID parseHeaderFallback(String customerIdHeader) {
-        if (customerIdHeader == null || customerIdHeader.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
-                    "Cliente não autenticado (JWT sem customerId e header X-Customer-Id ausente)");
-        }
-        try {
-            return UUID.fromString(customerIdHeader.trim());
-        } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "X-Customer-Id inválido");
-        }
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                        "Cliente não autenticado"));
     }
 }

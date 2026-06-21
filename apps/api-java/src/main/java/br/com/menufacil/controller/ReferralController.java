@@ -18,7 +18,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -36,18 +35,16 @@ public class ReferralController {
 
     @Operation(summary = "Obter meu código de indicação (cliente)")
     @GetMapping("/my-code")
-    public ResponseEntity<ReferralCodeResponse> getMyCode(
-            @RequestHeader(value = "X-Customer-Id", required = false) String customerIdHeader) {
-        UUID customerId = getCurrentCustomerId(customerIdHeader);
+    public ResponseEntity<ReferralCodeResponse> getMyCode() {
+        UUID customerId = getCurrentCustomerId();
         UUID tenantId = TenantContext.getRequiredTenantUUID();
         return ResponseEntity.ok(referralService.getMyCode(customerId, tenantId));
     }
 
     @Operation(summary = "Listar minhas indicações (cliente)")
     @GetMapping("/my-referrals")
-    public ResponseEntity<List<ReferralResponse>> getMyReferrals(
-            @RequestHeader(value = "X-Customer-Id", required = false) String customerIdHeader) {
-        UUID customerId = getCurrentCustomerId(customerIdHeader);
+    public ResponseEntity<List<ReferralResponse>> getMyReferrals() {
+        UUID customerId = getCurrentCustomerId();
         UUID tenantId = TenantContext.getRequiredTenantUUID();
         return ResponseEntity.ok(referralService.getMyReferrals(customerId, tenantId));
     }
@@ -55,9 +52,8 @@ public class ReferralController {
     @Operation(summary = "Aplicar código de indicação (cliente)")
     @PostMapping("/apply")
     public ResponseEntity<ApplyReferralResponse> applyReferral(
-            @Valid @RequestBody ApplyReferralRequest request,
-            @RequestHeader(value = "X-Customer-Id", required = false) String customerIdHeader) {
-        UUID customerId = getCurrentCustomerId(customerIdHeader);
+            @Valid @RequestBody ApplyReferralRequest request) {
+        UUID customerId = getCurrentCustomerId();
         UUID tenantId = TenantContext.getRequiredTenantUUID();
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(referralService.applyReferral(customerId, request.getCode(), tenantId));
@@ -72,31 +68,14 @@ public class ReferralController {
     }
 
     /**
-     * Resolve o customerId logado.
-     *
-     * Estrategia:
-     *   1. Tenta extrair do JWT atual via {@link SecurityContextHelper#getCurrentCustomerId()}.
-     *   2. Fallback: aceita o header {@code X-Customer-Id} para backwards-compat
-     *      enquanto o frontend / clientes externos migram para o novo JWT.
-     *
-     * TODO: remover o fallback de header assim que todos os consumidores estiverem
-     * emitindo o JWT de customer com o claim {@code customerId} (deadline alvo: proximo release).
+     * Extrai o customerId do JWT atual via {@link SecurityContextHelper}.
+     * Dispara 401 quando o token nao carrega o claim — o storefront sempre emite
+     * o JWT de customer pelos endpoints {@code /auth/customer/login} e
+     * {@code /auth/customer/register}.
      */
-    private UUID getCurrentCustomerId(String customerIdHeader) {
+    private UUID getCurrentCustomerId() {
         return SecurityContextHelper.getCurrentCustomerId()
-                .orElseGet(() -> parseHeaderFallback(customerIdHeader));
-    }
-
-    private UUID parseHeaderFallback(String customerIdHeader) {
-        if (customerIdHeader == null || customerIdHeader.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
-                    "Cliente não autenticado (JWT sem customerId e header X-Customer-Id ausente)");
-        }
-        try {
-            return UUID.fromString(customerIdHeader.trim());
-        } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "X-Customer-Id inválido");
-        }
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                        "Cliente não autenticado"));
     }
 }

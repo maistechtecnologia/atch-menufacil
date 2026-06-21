@@ -38,14 +38,12 @@ class ReferralControllerTest {
 
     private UUID tenantId;
     private UUID customerId;
-    private String customerIdHeader;
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
         tenantId = UUID.randomUUID();
         customerId = UUID.randomUUID();
-        customerIdHeader = customerId.toString();
         TenantContext.setCurrentTenant("tenant-slug", tenantId.toString());
     }
 
@@ -74,29 +72,14 @@ class ReferralControllerTest {
     }
 
     @Test
-    void shouldRetornarMeuCodigoDeIndicacaoUsandoJwt() {
-        // Arrange — autenticacao via JWT (sem header)
+    void shouldRetornarMeuCodigoDeIndicacao() {
+        // Arrange
         authenticateAsCustomer(customerId);
         ReferralCodeResponse expected = ReferralCodeResponse.builder().code("ABCD1234").build();
         when(referralService.getMyCode(customerId, tenantId)).thenReturn(expected);
 
-        // Act — passa null pro header, controller deve preferir o JWT
-        ResponseEntity<ReferralCodeResponse> response = referralController.getMyCode(null);
-
-        // Assert
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody().getCode()).isEqualTo("ABCD1234");
-    }
-
-    @Test
-    void shouldRetornarMeuCodigoUsandoHeaderQuandoJwtAusente() {
-        // Arrange — sem autenticacao, controller cai no header (fallback)
-        ReferralCodeResponse expected = ReferralCodeResponse.builder().code("ABCD1234").build();
-        when(referralService.getMyCode(customerId, tenantId)).thenReturn(expected);
-
         // Act
-        ResponseEntity<ReferralCodeResponse> response = referralController.getMyCode(customerIdHeader);
+        ResponseEntity<ReferralCodeResponse> response = referralController.getMyCode();
 
         // Assert
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -112,7 +95,7 @@ class ReferralControllerTest {
                 .thenReturn(List.of(ReferralResponse.builder().code("X").build()));
 
         // Act
-        ResponseEntity<List<ReferralResponse>> response = referralController.getMyReferrals(null);
+        ResponseEntity<List<ReferralResponse>> response = referralController.getMyReferrals();
 
         // Assert
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -134,8 +117,7 @@ class ReferralControllerTest {
         when(referralService.applyReferral(customerId, "VALIDCDE", tenantId)).thenReturn(serviceResponse);
 
         // Act
-        ResponseEntity<ApplyReferralResponse> response =
-                referralController.applyReferral(request, null);
+        ResponseEntity<ApplyReferralResponse> response = referralController.applyReferral(request);
 
         // Assert
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
@@ -166,33 +148,14 @@ class ReferralControllerTest {
     }
 
     @Test
-    void shouldRetornarUnauthorizedQuandoSemJwtESemHeader() {
-        // Arrange — sem autenticacao e sem header
+    void shouldRetornarUnauthorizedQuandoSemJwt() {
+        // Arrange — sem autenticacao no SecurityContext
         ApplyReferralRequest request = new ApplyReferralRequest();
         request.setCode("ANYCODE1");
 
         // Act + Assert
-        assertThatThrownBy(() -> referralController.applyReferral(request, null))
+        assertThatThrownBy(() -> referralController.applyReferral(request))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("Cliente não autenticado");
-    }
-
-    @Test
-    void jwtTemPrioridadeSobreHeader() {
-        // Arrange — JWT presente com um customerId e header com outro: JWT vence
-        UUID jwtCustomerId = UUID.randomUUID();
-        UUID headerCustomerId = UUID.randomUUID();
-        authenticateAsCustomer(jwtCustomerId);
-
-        when(referralService.getMyCode(jwtCustomerId, tenantId))
-                .thenReturn(ReferralCodeResponse.builder().code("FROM-JWT").build());
-
-        // Act
-        ResponseEntity<ReferralCodeResponse> response =
-                referralController.getMyCode(headerCustomerId.toString());
-
-        // Assert
-        assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody().getCode()).isEqualTo("FROM-JWT");
     }
 }
