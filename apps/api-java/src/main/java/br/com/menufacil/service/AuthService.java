@@ -201,6 +201,24 @@ public class AuthService {
             }
         }
 
+        // Fallback: admin/super_admin sem plan_id (ou plano sem modules atribuidos)
+        // recebe TODOS os system_modules ativos. Sem isso, o sidebar do frontend
+        // (que filtra grupos por module key) renderiza vazio mesmo com permissions OK.
+        if (modules.isEmpty()
+                && (user.getSystemRole() == br.com.menufacil.domain.enums.UserRole.admin
+                        || user.getSystemRole() == br.com.menufacil.domain.enums.UserRole.super_admin)) {
+            try {
+                List<?> rawAll = entityManager.createNativeQuery(
+                        "SELECT key FROM system_modules WHERE deleted_at IS NULL")
+                        .getResultList();
+                modules = normalizeModules(rawAll);
+                log.debug("Admin {} sem plan modules — recebendo {} modules do sistema como fallback",
+                        user.getEmail(), modules.size());
+            } catch (Exception e) {
+                log.warn("Falha no fallback de modules pro admin: {}", e.getMessage());
+            }
+        }
+
         return LoginResponse.builder()
                 .user(LoginResponse.UserData.builder()
                         .id(user.getId().toString())
