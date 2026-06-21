@@ -10,10 +10,12 @@ import br.com.menufacil.dto.CustomerAuthResponse;
 import br.com.menufacil.dto.CustomerLoginByPhoneRequest;
 import br.com.menufacil.dto.CustomerLoginRequest;
 import br.com.menufacil.dto.CustomerRegisterRequest;
+import br.com.menufacil.domain.models.RevokedRefreshToken;
 import br.com.menufacil.dto.LoginRequest;
 import br.com.menufacil.dto.LoginResponse;
 import br.com.menufacil.dto.RefreshTokenResponse;
 import br.com.menufacil.repository.CustomerRepository;
+import br.com.menufacil.repository.RevokedRefreshTokenRepository;
 import br.com.menufacil.repository.TenantRepository;
 import br.com.menufacil.repository.UserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -29,6 +31,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.*;
 
 @Slf4j
@@ -40,6 +43,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final TenantRepository tenantRepository;
     private final CustomerRepository customerRepository;
+    private final RevokedRefreshTokenRepository revokedRefreshTokenRepository;
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
     private final AuditLogService auditLogService;
@@ -406,28 +410,45 @@ public class AuthService {
     // ----------------------------------------------------------------------
 
     /**
-     * Renova o access token a partir de um refresh token valido.
+     * Renova o access token a partir de um refresh token valido. Rotaciona o
+     * refresh: a cada chamada o jti antigo entra na blacklist e um refresh
+     * NOVO (com jti novo) e devolvido. Reusar o refresh antigo dispara 401.
      *
      * <p>Detecta automaticamente se o refresh e de admin ou de customer via claim
-     * {@code subject_type} e emite um novo access token apropriado. O refresh
-     * token retornado e o MESMO recebido (sem rotacao por enquanto — TODO).
+     * {@code subject_type} e emite um novo access token apropriado.</p>
      *
      * <p>Falhas:
      * <ul>
      *   <li>Token invalido / expirado / nao-refresh -> 401 (via {@link JwtService#parseRefreshToken})</li>
+     *   <li>jti ja revogado (refresh reutilizado) -> 401</li>
      *   <li>User/customer nao encontrado -> 401</li>
      *   <li>User desativado -> 403</li>
      * </ul>
      *
+     * <p>Compat: refresh tokens emitidos antes desta feature nao carregam jti.
+     * Sao aceitos UMA vez sem revogacao (porque nao ha id pra rastrear) — o
+     * refresh novo devolvido ja vem com jti e entra na rotacao normal a partir
+     * da proxima chamada.</p>
+     *
      * @param refreshToken refresh token recebido no body
-     * @return {@link RefreshTokenResponse} com o novo access token (e o mesmo refresh)
+     * @return {@link RefreshTokenResponse} com novos access E refresh tokens
      */
+    @Transactional
     public RefreshTokenResponse refreshAccessToken(String refreshToken) {
         if (refreshToken == null || refreshToken.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Refresh token e obrigatorio");
         }
 
         Claims claims = jwtService.parseRefreshToken(refreshToken);
+
+        // Blacklist check: jti ja revogado = refresh reutilizado = compromisso ativo.
+        Optional<UUID> jti = JwtService.extractJti(claims);
+        if (jti.isPresent() && revokedRefreshTokenRepository.existsByJti(jti.get())) {
+            log.warn("Tentativa de reuso de refresh token revogado (jti={})", jti.get());
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                    "Refresh token ja foi utilizado");
+        }
+
         String subjectType = claims.get(JwtService.CLAIM_SUBJECT_TYPE, String.class);
 
         // Compatibilidade: refresh tokens emitidos antes desta feature nao carregam
@@ -436,13 +457,38 @@ public class AuthService {
             subjectType = JwtService.SUBJECT_TYPE_ADMIN;
         }
 
+        RefreshTokenResponse response;
         if (JwtService.SUBJECT_TYPE_CUSTOMER.equals(subjectType)) {
-            return refreshCustomerAccessToken(claims, refreshToken);
+            response = refreshCustomerAccessToken(claims);
+        } else {
+            response = refreshAdminAccessToken(claims);
         }
-        return refreshAdminAccessToken(claims, refreshToken);
+
+        // Revoga o jti antigo APOS gerar os novos tokens, pra que falha no meio
+        // do fluxo (ex.: user desativado) nao deixe o cliente sem refresh valido.
+        jti.ifPresent(id -> revokeJti(id, claims));
+
+        return response;
     }
 
-    private RefreshTokenResponse refreshAdminAccessToken(Claims claims, String refreshToken) {
+    private void revokeJti(UUID jti, Claims claims) {
+        long remainingMs = JwtService.remainingValidityMs(claims);
+        if (remainingMs <= 0) {
+            // Token ja expirou — sem necessidade de blacklist, JJWT bloqueia no parse.
+            return;
+        }
+        LocalDateTime expiresAt = LocalDateTime.now().plusNanos(remainingMs * 1_000_000L);
+        try {
+            revokedRefreshTokenRepository.save(new RevokedRefreshToken(jti, expiresAt));
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            // Corrida: dois /auth/refresh simultaneos com o mesmo jti. O segundo
+            // bate na PK constraint — o primeiro ja revogou. Tudo bem, comportamento
+            // alvo (jti so vale uma vez). Logamos pra observabilidade e seguimos.
+            log.debug("jti {} ja revogado por requisicao concorrente", jti);
+        }
+    }
+
+    private RefreshTokenResponse refreshAdminAccessToken(Claims claims) {
         String email = claims.getSubject();
         String tenantIdStr = claims.get("tenant_id", String.class);
 
@@ -480,16 +526,22 @@ public class AuthService {
         accessClaims.put("permissions", permissions);
 
         String newAccessToken = jwtService.generateAccessToken(user.getEmail(), accessClaims);
+
+        Map<String, Object> refreshClaims = new HashMap<>();
+        refreshClaims.put("userId", user.getId().toString());
+        refreshClaims.put("tenant_id", tenant.getId().toString());
+        refreshClaims.put("tenant_slug", tenant.getSlug());
+        String newRefreshToken = jwtService.generateRefreshToken(user.getEmail(), refreshClaims);
+
         log.info("Refresh admin token: {} no tenant {}", user.getEmail(), tenant.getSlug());
 
-        // TODO: rotacionar refresh token + manter blacklist do antigo.
         return RefreshTokenResponse.builder()
                 .accessToken(newAccessToken)
-                .refreshToken(refreshToken)
+                .refreshToken(newRefreshToken)
                 .build();
     }
 
-    private RefreshTokenResponse refreshCustomerAccessToken(Claims claims, String refreshToken) {
+    private RefreshTokenResponse refreshCustomerAccessToken(Claims claims) {
         String customerIdStr = claims.get("customerId", String.class);
         String tenantIdStr = claims.get("tenant_id", String.class);
 
@@ -521,14 +573,15 @@ public class AuthService {
         }
 
         String newAccessToken = issueCustomerToken(customer, tenant);
+        String newRefreshToken = issueCustomerRefreshToken(customer, tenant);
+
         log.info("Refresh customer token: {} no tenant {}",
                 customer.getEmail() != null ? customer.getEmail() : customer.getPhone(),
                 tenant.getSlug());
 
-        // TODO: rotacionar refresh token + manter blacklist do antigo.
         return RefreshTokenResponse.builder()
                 .accessToken(newAccessToken)
-                .refreshToken(refreshToken)
+                .refreshToken(newRefreshToken)
                 .build();
     }
 }

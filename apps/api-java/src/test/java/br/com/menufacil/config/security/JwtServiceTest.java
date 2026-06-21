@@ -202,4 +202,73 @@ class JwtServiceTest {
                 .extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
                 .isEqualTo(HttpStatus.UNAUTHORIZED);
     }
+
+    // ------------------------------------------------------------------
+    // jti + helpers (suporte a rotacao + blacklist)
+    // ------------------------------------------------------------------
+
+    @Test
+    void generateRefreshToken_deveCarregarJtiUuidParseavel() {
+        String token = jwtService.generateRefreshToken("admin@example.com");
+        Claims claims = jwtService.extractAllClaims(token);
+
+        assertThat(JwtService.extractJti(claims))
+                .as("Refresh admin precisa de jti pra entrar na rotacao")
+                .isPresent();
+    }
+
+    @Test
+    void generateCustomerRefreshToken_deveCarregarJtiUuidParseavel() {
+        String token = jwtService.generateCustomerRefreshToken(
+                UUID.randomUUID().toString(), "cliente@example.com", null);
+        Claims claims = jwtService.extractAllClaims(token);
+
+        assertThat(JwtService.extractJti(claims))
+                .as("Refresh customer precisa de jti pra entrar na rotacao")
+                .isPresent();
+    }
+
+    @Test
+    void refreshTokensSucessivosDevemTerJtisDiferentes() {
+        String t1 = jwtService.generateRefreshToken("admin@example.com");
+        String t2 = jwtService.generateRefreshToken("admin@example.com");
+
+        UUID jti1 = JwtService.extractJti(jwtService.extractAllClaims(t1)).orElseThrow();
+        UUID jti2 = JwtService.extractJti(jwtService.extractAllClaims(t2)).orElseThrow();
+
+        assertThat(jti1).isNotEqualTo(jti2);
+    }
+
+    @Test
+    void accessTokenNaoDeveCarregarJti() {
+        // jti so faz sentido em refresh tokens (acccess e curto-prazo e nao rotaciona).
+        String access = jwtService.generateAccessToken("admin@example.com", new HashMap<>());
+        Claims claims = jwtService.extractAllClaims(access);
+
+        assertThat(JwtService.extractJti(claims)).isEmpty();
+    }
+
+    @Test
+    void extractJti_deveRetornarEmptyParaInputsInvalidos() {
+        assertThat(JwtService.extractJti(null)).isEmpty();
+
+        // Claims com jti malformado (nao-UUID)
+        Map<String, Object> claims = new HashMap<>();
+        claims.put(Claims.ID, "nao-eh-uuid");
+        String token = jwtService.generateAccessToken("x@y.com", claims);
+        Claims parsed = jwtService.extractAllClaims(token);
+        assertThat(JwtService.extractJti(parsed)).isEmpty();
+    }
+
+    @Test
+    void remainingValidityMs_devolvePositivoParaTokenFrescoEZeroParaExpirado() {
+        String fresh = jwtService.generateRefreshToken("admin@example.com");
+        long remaining = JwtService.remainingValidityMs(jwtService.extractAllClaims(fresh));
+        assertThat(remaining)
+                .isPositive()
+                .isLessThanOrEqualTo(REFRESH_EXPIRATION_MS);
+
+        // null claims -> 0
+        assertThat(JwtService.remainingValidityMs(null)).isZero();
+    }
 }

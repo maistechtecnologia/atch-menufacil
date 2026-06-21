@@ -5,8 +5,10 @@ import lombok.Builder;
 import lombok.Data;
 
 /**
- * Resposta do endpoint POST /auth/refresh — entrega o novo access token.
- * O {@code refreshToken} retornado e o MESMO usado na requisicao (sem rotacao por enquanto).
+ * Resposta do endpoint POST /auth/refresh — entrega novos access + refresh tokens.
+ * O {@code refreshToken} retornado e SEMPRE diferente do recebido (rotacao):
+ * o cliente deve descartar o refresh antigo e usar este daqui pra frente.
+ * Tentar reusar o antigo dispara 401.
  *
  * <p>Os nomes serializados ({@code access_token}/{@code refresh_token}) seguem o padrao
  * snake_case do contrato existente em {@link LoginResponse}.

@@ -3,6 +3,7 @@ package br.com.menufacil.service;
 import br.com.menufacil.config.observability.MetricsService;
 import br.com.menufacil.domain.enums.NotificationStatus;
 import br.com.menufacil.repository.NotificationRepository;
+import br.com.menufacil.repository.RevokedRefreshTokenRepository;
 import br.com.menufacil.repository.WhatsappFlowWaitRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,7 @@ class CleanupWorkerTest {
 
     @Mock private WhatsappFlowWaitRepository whatsappFlowWaitRepository;
     @Mock private NotificationRepository notificationRepository;
+    @Mock private RevokedRefreshTokenRepository revokedRefreshTokenRepository;
     @Mock private MetricsService metricsService;
 
     @InjectMocks
@@ -37,12 +39,14 @@ class CleanupWorkerTest {
     }
 
     @Test
-    void shouldRemoverWaitsProcessadosAntigosENotificacoesEnviadas() {
+    void shouldRemoverWaitsProcessadosAntigosNotificacoesEnviadasERevogacoesExpiradas() {
         // Arrange
         when(whatsappFlowWaitRepository.deleteByProcessedTrueAndProcessedAtBefore(any(LocalDateTime.class)))
                 .thenReturn(3);
         when(notificationRepository.deleteByStatusInAndCreatedAtBefore(anyCollection(), any(LocalDateTime.class)))
                 .thenReturn(5);
+        when(revokedRefreshTokenRepository.deleteByExpiresAtBefore(any(LocalDateTime.class)))
+                .thenReturn(2);
 
         LocalDateTime beforeRun = LocalDateTime.now();
 
@@ -51,13 +55,16 @@ class CleanupWorkerTest {
 
         LocalDateTime afterRun = LocalDateTime.now();
 
-        // Assert — cutoffs passados aos repositories devem refletir 7d e 30d.
+        // Assert — cutoffs passados aos repositories devem refletir 7d, 30d e "agora".
         ArgumentCaptor<LocalDateTime> waitsCutoffCaptor = ArgumentCaptor.forClass(LocalDateTime.class);
         verify(whatsappFlowWaitRepository).deleteByProcessedTrueAndProcessedAtBefore(waitsCutoffCaptor.capture());
 
         ArgumentCaptor<Collection<NotificationStatus>> statusesCaptor = ArgumentCaptor.forClass(Collection.class);
         ArgumentCaptor<LocalDateTime> notifCutoffCaptor = ArgumentCaptor.forClass(LocalDateTime.class);
         verify(notificationRepository).deleteByStatusInAndCreatedAtBefore(statusesCaptor.capture(), notifCutoffCaptor.capture());
+
+        ArgumentCaptor<LocalDateTime> revokedCutoffCaptor = ArgumentCaptor.forClass(LocalDateTime.class);
+        verify(revokedRefreshTokenRepository).deleteByExpiresAtBefore(revokedCutoffCaptor.capture());
 
         LocalDateTime waitsCutoff = waitsCutoffCaptor.getValue();
         assertThat(waitsCutoff).isBetween(
@@ -69,7 +76,12 @@ class CleanupWorkerTest {
                 beforeRun.minusDays(30).minusSeconds(1),
                 afterRun.minusDays(30).plusSeconds(1));
 
-        // Diferença entre cutoffs deve ser ~23 dias (30 - 7).
+        LocalDateTime revokedCutoff = revokedCutoffCaptor.getValue();
+        assertThat(revokedCutoff).isBetween(
+                beforeRun.minusSeconds(1),
+                afterRun.plusSeconds(1));
+
+        // Diferença entre cutoffs notifications e waits deve ser ~23 dias (30 - 7).
         long deltaDays = ChronoUnit.DAYS.between(notifCutoff, waitsCutoff);
         assertThat(deltaDays).isEqualTo(23);
 
@@ -77,7 +89,13 @@ class CleanupWorkerTest {
         assertThat(statusesCaptor.getValue())
                 .containsExactlyInAnyOrder(NotificationStatus.sent, NotificationStatus.failed);
 
-        verifyNoMoreInteractions(whatsappFlowWaitRepository, notificationRepository);
+        // Metricas refletem o que cada repository retornou.
+        verify(metricsService).incrementCleanupRemoved("whatsapp_flow_waits", 3);
+        verify(metricsService).incrementCleanupRemoved("notifications", 5);
+        verify(metricsService).incrementCleanupRemoved("revoked_refresh_tokens", 2);
+
+        verifyNoMoreInteractions(whatsappFlowWaitRepository, notificationRepository,
+                revokedRefreshTokenRepository);
     }
 
     @Test
@@ -88,6 +106,8 @@ class CleanupWorkerTest {
                 .thenReturn(12);
         when(notificationRepository.deleteByStatusInAndCreatedAtBefore(anyCollection(), any(LocalDateTime.class)))
                 .thenReturn(47);
+        when(revokedRefreshTokenRepository.deleteByExpiresAtBefore(any(LocalDateTime.class)))
+                .thenReturn(8);
 
         // Act
         worker.dailyCleanup();
@@ -95,6 +115,8 @@ class CleanupWorkerTest {
         // Assert — cada repository é chamado exatamente uma vez por execução.
         verify(whatsappFlowWaitRepository).deleteByProcessedTrueAndProcessedAtBefore(any(LocalDateTime.class));
         verify(notificationRepository).deleteByStatusInAndCreatedAtBefore(anyCollection(), any(LocalDateTime.class));
-        verifyNoMoreInteractions(whatsappFlowWaitRepository, notificationRepository);
+        verify(revokedRefreshTokenRepository).deleteByExpiresAtBefore(any(LocalDateTime.class));
+        verifyNoMoreInteractions(whatsappFlowWaitRepository, notificationRepository,
+                revokedRefreshTokenRepository);
     }
 }
