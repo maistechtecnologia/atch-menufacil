@@ -89,10 +89,11 @@ public class AuthController {
 
     @Operation(
             summary = "Renovação de access token",
-            description = "Recebe um refresh token (admin ou customer) e devolve um novo access token. "
+            description = "Recebe um refresh token (admin ou customer) e devolve novos access E refresh tokens. "
                     + "Aceita o token via body (campo refreshToken ou refresh_token) ou via cookies "
                     + "refreshToken / customer_refresh_token — compat com o contrato NestJS legado. "
-                    + "O refresh token retornado é o mesmo recebido — rotação ainda não implementada."
+                    + "Cada refresh rotaciona: o jti antigo entra na blacklist e o cliente deve passar "
+                    + "a usar o refresh retornado. Reutilizar o antigo dispara 401."
     )
     @PostMapping("/refresh")
     public ResponseEntity<RefreshTokenResponse> refresh(

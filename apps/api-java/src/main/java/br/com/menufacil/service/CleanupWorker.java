@@ -3,6 +3,7 @@ package br.com.menufacil.service;
 import br.com.menufacil.config.observability.MetricsService;
 import br.com.menufacil.domain.enums.NotificationStatus;
 import br.com.menufacil.repository.NotificationRepository;
+import br.com.menufacil.repository.RevokedRefreshTokenRepository;
 import br.com.menufacil.repository.WhatsappFlowWaitRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +26,8 @@ import java.util.Set;
  *       O wait só serve enquanto pendente ou para auditoria de curto prazo.</li>
  *   <li><b>notifications</b>: remove registros em status final
  *       ({@code sent} ou {@code failed}) com {@code created_at} anterior a 30 dias.</li>
+ *   <li><b>revoked_refresh_tokens</b>: remove jtis cujo refresh original ja
+ *       teria expirado (JJWT bloqueia no parse). Mantelos seria so consumir disco.</li>
  * </ul>
  *
  * <p>A tabela {@code audit_logs} <b>NÃO</b> é limpa aqui — registros de auditoria
@@ -51,6 +54,7 @@ public class CleanupWorker {
 
     private final WhatsappFlowWaitRepository whatsappFlowWaitRepository;
     private final NotificationRepository notificationRepository;
+    private final RevokedRefreshTokenRepository revokedRefreshTokenRepository;
     private final MetricsService metricsService;
 
     /**
@@ -72,10 +76,13 @@ public class CleanupWorker {
         int notificationsRemoved = notificationRepository
                 .deleteByStatusInAndCreatedAtBefore(FINAL_STATUSES, cutoff30d);
 
+        int revokedRemoved = revokedRefreshTokenRepository.deleteByExpiresAtBefore(now);
+
         metricsService.incrementCleanupRemoved("whatsapp_flow_waits", waitsRemoved);
         metricsService.incrementCleanupRemoved("notifications", notificationsRemoved);
+        metricsService.incrementCleanupRemoved("revoked_refresh_tokens", revokedRemoved);
 
-        log.info("Cleanup diario: {} waits + {} notifications removidos",
-                waitsRemoved, notificationsRemoved);
+        log.info("Cleanup diario: {} waits + {} notifications + {} revoked tokens removidos",
+                waitsRemoved, notificationsRemoved, revokedRemoved);
     }
 }

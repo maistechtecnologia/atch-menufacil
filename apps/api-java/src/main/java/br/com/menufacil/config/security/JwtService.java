@@ -12,6 +12,8 @@ import javax.crypto.SecretKey;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class JwtService {
@@ -84,6 +86,8 @@ public class JwtService {
         Map<String, Object> claims = extraClaims == null ? new HashMap<>() : new HashMap<>(extraClaims);
         claims.put(CLAIM_TYPE, TYPE_REFRESH);
         claims.put(CLAIM_SUBJECT_TYPE, SUBJECT_TYPE_ADMIN);
+        // jti permite rotacao + blacklist no /auth/refresh.
+        claims.put(Claims.ID, UUID.randomUUID().toString());
         return buildToken(subject, claims, refreshExpiration);
     }
 
@@ -130,6 +134,8 @@ public class JwtService {
         claims.put(CLAIM_TYPE, TYPE_REFRESH);
         claims.put(CLAIM_SUBJECT_TYPE, SUBJECT_TYPE_CUSTOMER);
         claims.put("customerId", customerId);
+        // jti permite rotacao + blacklist no /auth/refresh.
+        claims.put(Claims.ID, UUID.randomUUID().toString());
         return buildToken(subject, claims, refreshExpiration);
     }
 
@@ -164,6 +170,34 @@ public class JwtService {
         }
 
         return claims;
+    }
+
+    /**
+     * Extrai o jti (JWT ID) dos {@link Claims} quando presente e parseavel como UUID.
+     * Vazio se for um refresh token antigo emitido antes de termos jti
+     * — nesse caso AuthService aceita o refresh uma vez (sem revogar) ate o
+     * cliente receber um token novo na primeira renovacao.
+     */
+    public static Optional<UUID> extractJti(Claims claims) {
+        if (claims == null) return Optional.empty();
+        String id = claims.getId();
+        if (id == null || id.isBlank()) return Optional.empty();
+        try {
+            return Optional.of(UUID.fromString(id));
+        } catch (IllegalArgumentException ex) {
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * Quanto tempo (ms) ainda resta ate este token expirar a partir de agora.
+     * Negativo ou zero significa que ja passou. Usado pelo AuthService pra
+     * decidir o TTL da entrada na blacklist (nao adianta guardar refresh
+     * revogado que ja teria expirado de qualquer jeito).
+     */
+    public static long remainingValidityMs(Claims claims) {
+        if (claims == null || claims.getExpiration() == null) return 0L;
+        return claims.getExpiration().getTime() - System.currentTimeMillis();
     }
 
     private String buildToken(String email, Map<String, Object> extraClaims, long expirationMs) {

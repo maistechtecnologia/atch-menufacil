@@ -10,7 +10,9 @@ import br.com.menufacil.dto.CustomerLoginByPhoneRequest;
 import br.com.menufacil.dto.CustomerLoginRequest;
 import br.com.menufacil.dto.CustomerRegisterRequest;
 import br.com.menufacil.dto.RefreshTokenResponse;
+import br.com.menufacil.domain.models.RevokedRefreshToken;
 import br.com.menufacil.repository.CustomerRepository;
+import br.com.menufacil.repository.RevokedRefreshTokenRepository;
 import br.com.menufacil.repository.TenantRepository;
 import br.com.menufacil.repository.UserRepository;
 import io.jsonwebtoken.Claims;
@@ -43,6 +45,7 @@ class AuthServiceTest {
     @Mock private UserRepository userRepository;
     @Mock private TenantRepository tenantRepository;
     @Mock private CustomerRepository customerRepository;
+    @Mock private RevokedRefreshTokenRepository revokedRefreshTokenRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private AuditLogService auditLogService;
 
@@ -67,6 +70,7 @@ class AuthServiceTest {
                 userRepository,
                 tenantRepository,
                 customerRepository,
+                revokedRefreshTokenRepository,
                 jwtService,
                 passwordEncoder,
                 auditLogService);
@@ -417,7 +421,7 @@ class AuthServiceTest {
     // ------------------------------------------------------------------
 
     @Test
-    void refreshAccessToken_adminTokenValidoDeveEmitirNovoAccess() {
+    void refreshAccessToken_adminTokenValidoDeveEmitirNovoAccessERotacionarRefresh() {
         // Arrange
         UUID userId = UUID.randomUUID();
         User user = new User();
@@ -432,6 +436,7 @@ class AuthServiceTest {
         refreshClaims.put("tenant_id", tenantId.toString());
         refreshClaims.put("tenant_slug", tenant.getSlug());
         String refreshToken = jwtService.generateRefreshToken("admin@example.com", refreshClaims);
+        UUID oldJti = JwtService.extractJti(jwtService.extractAllClaims(refreshToken)).orElseThrow();
 
         when(tenantRepository.findById(tenantId)).thenReturn(Optional.of(tenant));
         when(userRepository.findByEmailAndTenantId("admin@example.com", tenantId))
@@ -440,18 +445,30 @@ class AuthServiceTest {
         // Act
         RefreshTokenResponse response = authService.refreshAccessToken(refreshToken);
 
-        // Assert
+        // Assert — access novo
         assertThat(response.getAccessToken()).isNotBlank();
-        assertThat(response.getRefreshToken())
-                .as("Refresh token retornado deve ser o MESMO (sem rotacao por enquanto)")
-                .isEqualTo(refreshToken);
-
         Claims newAccess = jwtService.extractAllClaims(response.getAccessToken());
         assertThat(newAccess.get("type", String.class)).isEqualTo(JwtService.TYPE_ACCESS);
         assertThat(newAccess.get("userId", String.class)).isEqualTo(userId.toString());
         assertThat(newAccess.get("system_role", String.class)).isEqualTo("admin");
         assertThat(newAccess.get("tenant_id", String.class)).isEqualTo(tenantId.toString());
         assertThat(newAccess.getSubject()).isEqualTo("admin@example.com");
+
+        // Assert — refresh DIFERENTE (rotacao) e com jti NOVO
+        assertThat(response.getRefreshToken())
+                .as("Refresh token retornado deve ser DIFERENTE (rotacao)")
+                .isNotEqualTo(refreshToken);
+        Claims newRefresh = jwtService.extractAllClaims(response.getRefreshToken());
+        UUID newJti = JwtService.extractJti(newRefresh).orElseThrow();
+        assertThat(newJti).isNotEqualTo(oldJti);
+        assertThat(newRefresh.get(JwtService.CLAIM_TYPE, String.class)).isEqualTo(JwtService.TYPE_REFRESH);
+        assertThat(newRefresh.get(JwtService.CLAIM_SUBJECT_TYPE, String.class)).isEqualTo(JwtService.SUBJECT_TYPE_ADMIN);
+
+        // Assert — jti antigo entrou na blacklist
+        ArgumentCaptor<RevokedRefreshToken> revokedCaptor = ArgumentCaptor.forClass(RevokedRefreshToken.class);
+        verify(revokedRefreshTokenRepository).save(revokedCaptor.capture());
+        assertThat(revokedCaptor.getValue().getJti()).isEqualTo(oldJti);
+        assertThat(revokedCaptor.getValue().getExpiresAt()).isAfter(java.time.LocalDateTime.now());
     }
 
     @Test
@@ -539,7 +556,7 @@ class AuthServiceTest {
     // ------------------------------------------------------------------
 
     @Test
-    void refreshAccessToken_customerTokenValidoDeveEmitirNovoAccessCustomer() {
+    void refreshAccessToken_customerTokenValidoDeveEmitirNovoAccessERotacionarRefresh() {
         // Arrange
         Customer customer = buildPersistedCustomer("ana@example.com", "+5511900000001");
 
@@ -548,6 +565,7 @@ class AuthServiceTest {
         refreshClaims.put("tenant_slug", tenant.getSlug());
         String refreshToken = jwtService.generateCustomerRefreshToken(
                 customer.getId().toString(), "ana@example.com", refreshClaims);
+        UUID oldJti = JwtService.extractJti(jwtService.extractAllClaims(refreshToken)).orElseThrow();
 
         when(tenantRepository.findById(tenantId)).thenReturn(Optional.of(tenant));
         when(customerRepository.findById(customer.getId())).thenReturn(Optional.of(customer));
@@ -555,12 +573,82 @@ class AuthServiceTest {
         // Act
         RefreshTokenResponse response = authService.refreshAccessToken(refreshToken);
 
-        // Assert
+        // Assert — access novo
         Claims newAccess = jwtService.extractAllClaims(response.getAccessToken());
         assertThat(newAccess.get("type", String.class)).isEqualTo(JwtService.TYPE_CUSTOMER);
         assertThat(newAccess.get("customerId", String.class)).isEqualTo(customer.getId().toString());
         assertThat(newAccess.get("tenant_id", String.class)).isEqualTo(tenantId.toString());
-        assertThat(response.getRefreshToken()).isEqualTo(refreshToken);
+
+        // Assert — refresh rotacionado
+        assertThat(response.getRefreshToken())
+                .as("Customer refresh token rotaciona — retorno deve diferir do input")
+                .isNotEqualTo(refreshToken);
+        UUID newJti = JwtService.extractJti(jwtService.extractAllClaims(response.getRefreshToken())).orElseThrow();
+        assertThat(newJti).isNotEqualTo(oldJti);
+
+        // Assert — jti antigo blacklisted
+        ArgumentCaptor<RevokedRefreshToken> revokedCaptor = ArgumentCaptor.forClass(RevokedRefreshToken.class);
+        verify(revokedRefreshTokenRepository).save(revokedCaptor.capture());
+        assertThat(revokedCaptor.getValue().getJti()).isEqualTo(oldJti);
+    }
+
+    @Test
+    void refreshAccessToken_deveLancar401QuandoJtiJaRevogado() {
+        // Arrange — refresh valido em JWT mas jti ja consta como revogado
+        Customer customer = buildPersistedCustomer("ana@example.com", "+5511900000001");
+        java.util.Map<String, Object> refreshClaims = new java.util.HashMap<>();
+        refreshClaims.put("tenant_id", tenantId.toString());
+        String refreshToken = jwtService.generateCustomerRefreshToken(
+                customer.getId().toString(), "ana@example.com", refreshClaims);
+        UUID jti = JwtService.extractJti(jwtService.extractAllClaims(refreshToken)).orElseThrow();
+
+        when(revokedRefreshTokenRepository.existsByJti(jti)).thenReturn(true);
+
+        // Act + Assert — bloqueia ANTES de tocar em customer/tenant
+        assertThatThrownBy(() -> authService.refreshAccessToken(refreshToken))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("ja foi utilizado")
+                .extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
+                .isEqualTo(HttpStatus.UNAUTHORIZED);
+
+        verify(customerRepository, never()).findById(any());
+        verify(revokedRefreshTokenRepository, never()).save(any());
+    }
+
+    @Test
+    void refreshAccessToken_deveAceitarRefreshLegadoSemJtiSemRevogar() {
+        // Arrange — simula refresh emitido ANTES da feature de jti.
+        // Construimos manualmente um JWT sem o claim jti.
+        UUID userId = UUID.randomUUID();
+        User user = new User();
+        ReflectionTestUtils.setField(user, "id", userId);
+        user.setEmail("admin@example.com");
+        user.setSystemRole(UserRole.admin);
+        user.setActive(true);
+
+        java.util.Map<String, Object> claims = new java.util.HashMap<>();
+        claims.put("userId", userId.toString());
+        claims.put("tenant_id", tenantId.toString());
+        claims.put("tenant_slug", tenant.getSlug());
+        claims.put(JwtService.CLAIM_TYPE, JwtService.TYPE_REFRESH);
+        claims.put(JwtService.CLAIM_SUBJECT_TYPE, JwtService.SUBJECT_TYPE_ADMIN);
+        // SEM jti — generateAccessToken usado de proposito pra nao injetar jti.
+        String legacyRefresh = jwtService.generateAccessToken("admin@example.com", claims);
+
+        when(tenantRepository.findById(tenantId)).thenReturn(Optional.of(tenant));
+        when(userRepository.findByEmailAndTenantId("admin@example.com", tenantId))
+                .thenReturn(Optional.of(user));
+
+        // Act
+        RefreshTokenResponse response = authService.refreshAccessToken(legacyRefresh);
+
+        // Assert — passou, mas nao tentou revogar (sem jti pra rastrear)
+        assertThat(response.getAccessToken()).isNotBlank();
+        assertThat(response.getRefreshToken()).isNotBlank();
+        verify(revokedRefreshTokenRepository, never()).save(any());
+        // ...e o refresh novo agora carrega jti (a rotacao comeca a partir daqui)
+        assertThat(JwtService.extractJti(jwtService.extractAllClaims(response.getRefreshToken())))
+                .isPresent();
     }
 
     @Test
