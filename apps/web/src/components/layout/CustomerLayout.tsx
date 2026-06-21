@@ -147,7 +147,7 @@ export function CustomerLayout({ children }: { children?: ReactNode }) {
             className="max-w-3xl mx-auto rounded-2xl shadow-lg border border-gray-100 p-4 flex items-center gap-3"
             style={{ background: 'white' }}
           >
-            <div className="p-2 rounded-xl shrink-0 bg-orange-50">
+            <div className="p-2 rounded-xl shrink-0 bg-primary-50">
               <Download className="w-5 h-5" style={{ color: 'var(--tenant-primary)' }} />
             </div>
             <div className="flex-1 min-w-0">
