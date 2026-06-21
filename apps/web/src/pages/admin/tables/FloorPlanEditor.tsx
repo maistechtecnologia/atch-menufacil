@@ -80,8 +80,8 @@ const STATUS_COLORS: Record<Table['status'], { bg: string; border: string; text:
     text: 'text-danger dark:text-red-400',
   },
   reserved: {
-    bg: 'bg-accent/30 dark:bg-yellow-500/30',
-    border: 'border-accent dark:border-yellow-500',
+    bg: 'bg-yellow-500/15 dark:bg-yellow-500/30',
+    border: 'border-yellow-500/60 dark:border-yellow-500',
     text: 'text-yellow-700 dark:text-yellow-400',
   },
   maintenance: {

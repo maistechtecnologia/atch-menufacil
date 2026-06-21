@@ -422,7 +422,7 @@ export default function AdminLayout() {
               dispatch(closeMobileMenu());
               navigate('/admin/plano');
             }}
-            className="w-full flex items-center gap-2.5 px-3.5 py-3 rounded-xl bg-gradient-to-r from-amber-50 to-amber-50 dark:from-amber-900/20 dark:to-amber-900/20 border border-amber-200/80 dark:border-amber-700/50 text-sm font-medium text-amber-700 dark:text-amber-300 hover:from-amber-100 hover:to-amber-100 dark:hover:from-amber-900/40 dark:hover:to-amber-900/40 transition-colors"
+            className="w-full flex items-center gap-2.5 px-3.5 py-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200/80 dark:border-amber-700/50 text-sm font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors"
           >
             <div className="flex items-center justify-center w-7 h-7 bg-amber-100 dark:bg-amber-800/50 rounded-lg">
               <Crown className="w-4 h-4 text-amber-600 dark:text-amber-400" />
