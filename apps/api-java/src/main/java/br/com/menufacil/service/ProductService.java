@@ -37,7 +37,7 @@ public class ProductService {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public List<ProductResponse> findActiveByTenant(UUID tenantId) {
-        return productRepository.findByTenantIdAndIsActiveTrue(tenantId).stream()
+        return productRepository.findByTenantIdAndActiveTrue(tenantId).stream()
                 .map(productConverter::toResponse)
                 .toList();
     }

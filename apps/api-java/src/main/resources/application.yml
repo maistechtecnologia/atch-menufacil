@@ -58,15 +58,20 @@ springdoc:
     tags-sorter: alpha
     operations-sorter: alpha
 
-# MinIO / S3 (upload de imagens)
-minio:
-  endpoint: ${MINIO_ENDPOINT:http://localhost}
-  port: ${MINIO_PORT:9000}
-  use-ssl: ${MINIO_USE_SSL:false}
-  access-key: ${MINIO_ACCESS_KEY:menufacil}
-  secret-key: ${MINIO_SECRET_KEY:menufacil123}
-  bucket: ${MINIO_BUCKET:menufacil}
-  public-url: ${MINIO_PUBLIC_URL:http://localhost:9000}
+# S3-compativel (DigitalOcean Spaces hoje, AWS S3 puro no futuro).
+# endpoint vazio = AWS S3 real (SDK resolve pelo s3.region).
+# endpoint preenchido = Spaces/MinIO/etc — usa endpointOverride.
+# auto-create-bucket=true so faz sentido em dev local; em prod o bucket
+# deve ser criado manualmente via Spaces/AWS UI (defaults seguros).
+s3:
+  endpoint: ${S3_ENDPOINT:https://nyc3.digitaloceanspaces.com}
+  region: ${S3_REGION:us-east-1}
+  access-key: ${S3_ACCESS_KEY:}
+  secret-key: ${S3_SECRET_KEY:}
+  bucket: ${S3_BUCKET:menufacil}
+  public-url: ${S3_PUBLIC_URL:}
+  path-style-access: ${S3_PATH_STYLE_ACCESS:false}
+  auto-create-bucket: ${S3_AUTO_CREATE_BUCKET:false}
 
 # Evolution API (WhatsApp)
 evolution:

@@ -14,7 +14,7 @@ import java.util.UUID;
 public interface PromotionRepository extends JpaRepository<Promotion, UUID> {
     List<Promotion> findByTenantId(UUID tenantId);
 
-    @Query("SELECT p FROM Promotion p WHERE p.tenantId = :tenantId AND p.isActive = true " +
+    @Query("SELECT p FROM Promotion p WHERE p.tenantId = :tenantId AND p.active = true " +
             "AND (p.validFrom IS NULL OR p.validFrom <= :now) " +
             "AND (p.validTo IS NULL OR p.validTo >= :now)")
     List<Promotion> findActiveByTenantId(@Param("tenantId") UUID tenantId, @Param("now") LocalDateTime now);

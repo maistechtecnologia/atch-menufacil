@@ -27,14 +27,18 @@ config:
   DB_PORT: "5432"
   DB_NAME: "menufacil_hml"
   DB_USER: "menufacil"
-  MINIO_ENDPOINT: "https://minio.hml.menufacil.maistechtecnologia.com.br"
-  MINIO_PORT: "443"
-  MINIO_USE_SSL: "true"
-  MINIO_BUCKET: "menufacil-hml"
+  # Storage: DigitalOcean Spaces (S3-compat). Trocar pra AWS S3 puro =
+  # apagar S3_ENDPOINT (SDK resolve pelo S3_REGION).
+  S3_ENDPOINT: "https://nyc3.digitaloceanspaces.com"
+  S3_REGION: "us-east-1"
+  S3_BUCKET: "menufacil-hml"
+  S3_PUBLIC_URL: "https://menufacil-hml.nyc3.cdn.digitaloceanspaces.com"
+  S3_PATH_STYLE_ACCESS: "false"
+  S3_AUTO_CREATE_BUCKET: "false"
   AWS_SES_ENABLED: "false"
 
 secret:
   DB_PASS: "REPLACE_ME"
   JWT_SECRET: "REPLACE_ME"
-  MINIO_ACCESS_KEY: "REPLACE_ME"
-  MINIO_SECRET_KEY: "REPLACE_ME"
+  S3_ACCESS_KEY: "REPLACE_ME"
+  S3_SECRET_KEY: "REPLACE_ME"

@@ -19,8 +19,8 @@
 # 3. JWT secret fixo (>= 256 bits) para podermos gerar tokens reais nos
 #    testes sem variar entre execucoes.
 #
-# 4. AWS SES, MinIO e Evolution API ficam mockados via @MockBean ou
-#    configurados como no-op (enabled:false).
+# 4. AWS SES, S3 (Spaces) e Evolution API ficam mockados via @MockBean ou
+#    configurados com endpoint fake (UploadService tolera storage offline).
 #
 # 5. cleanup.enabled:false desativa o worker @Scheduled de limpeza
 #    durante os testes.
@@ -54,16 +54,19 @@ app:
     expiration: 86400000
     refresh-expiration: 604800000
 
-# MinIO/S3 — endpoint local; UploadService deve ser @MockBean nos testes
-# que tocam upload.
-minio:
-  endpoint: http://localhost
-  port: 9000
-  use-ssl: false
+# S3 (Spaces/MinIO) — UploadService.init() agora tolera storage offline,
+# entao Testcontainers nao precisa de container S3. Endpoint vazio nao
+# rola porque queremos endpointOverride pra nao tentar resolver DNS real
+# da AWS, entao usamos um host claramente fake (localhost).
+s3:
+  endpoint: http://localhost:9000
+  region: us-east-1
   access-key: test
   secret-key: testtest
   bucket: test-bucket
   public-url: http://localhost:9000
+  path-style-access: true
+  auto-create-bucket: false
 
 # Evolution API (WhatsApp) — URL fake; clients HTTP devem ser mockados nos
 # testes especificos.

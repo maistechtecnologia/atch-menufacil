@@ -11,9 +11,9 @@ import java.util.UUID;
 @Repository
 public interface TenantUnitRepository extends JpaRepository<TenantUnit, UUID> {
 
-    List<TenantUnit> findByTenantIdOrderByIsHeadquartersDescNameAsc(UUID tenantId);
+    List<TenantUnit> findByTenantIdOrderByHeadquartersDescNameAsc(UUID tenantId);
 
-    List<TenantUnit> findByTenantIdAndIsActiveTrueOrderByIsHeadquartersDescNameAsc(UUID tenantId);
+    List<TenantUnit> findByTenantIdAndActiveTrueOrderByHeadquartersDescNameAsc(UUID tenantId);
 
     Optional<TenantUnit> findByTenantIdAndSlug(UUID tenantId, String slug);
 

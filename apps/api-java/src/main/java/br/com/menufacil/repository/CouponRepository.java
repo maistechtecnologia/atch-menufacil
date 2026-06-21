@@ -11,6 +11,6 @@ import java.util.UUID;
 @Repository
 public interface CouponRepository extends JpaRepository<Coupon, UUID> {
     List<Coupon> findByTenantId(UUID tenantId);
-    List<Coupon> findByTenantIdAndIsActiveTrue(UUID tenantId);
+    List<Coupon> findByTenantIdAndActiveTrue(UUID tenantId);
     Optional<Coupon> findByCodeAndTenantId(String code, UUID tenantId);
 }

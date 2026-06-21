@@ -10,17 +10,17 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.ListBucketsResponse;
 
 /**
- * HealthIndicator do MinIO / S3-compatible storage.
+ * HealthIndicator do storage S3-compativel (DigitalOcean Spaces / AWS S3).
  *
  * <p>Faz uma chamada {@code listBuckets()} para validar conectividade,
  * autenticação e disponibilidade do servico. Falhas marcam o componente
  * como DOWN sem derrubar a app — clientes podem inspecionar via
- * {@code /actuator/health/minio}.</p>
+ * {@code /actuator/health/s3}.</p>
  */
 @Slf4j
-@Component("minio")
+@Component("s3")
 @RequiredArgsConstructor
-public class MinioHealthIndicator implements HealthIndicator {
+public class S3StorageHealthIndicator implements HealthIndicator {
 
     private final UploadService uploadService;
 
@@ -42,7 +42,7 @@ public class MinioHealthIndicator implements HealthIndicator {
                     .withDetail("latency_ms", elapsed)
                     .build();
         } catch (Exception e) {
-            log.warn("MinIO health check falhou: {}", e.getMessage());
+            log.warn("S3 storage health check falhou: {}", e.getMessage());
             return Health.down()
                     .withDetail("error", e.getClass().getSimpleName())
                     .withDetail("message", e.getMessage())

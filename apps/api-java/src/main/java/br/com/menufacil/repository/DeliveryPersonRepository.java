@@ -10,5 +10,5 @@ import java.util.UUID;
 @Repository
 public interface DeliveryPersonRepository extends JpaRepository<DeliveryPerson, UUID> {
     List<DeliveryPerson> findByTenantId(UUID tenantId);
-    List<DeliveryPerson> findByTenantIdAndIsActiveTrue(UUID tenantId);
+    List<DeliveryPerson> findByTenantIdAndActiveTrue(UUID tenantId);
 }

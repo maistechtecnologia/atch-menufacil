@@ -42,7 +42,7 @@ public class DeliveryPersonService {
     }
 
     public List<DeliveryPersonResponse> findActiveByTenant(UUID tenantId) {
-        return deliveryPersonRepository.findByTenantIdAndIsActiveTrue(tenantId).stream()
+        return deliveryPersonRepository.findByTenantIdAndActiveTrue(tenantId).stream()
                 .map(deliveryPersonConverter::toResponse)
                 .toList();
     }

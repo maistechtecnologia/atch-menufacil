@@ -52,7 +52,7 @@ public class LoyaltyService {
     }
 
     public List<LoyaltyRewardResponse> findActiveRewardsByTenant(UUID tenantId) {
-        return rewardRepository.findByTenantIdAndIsActiveTrue(tenantId).stream()
+        return rewardRepository.findByTenantIdAndActiveTrue(tenantId).stream()
                 .map(loyaltyConverter::toRewardResponse)
                 .toList();
     }
