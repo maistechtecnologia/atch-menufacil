@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { LogIn, ChefHat, ShieldCheck, BarChart3 } from 'lucide-react';
+import { LogIn, ChefHat, ShieldCheck, BarChart3, TrendingUp } from 'lucide-react';
 import { useNotify } from '@/hooks/useNotify';
 import { loginSchema, type LoginFormData } from '@/schemas/admin/loginSchema';
 import { useAdminLoginMutation } from '@/api/adminApi';
@@ -36,7 +36,7 @@ export default function Login() {
     try {
       const result = await login(data).unwrap();
 
-      const { user, tenant_slug, modules, plan, permissions } = result;
+      const { user, tenant_slug, modules, plan, permissions, access_token } = result;
 
       dispatch(
         adminLogin({
@@ -45,6 +45,7 @@ export default function Login() {
           modules: modules || [],
           permissions: permissions || [],
           plan: plan || null,
+          accessToken: access_token,
         }),
       );
 
@@ -82,86 +83,104 @@ export default function Login() {
     }
   };
 
+  const features = [
+    { icon: ChefHat, label: 'Cardápio digital completo' },
+    { icon: ShieldCheck, label: 'Controle de equipe e permissões' },
+    { icon: BarChart3, label: 'Relatórios e insights em tempo real' },
+  ];
+
   return (
     <div className="min-h-screen flex bg-background">
-      {/* Branding Panel - visible on desktop */}
-      <div className="hidden lg:flex lg:w-1/2 bg-primary relative flex-col justify-between p-12 overflow-hidden">
-        {/* Background decorative elements */}
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-20 -left-10 w-72 h-72 rounded-full bg-white" />
-          <div className="absolute bottom-20 right-10 w-96 h-96 rounded-full bg-white" />
-          <div className="absolute top-1/2 left-1/3 w-48 h-48 rounded-full bg-white" />
+      {/* ===== Branding panel (desktop) ===== */}
+      <div className="hidden lg:flex lg:w-1/2 relative flex-col justify-between p-12 overflow-hidden bg-gradient-to-br from-primary via-primary to-primary-700 text-primary-foreground">
+        {/* decorative shapes */}
+        <div className="absolute inset-0 opacity-[0.12] pointer-events-none">
+          <div className="absolute -top-16 -left-10 w-80 h-80 rounded-full bg-white blur-2xl" />
+          <div className="absolute bottom-0 right-0 w-96 h-96 rounded-full bg-white blur-3xl" />
         </div>
 
-        <div className="relative z-10">
-          <div className="flex items-center gap-3 mb-2">
-            <img src="/logo-icon.png" alt="MenuFácil" className="w-12 h-12 rounded-xl" />
-            <span className="text-2xl font-bold text-primary-foreground">MenuFácil</span>
+        {/* brand */}
+        <div className="relative z-10 flex items-center gap-3">
+          <img src="/logo-icon.png" alt="MenuFácil" className="w-11 h-11 rounded-xl shadow-sm" />
+          <span className="text-2xl font-extrabold tracking-tight">MenuFácil</span>
+        </div>
+
+        {/* center content */}
+        <div className="relative z-10 space-y-8 max-w-md">
+          <div>
+            <h2 className="text-4xl font-extrabold leading-[1.1] tracking-tight">
+              Gerencie seu restaurante com facilidade
+            </h2>
+            <p className="mt-4 text-lg text-primary-foreground/80">
+              Pedidos, cardápio, entregas e relatórios — tudo numa plataforma só.
+            </p>
+          </div>
+
+          {/* glass stat preview (echoes the landing) */}
+          <div className="rounded-2xl border border-white/20 bg-white/10 backdrop-blur-md p-5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wide text-primary-foreground/70">
+                Vendas hoje
+              </span>
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary-foreground/90">
+                <TrendingUp className="w-3.5 h-3.5" /> +27%
+              </span>
+            </div>
+            <div className="mt-1 text-3xl font-extrabold tracking-tight">R$ 3.480</div>
+            <div className="mt-3 flex gap-3">
+              <div className="flex-1 rounded-xl bg-white/10 px-3 py-2">
+                <div className="text-[10px] font-semibold uppercase tracking-wide text-primary-foreground/70">Pedidos</div>
+                <div className="text-lg font-bold">52</div>
+              </div>
+              <div className="flex-1 rounded-xl bg-white/10 px-3 py-2">
+                <div className="text-[10px] font-semibold uppercase tracking-wide text-primary-foreground/70">Ticket médio</div>
+                <div className="text-lg font-bold">R$ 66</div>
+              </div>
+            </div>
+          </div>
+
+          {/* trust rows */}
+          <div className="space-y-3">
+            {features.map(({ icon: Icon, label }) => (
+              <div key={label} className="flex items-center gap-3">
+                <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-white/15 backdrop-blur-sm shrink-0">
+                  <Icon className="w-4 h-4" />
+                </div>
+                <span className="text-sm font-medium text-primary-foreground/90">{label}</span>
+              </div>
+            ))}
           </div>
         </div>
 
-        <div className="relative z-10 space-y-8">
-          <h2 className="text-4xl font-bold text-primary-foreground leading-tight">
-            Gerencie seu restaurante com facilidade
-          </h2>
-          <p className="text-primary-foreground/80 text-lg max-w-md">
-            Pedidos, cardápio, entregas e muito mais em uma única plataforma.
-          </p>
-
-          <div className="space-y-4 pt-4">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-white/20 backdrop-blur-sm">
-                <ChefHat className="w-5 h-5 text-primary-foreground" />
-              </div>
-              <span className="text-primary-foreground/90 text-sm font-medium">
-                Cardapio digital completo
-              </span>
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-white/20 backdrop-blur-sm">
-                <ShieldCheck className="w-5 h-5 text-primary-foreground" />
-              </div>
-              <span className="text-primary-foreground/90 text-sm font-medium">
-                Controle de equipe e permissões
-              </span>
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-white/20 backdrop-blur-sm">
-                <BarChart3 className="w-5 h-5 text-primary-foreground" />
-              </div>
-              <span className="text-primary-foreground/90 text-sm font-medium">
-                Relatórios e insights em tempo real
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <p className="relative z-10 text-primary-foreground/60 text-sm">
+        <p className="relative z-10 text-sm text-primary-foreground/60">
           MenuFácil &copy; {new Date().getFullYear()}. Todos os direitos reservados.
         </p>
       </div>
 
-      {/* Login Form Panel */}
+      {/* ===== Login form ===== */}
       <div className="flex-1 flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md">
+          {/* mobile brand */}
+          <div className="flex lg:hidden items-center justify-center gap-2.5 mb-8">
+            <img src="/logo-icon.png" alt="MenuFácil" className="w-10 h-10 rounded-xl" />
+            <span className="text-xl font-extrabold tracking-tight text-foreground">MenuFácil</span>
+          </div>
+
           <div className="bg-card rounded-2xl shadow-xl border border-border p-8">
-            {/* Logo */}
-            <div className="text-center mb-8">
-              <img src="/logo-icon.png" alt="MenuFácil" className="w-16 h-16 rounded-2xl mb-4 mx-auto" />
-              <h1 className="text-2xl font-bold text-foreground">MenuFácil</h1>
-              <p className="text-muted-foreground mt-1">Painel Administrativo</p>
+            <div className="mb-8">
+              <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
+                Bem-vindo de volta 👋
+              </h1>
+              <p className="text-muted-foreground mt-1.5">Acesse o painel administrativo</p>
             </div>
 
-            {/* Error */}
             {error && (
               <div className="mb-6 p-4 bg-destructive/10 border border-destructive/20 rounded-xl text-destructive text-sm">
                 {error}
               </div>
             )}
 
-            {/* Form */}
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-              {/* Email */}
               <FormField control={control} name="email" label="E-mail" required>
                 {(field) => (
                   <>
@@ -177,7 +196,6 @@ export default function Login() {
                 )}
               </FormField>
 
-              {/* Password */}
               <FormField control={control} name="password" label="Senha" required>
                 {(field) => (
                   <>
@@ -192,11 +210,10 @@ export default function Login() {
                 )}
               </FormField>
 
-              {/* Submit */}
               <Button
                 type="submit"
                 loading={isLoading}
-                className="w-full py-3"
+                className="w-full"
                 size="lg"
               >
                 <LogIn className="w-5 h-5" />
@@ -205,7 +222,6 @@ export default function Login() {
             </form>
           </div>
 
-          {/* Footer - visible only on mobile */}
           <p className="text-center text-sm text-muted-foreground mt-6 lg:hidden">
             MenuFácil &copy; {new Date().getFullYear()}. Todos os direitos reservados.
           </p>
