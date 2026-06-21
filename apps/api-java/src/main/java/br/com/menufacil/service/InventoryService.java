@@ -2,9 +2,11 @@ package br.com.menufacil.service;
 
 import br.com.menufacil.converter.InventoryConverter;
 import br.com.menufacil.domain.models.InventoryItem;
+import br.com.menufacil.domain.models.ProductRecipe;
 import br.com.menufacil.domain.models.StockMovement;
 import br.com.menufacil.dto.*;
 import br.com.menufacil.repository.InventoryItemRepository;
+import br.com.menufacil.repository.ProductRecipeRepository;
 import br.com.menufacil.repository.StockMovementRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
@@ -34,6 +36,7 @@ public class InventoryService {
 
     private final InventoryItemRepository itemRepository;
     private final StockMovementRepository movementRepository;
+    private final ProductRecipeRepository productRecipeRepository;
     private final InventoryConverter inventoryConverter;
     private final AuditLogService auditLogService;
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -283,5 +286,73 @@ public class InventoryService {
         } catch (Exception e) {
             return details.toString();
         }
+    }
+
+    // ---- Product Recipes (insumos consumidos por produto) ----
+
+    public List<ProductRecipeResponse> findRecipesByProduct(UUID tenantId, UUID productId) {
+        return productRecipeRepository.findByTenantIdAndProductId(tenantId, productId).stream()
+                .map(this::toRecipeResponse)
+                .toList();
+    }
+
+    @Transactional
+    public ProductRecipeResponse setProductRecipe(UUID tenantId, ProductRecipeRequest request) {
+        ProductRecipe recipe = productRecipeRepository
+                .findByTenantIdAndProductIdAndInventoryItemId(
+                        tenantId, request.getProductId(), request.getInventoryItemId())
+                .orElseGet(() -> {
+                    ProductRecipe r = new ProductRecipe();
+                    r.setTenantId(tenantId);
+                    r.setProductId(request.getProductId());
+                    r.setInventoryItemId(request.getInventoryItemId());
+                    return r;
+                });
+        recipe.setQuantityPerUnit(request.getQuantityPerUnit() != null
+                ? request.getQuantityPerUnit() : BigDecimal.ONE);
+        return toRecipeResponse(productRecipeRepository.save(recipe));
+    }
+
+    @Transactional
+    public void deleteRecipe(UUID tenantId, UUID id) {
+        ProductRecipe recipe = productRecipeRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Receita nao encontrada"));
+        if (!tenantId.equals(recipe.getTenantId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acesso negado a este recurso");
+        }
+        productRecipeRepository.delete(recipe);
+    }
+
+    /**
+     * Sugestoes de reabastecimento: items cujo {@code quantity <= minStock}
+     * (estoque ja na linha de alerta). Resposta inclui o item completo + qto
+     * comprar (default: 2x o minStock).
+     */
+    public List<Map<String, Object>> getReorderSuggestions(UUID tenantId) {
+        return itemRepository.findByTenantId(tenantId).stream()
+                .filter(i -> i.getMinStock() != null
+                        && i.getQuantity().compareTo(i.getMinStock()) <= 0)
+                .map(i -> {
+                    Map<String, Object> map = new HashMap<>();
+                    map.put("id", i.getId().toString());
+                    map.put("name", i.getName());
+                    map.put("sku", i.getSku());
+                    map.put("unit", i.getUnit());
+                    map.put("current_quantity", i.getQuantity());
+                    map.put("min_stock", i.getMinStock());
+                    map.put("suggested_quantity", i.getMinStock().multiply(BigDecimal.valueOf(2)));
+                    map.put("cost_price", i.getCostPrice());
+                    return map;
+                })
+                .toList();
+    }
+
+    private ProductRecipeResponse toRecipeResponse(ProductRecipe r) {
+        return ProductRecipeResponse.builder()
+                .id(r.getId().toString())
+                .productId(r.getProductId().toString())
+                .inventoryItemId(r.getInventoryItemId().toString())
+                .quantityPerUnit(r.getQuantityPerUnit())
+                .build();
     }
 }

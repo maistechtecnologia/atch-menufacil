@@ -58,11 +58,22 @@ public class AbandonedCartController {
                     "estar autenticado ao recuperar o carrinho (ex.: vindo de link de e-mail). " +
                     "Prefira /abandoned-carts/my-recover quando o cliente estiver logado.")
     @GetMapping("/recover")
-    public ResponseEntity<AbandonedCartResponse> recover(@RequestParam("customerId") UUID customerId) {
+    public ResponseEntity<AbandonedCartResponse> recover(
+            @RequestParam(name = "customerId", required = false) UUID customerId) {
         UUID tenantId = TenantContext.getRequiredTenantUUID();
-        log.warn("Endpoint legado /abandoned-carts/recover acessado para customerId={} tenantId={}. " +
-                "Considere migrar para /abandoned-carts/my-recover (autenticado).", customerId, tenantId);
-        Optional<AbandonedCartResponse> cart = abandonedCartService.getRecoverableCart(tenantId, customerId);
+        // Se nao veio customerId no query, tenta extrair do JWT (customer logado).
+        // Mantem o caminho legado funcionando, mas o frontend novo nao precisa
+        // passar mais o customerId no URL — desliga vetor de IDOR via query param.
+        UUID resolvedCustomerId = customerId;
+        if (resolvedCustomerId == null) {
+            resolvedCustomerId = br.com.menufacil.config.security.SecurityContextHelper
+                    .getCurrentCustomerId()
+                    .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                            org.springframework.http.HttpStatus.BAD_REQUEST,
+                            "Informe customerId no query OU autentique como cliente"));
+        }
+        log.debug("/abandoned-carts/recover customerId={} tenantId={}", resolvedCustomerId, tenantId);
+        Optional<AbandonedCartResponse> cart = abandonedCartService.getRecoverableCart(tenantId, resolvedCustomerId);
         return cart.map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }

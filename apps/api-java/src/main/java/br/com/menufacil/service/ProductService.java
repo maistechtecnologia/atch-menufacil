@@ -212,4 +212,85 @@ public class ProductService {
             return details.toString();
         }
     }
+
+    /**
+     * Operacao em massa: aplica action a uma lista de productIds.
+     * Actions suportadas: activate, deactivate, delete, set_price (com value),
+     * adjust_price (com value + adjustment_type=percentage|fixed).
+     */
+    @Transactional
+    public int bulkAction(UUID tenantId, Map<String, Object> body) {
+        String action = (String) body.get("action");
+        @SuppressWarnings("unchecked")
+        List<String> idStrings = (List<String>) body.getOrDefault("ids", List.of());
+        if (idStrings.isEmpty() || action == null) return 0;
+
+        List<UUID> ids = idStrings.stream().map(UUID::fromString).toList();
+        List<Product> products = productRepository.findAllById(ids).stream()
+                .filter(p -> tenantId.equals(p.getTenantId()))
+                .toList();
+
+        int affected = 0;
+        for (Product p : products) {
+            switch (action) {
+                case "activate" -> { p.setActive(true); affected++; }
+                case "deactivate" -> { p.setActive(false); affected++; }
+                case "delete" -> { p.setDeletedAt(java.time.LocalDateTime.now()); affected++; }
+                case "set_price" -> {
+                    Object v = body.get("value");
+                    if (v != null) {
+                        p.setBasePrice(new BigDecimal(v.toString()));
+                        affected++;
+                    }
+                }
+                case "adjust_price" -> {
+                    Object v = body.get("value");
+                    String type = (String) body.getOrDefault("adjustment_type", "percentage");
+                    if (v != null && p.getBasePrice() != null) {
+                        BigDecimal val = new BigDecimal(v.toString());
+                        if ("percentage".equals(type)) {
+                            BigDecimal factor = BigDecimal.ONE.add(
+                                    val.divide(BigDecimal.valueOf(100), 4, java.math.RoundingMode.HALF_UP));
+                            p.setBasePrice(p.getBasePrice().multiply(factor).setScale(2, java.math.RoundingMode.HALF_UP));
+                        } else {
+                            p.setBasePrice(p.getBasePrice().add(val).setScale(2, java.math.RoundingMode.HALF_UP));
+                        }
+                        affected++;
+                    }
+                }
+                default -> { /* ignora */ }
+            }
+        }
+        productRepository.saveAll(products);
+        log.info("Bulk product action '{}' afetou {} produto(s) no tenant {}", action, affected, tenantId);
+        return affected;
+    }
+
+    /**
+     * Reordena produtos no menu via body {@code {items: [{id, sort_order}]}}.
+     */
+    @Transactional
+    @SuppressWarnings("unchecked")
+    public void reorder(UUID tenantId, Map<String, Object> body) {
+        List<Map<String, Object>> items = (List<Map<String, Object>>) body.getOrDefault("items", List.of());
+        if (items.isEmpty()) return;
+
+        Map<UUID, Integer> orderByProductId = new HashMap<>();
+        for (Map<String, Object> it : items) {
+            try {
+                UUID id = UUID.fromString(String.valueOf(it.get("id")));
+                int order = Integer.parseInt(String.valueOf(it.get("sort_order")));
+                orderByProductId.put(id, order);
+            } catch (Exception ignored) { /* skip malformed */ }
+        }
+        List<Product> products = productRepository.findAllById(orderByProductId.keySet()).stream()
+                .filter(p -> tenantId.equals(p.getTenantId()))
+                .toList();
+        for (Product p : products) {
+            Integer newOrder = orderByProductId.get(p.getId());
+            if (newOrder != null) p.setSortOrder(newOrder);
+        }
+        productRepository.saveAll(products);
+        log.info("Reorder aplicado a {} produto(s) no tenant {}", products.size(), tenantId);
+    }
 }

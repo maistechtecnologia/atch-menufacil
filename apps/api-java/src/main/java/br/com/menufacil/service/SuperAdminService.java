@@ -28,7 +28,9 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -432,6 +434,219 @@ public class SuperAdminService {
                 serializeDetails(details),
                 getCurrentIpAddress()
         );
+    }
+
+    /**
+     * Estatísticas avançadas do dashboard.
+     */
+    public SuperAdminAdvancedStatsResponse getAdvancedStats(String from, String to) {
+        LocalDateTime fromDate;
+        LocalDateTime toDate;
+        try {
+            fromDate = OffsetDateTime.parse(from).toLocalDateTime();
+            toDate = OffsetDateTime.parse(to).toLocalDateTime();
+        } catch (Exception e) {
+            try {
+                fromDate = java.time.LocalDate.parse(from).atStartOfDay();
+                toDate = java.time.LocalDate.parse(to).atTime(23, 59, 59);
+            } catch (Exception ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Formatos de data inválidos. Use ISO-8601.");
+            }
+        }
+
+        Duration duration = Duration.between(fromDate, toDate);
+        LocalDateTime prevFrom = fromDate.minus(duration);
+        LocalDateTime prevTo = fromDate;
+
+        long newTenantsCurrent = ((Number) entityManager.createNativeQuery(
+                "SELECT COUNT(*) FROM tenants WHERE created_at >= :from AND created_at <= :to AND deleted_at IS NULL")
+                .setParameter("from", fromDate)
+                .setParameter("to", toDate)
+                .getSingleResult()).longValue();
+
+        long newTenantsPrevious = ((Number) entityManager.createNativeQuery(
+                "SELECT COUNT(*) FROM tenants WHERE created_at >= :prevFrom AND created_at < :prevTo AND deleted_at IS NULL")
+                .setParameter("prevFrom", prevFrom)
+                .setParameter("prevTo", prevTo)
+                .getSingleResult()).longValue();
+
+        double newTenantsChange = newTenantsPrevious > 0
+                ? ((double) (newTenantsCurrent - newTenantsPrevious) / newTenantsPrevious) * 100.0
+                : newTenantsCurrent > 0 ? 100.0 : 0.0;
+
+        long churnCurrent = ((Number) entityManager.createNativeQuery(
+                "SELECT COUNT(*) FROM tenants WHERE is_active = false AND updated_at >= :from AND updated_at <= :to AND deleted_at IS NULL")
+                .setParameter("from", fromDate)
+                .setParameter("to", toDate)
+                .getSingleResult()).longValue();
+
+        long churnPrevious = ((Number) entityManager.createNativeQuery(
+                "SELECT COUNT(*) FROM tenants WHERE is_active = false AND updated_at >= :prevFrom AND updated_at < :prevTo AND deleted_at IS NULL")
+                .setParameter("prevFrom", prevFrom)
+                .setParameter("prevTo", prevTo)
+                .getSingleResult()).longValue();
+
+        double churnChange = churnPrevious > 0
+                ? ((double) (churnCurrent - churnPrevious) / churnPrevious) * 100.0
+                : churnCurrent > 0 ? 100.0 : 0.0;
+
+        List<Object[]> mrrByDayRaw = entityManager.createNativeQuery(
+                "SELECT TO_CHAR(t.created_at, 'YYYY-MM-DD') as date, " +
+                "COUNT(t.id) as new_tenants, " +
+                "COALESCE(SUM(p.price), 0) as new_mrr " +
+                "FROM tenants t " +
+                "LEFT JOIN plans p ON t.plan_id = p.id " +
+                "WHERE t.created_at >= :from AND t.created_at <= :to AND t.deleted_at IS NULL " +
+                "GROUP BY TO_CHAR(t.created_at, 'YYYY-MM-DD') " +
+                "ORDER BY date ASC")
+                .setParameter("from", fromDate)
+                .setParameter("to", toDate)
+                .getResultList();
+
+        List<SuperAdminAdvancedStatsResponse.MrrByDay> mrrByDay = mrrByDayRaw.stream()
+                .map(row -> SuperAdminAdvancedStatsResponse.MrrByDay.builder()
+                        .date((String) row[0])
+                        .newTenants(((Number) row[1]).longValue())
+                        .newMrr(new BigDecimal(row[2].toString()))
+                        .build())
+                .collect(Collectors.toList());
+
+        List<Object[]> planDistributionRaw = entityManager.createNativeQuery(
+                "SELECT COALESCE(p.name, 'Sem Plano') as plan_name, " +
+                "COALESCE(p.price, 0) as plan_price, " +
+                "COUNT(t.id) as tenant_count, " +
+                "(COALESCE(p.price, 0) * COUNT(t.id)) as monthly_revenue " +
+                "FROM tenants t " +
+                "LEFT JOIN plans p ON t.plan_id = p.id " +
+                "WHERE t.is_active = true AND t.deleted_at IS NULL " +
+                "GROUP BY p.name, p.price " +
+                "ORDER BY monthly_revenue DESC")
+                .getResultList();
+
+        List<SuperAdminAdvancedStatsResponse.PlanDistribution> planDistribution = planDistributionRaw.stream()
+                .map(row -> SuperAdminAdvancedStatsResponse.PlanDistribution.builder()
+                        .planName((String) row[0])
+                        .planPrice(new BigDecimal(row[1].toString()))
+                        .tenantCount(((Number) row[2]).longValue())
+                        .monthlyRevenue(new BigDecimal(row[3].toString()))
+                        .build())
+                .collect(Collectors.toList());
+
+        List<Object[]> recentSignupsRaw = entityManager.createNativeQuery(
+                "SELECT t.id, t.name, t.slug, COALESCE(p.name, 'Sem Plano') as plan, " +
+                "COALESCE(p.price, 0) as plan_price, t.created_at as created_at " +
+                "FROM tenants t " +
+                "LEFT JOIN plans p ON t.plan_id = p.id " +
+                "WHERE t.deleted_at IS NULL " +
+                "ORDER BY t.created_at DESC " +
+                "LIMIT 5")
+                .getResultList();
+
+        List<SuperAdminAdvancedStatsResponse.RecentSignup> recentSignups = recentSignupsRaw.stream()
+                .map(row -> {
+                    UUID id = row[0] instanceof UUID ? (UUID) row[0] : UUID.fromString(row[0].toString());
+                    LocalDateTime createdAt = null;
+                    if (row[5] instanceof java.sql.Timestamp ts) {
+                        createdAt = ts.toLocalDateTime();
+                    } else if (row[5] instanceof LocalDateTime ldt) {
+                        createdAt = ldt;
+                    }
+                    return SuperAdminAdvancedStatsResponse.RecentSignup.builder()
+                            .id(id)
+                            .name((String) row[1])
+                            .slug((String) row[2])
+                            .plan((String) row[3])
+                            .planPrice(new BigDecimal(row[4].toString()))
+                            .createdAt(createdAt)
+                            .build();
+                })
+                .collect(Collectors.toList());
+
+        return SuperAdminAdvancedStatsResponse.builder()
+                .newTenants(SuperAdminAdvancedStatsResponse.NewTenantsStats.builder()
+                        .current(newTenantsCurrent)
+                        .previous(newTenantsPrevious)
+                        .change(Math.round(newTenantsChange * 10.0) / 10.0)
+                        .build())
+                .churnedTenants(SuperAdminAdvancedStatsResponse.ChurnedTenantsStats.builder()
+                        .current(churnCurrent)
+                        .previous(churnPrevious)
+                        .change(Math.round(churnChange * 10.0) / 10.0)
+                        .build())
+                .mrrByDay(mrrByDay)
+                .planDistribution(planDistribution)
+                .recentSignups(recentSignups)
+                .build();
+    }
+
+    /**
+     * Atualização em lote de tenants.
+     */
+    @Transactional
+    public BulkUpdateTenantsResponse bulkUpdateTenants(BulkUpdateTenantsRequest request) {
+        String action = request.getAction();
+        List<UUID> ids = request.getIds();
+        if (ids == null || ids.isEmpty()) {
+            return BulkUpdateTenantsResponse.builder().success(true).affected(0).build();
+        }
+
+        int affected = 0;
+        if ("activate".equalsIgnoreCase(action)) {
+            affected = entityManager.createQuery(
+                    "UPDATE Tenant t SET t.active = true, t.updatedAt = :now WHERE t.id IN :ids")
+                    .setParameter("now", LocalDateTime.now())
+                    .setParameter("ids", ids)
+                    .executeUpdate();
+        } else if ("deactivate".equalsIgnoreCase(action)) {
+            affected = entityManager.createQuery(
+                    "UPDATE Tenant t SET t.active = false, t.updatedAt = :now WHERE t.id IN :ids")
+                    .setParameter("now", LocalDateTime.now())
+                    .setParameter("ids", ids)
+                    .executeUpdate();
+        } else if ("change_plan".equalsIgnoreCase(action) && request.getPlanId() != null) {
+            affected = entityManager.createQuery(
+                    "UPDATE Tenant t SET t.planId = :planId, t.updatedAt = :now WHERE t.id IN :ids")
+                    .setParameter("planId", request.getPlanId())
+                    .setParameter("now", LocalDateTime.now())
+                    .setParameter("ids", ids)
+                    .executeUpdate();
+        }
+
+        // Registrar no log de auditoria
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("action", action);
+        details.put("tenantIds", ids.stream().map(UUID::toString).collect(Collectors.toList()));
+        if (request.getPlanId() != null) {
+            details.put("planId", request.getPlanId().toString());
+        }
+
+        auditLogService.log(
+                null,
+                getCurrentUserId(),
+                getCurrentUserEmail(),
+                "bulk_update",
+                "tenant",
+                null,
+                "Bulk update tenants",
+                serializeDetails(details),
+                getCurrentIpAddress()
+        );
+
+        return BulkUpdateTenantsResponse.builder()
+                .success(true)
+                .affected(affected)
+                .build();
+    }
+
+    /**
+     * Verifica a disponibilidade de um slug.
+     */
+    public CheckSlugResponse checkSlug(String slug) {
+        boolean available = tenantRepository.findBySlug(slug).isEmpty();
+        return CheckSlugResponse.builder()
+                .slug(slug)
+                .available(available)
+                .build();
     }
 
     // ===== Helpers de contexto de auditoria =====

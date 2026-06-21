@@ -49,4 +49,34 @@ public class WhatsappInstanceController {
         return ResponseEntity.ok(
                 instanceService.getStatus(TenantContext.getRequiredTenantUUID(), instanceName));
     }
+
+    // -------------------------------------------------------------------------
+    // No-param variantes — assumem tenant ↔ 1 instancia (caso comum).
+    // Frontend admin usa essa forma; quando o tenant tem multiplas instancias,
+    // usa as variantes com path param acima.
+    // -------------------------------------------------------------------------
+
+    @Operation(summary = "Desconectar a unica instancia do tenant")
+    @PostMapping("/disconnect")
+    public ResponseEntity<WhatsappInstanceResponse> disconnectFirst() {
+        java.util.UUID tenantId = TenantContext.getRequiredTenantUUID();
+        return ResponseEntity.ok(instanceService.disconnect(tenantId, firstInstanceNameOrThrow(tenantId)));
+    }
+
+    @Operation(summary = "Status da unica instancia do tenant")
+    @GetMapping("/status")
+    public ResponseEntity<WhatsappInstanceResponse> statusFirst() {
+        java.util.UUID tenantId = TenantContext.getRequiredTenantUUID();
+        return ResponseEntity.ok(instanceService.getStatus(tenantId, firstInstanceNameOrThrow(tenantId)));
+    }
+
+    private String firstInstanceNameOrThrow(java.util.UUID tenantId) {
+        List<WhatsappInstanceResponse> all = instanceService.listByTenant(tenantId);
+        if (all.isEmpty()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.NOT_FOUND,
+                    "Tenant ainda nao tem nenhuma instancia WhatsApp configurada");
+        }
+        return all.get(0).getInstanceName();
+    }
 }

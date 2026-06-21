@@ -82,4 +82,39 @@ public class InventoryController {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(inventoryService.createMovement(TenantContext.getRequiredTenantUUID(), request));
     }
+
+    // ---- Reorder suggestions ----
+
+    @Operation(summary = "Sugestoes de reabastecimento (itens com estoque <= minimo)")
+    @RequirePermissions("product:read")
+    @GetMapping("/items/reorder-suggestions")
+    public ResponseEntity<List<java.util.Map<String, Object>>> getReorderSuggestions() {
+        return ResponseEntity.ok(inventoryService.getReorderSuggestions(TenantContext.getRequiredTenantUUID()));
+    }
+
+    // ---- Recipes (insumos por produto) ----
+
+    @Operation(summary = "Listar receita de um produto (insumos consumidos)")
+    @RequirePermissions("product:read")
+    @GetMapping("/recipes/{productId}")
+    public ResponseEntity<List<ProductRecipeResponse>> getProductRecipes(@PathVariable UUID productId) {
+        return ResponseEntity.ok(inventoryService.findRecipesByProduct(
+                TenantContext.getRequiredTenantUUID(), productId));
+    }
+
+    @Operation(summary = "Definir/atualizar entrada na receita")
+    @RequirePermissions("product:update")
+    @PostMapping("/recipes")
+    public ResponseEntity<ProductRecipeResponse> setRecipe(@Valid @RequestBody ProductRecipeRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+                inventoryService.setProductRecipe(TenantContext.getRequiredTenantUUID(), request));
+    }
+
+    @Operation(summary = "Remover entrada da receita")
+    @RequirePermissions("product:update")
+    @DeleteMapping("/recipes/{id}")
+    public ResponseEntity<Void> deleteRecipe(@PathVariable UUID id) {
+        inventoryService.deleteRecipe(TenantContext.getRequiredTenantUUID(), id);
+        return ResponseEntity.noContent().build();
+    }
 }

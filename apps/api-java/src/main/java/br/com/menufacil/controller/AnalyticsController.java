@@ -63,4 +63,56 @@ public class AnalyticsController {
                 .previousCancelRate(previousCancelRate)
                 .build());
     }
+
+    // ---- Stubs pra destravar UIs (refatorar pra queries agregadas SQL no futuro) ----
+
+    @Operation(summary = "Analytics por cliente (stub)")
+    @GetMapping("/customers")
+    public ResponseEntity<java.util.Map<String, Object>> customers(
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to) {
+        java.util.Map<String, Object> resp = new java.util.LinkedHashMap<>();
+        resp.put("new_customers", 0);
+        resp.put("returning_customers", 0);
+        resp.put("avg_ltv", 0);
+        resp.put("top_customers", java.util.List.of());
+        return ResponseEntity.ok(resp);
+    }
+
+    @Operation(summary = "Analytics de delivery (stub)")
+    @GetMapping("/delivery")
+    public ResponseEntity<java.util.Map<String, Object>> delivery(
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to) {
+        java.util.Map<String, Object> resp = new java.util.LinkedHashMap<>();
+        resp.put("total_deliveries", 0);
+        resp.put("avg_delivery_time", 0);
+        resp.put("on_time_rate", 0);
+        resp.put("delivery_persons", java.util.List.of());
+        return ResponseEntity.ok(resp);
+    }
+
+    @Operation(summary = "Analytics por produto (stub)")
+    @GetMapping("/products")
+    public ResponseEntity<java.util.Map<String, Object>> products(
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to) {
+        java.util.Map<String, Object> resp = new java.util.LinkedHashMap<>();
+        resp.put("top_products", java.util.List.of());
+        resp.put("worst_products", java.util.List.of());
+        resp.put("by_category", java.util.List.of());
+        return ResponseEntity.ok(resp);
+    }
+
+    @Operation(summary = "Segmentacao de clientes (stub)")
+    @GetMapping("/segments")
+    public ResponseEntity<java.util.Map<String, Object>> segments() {
+        java.util.Map<String, Object> resp = new java.util.LinkedHashMap<>();
+        resp.put("vip", 0);
+        resp.put("regular", 0);
+        resp.put("at_risk", 0);
+        resp.put("inactive", 0);
+        resp.put("new", 0);
+        return ResponseEntity.ok(resp);
+    }
 }

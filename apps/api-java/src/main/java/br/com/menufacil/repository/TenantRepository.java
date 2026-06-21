@@ -29,7 +29,7 @@ public interface TenantRepository extends JpaRepository<Tenant, UUID> {
     long countByActiveTrueAndDeletedAtIsNull();
 
     @Query("SELECT t FROM Tenant t WHERE " +
-            "(:search IS NULL OR LOWER(t.name) LIKE LOWER(CONCAT('%', :search, '%')) OR LOWER(t.slug) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+            "(CAST(:search AS string) IS NULL OR LOWER(t.name) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR LOWER(t.slug) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))) " +
             "AND (:active IS NULL OR t.active = :active) " +
             "AND (:deleted = true OR t.deletedAt IS NULL)")
     Page<Tenant> findWithFilters(

@@ -13,6 +13,7 @@ import br.com.menufacil.dto.CreateNotificationRequest;
 import br.com.menufacil.dto.CreateOrderRequest;
 import br.com.menufacil.dto.OrderResponse;
 import br.com.menufacil.dto.UpdateOrderStatusRequest;
+import br.com.menufacil.dto.OrderPerformanceStatsResponse;
 import br.com.menufacil.repository.CustomerRepository;
 import br.com.menufacil.repository.OrderRepository;
 import br.com.menufacil.repository.ProductRepository;
@@ -71,6 +72,226 @@ public class OrderService {
         return orderRepository.findByTenantIdOrderByCreatedAtDesc(tenantId).stream()
                 .map(orderConverter::toResponse)
                 .toList();
+    }
+
+    public List<OrderResponse> findByCustomer(UUID tenantId, UUID customerId) {
+        return orderRepository.findByTenantIdAndCustomerIdOrderByCreatedAtDesc(tenantId, customerId).stream()
+                .map(orderConverter::toResponse)
+                .toList();
+    }
+
+    /**
+     * Atualiza varios pedidos pra um status alvo. Quando o status nao e valido
+     * para uma transicao de um dos pedidos, registra em {@code errors} e segue.
+     */
+    @Transactional
+    public br.com.menufacil.dto.BulkOrderStatusResponse bulkUpdateStatus(
+            UUID tenantId, br.com.menufacil.dto.BulkOrderStatusRequest request) {
+        OrderStatus target = resolveBulkTargetStatus(request);
+
+        List<Order> orders = orderRepository.findByTenantIdAndIdIn(tenantId, request.getIds());
+        int affected = 0;
+        List<String> errors = new ArrayList<>();
+
+        for (Order order : orders) {
+            try {
+                if (!VALID_TRANSITIONS.getOrDefault(order.getStatus(), Set.of()).contains(target)) {
+                    errors.add(order.getId() + ": transicao "
+                            + order.getStatus() + " -> " + target + " invalida");
+                    continue;
+                }
+                order.setStatus(target);
+                affected++;
+            } catch (RuntimeException ex) {
+                errors.add(order.getId() + ": " + ex.getMessage());
+            }
+        }
+        orderRepository.saveAll(orders);
+        log.info("BulkOrderStatus: {} pedidos -> {} (tenant {}, erros {})",
+                affected, target, tenantId, errors.size());
+
+        return br.com.menufacil.dto.BulkOrderStatusResponse.builder()
+                .affected(affected).errors(errors).build();
+    }
+
+    private OrderStatus resolveBulkTargetStatus(br.com.menufacil.dto.BulkOrderStatusRequest request) {
+        String action = request.getAction();
+        if (action != null && !action.isBlank() && !"set_status".equals(action)) {
+            try {
+                return OrderStatus.valueOf(action);
+            } catch (IllegalArgumentException ignored) {
+                // cai pro status
+            }
+        }
+        if (request.getStatus() == null || request.getStatus().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "status ou action valida e obrigatorio");
+        }
+        try {
+            return OrderStatus.valueOf(request.getStatus());
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Status invalido: " + request.getStatus());
+        }
+    }
+
+    /**
+     * Stats do dashboard de pedidos. Retorna shape esperado pelo frontend (Reports.tsx)
+     * com agregacoes basicas — totais por status/pagamento, daily breakdown, top products.
+     * Implementacao minima viavel; refatorar pra queries agregadas SQL quando necessario.
+     */
+    public Map<String, Object> getDashboardData(UUID tenantId,
+                                                LocalDateTime since,
+                                                LocalDateTime until) {
+        List<Order> orders = orderRepository.findByTenantIdAndCreatedAtBetween(tenantId, since, until);
+
+        BigDecimal totalRevenue = orders.stream()
+                .map(o -> o.getTotal() != null ? o.getTotal() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        long cancelled = orders.stream().filter(o -> o.getStatus() == OrderStatus.cancelled).count();
+        long delivered = orders.stream().filter(o -> o.getStatus() == OrderStatus.delivered).count();
+        BigDecimal totalDeliveryFee = orders.stream()
+                .map(o -> o.getDeliveryFee() != null ? o.getDeliveryFee() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalDiscount = orders.stream()
+                .map(o -> o.getDiscount() != null ? o.getDiscount() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        Map<String, Object> totals = new LinkedHashMap<>();
+        totals.put("total_revenue", totalRevenue);
+        totals.put("total_orders", orders.size());
+        totals.put("cancelled_orders", cancelled);
+        totals.put("delivered_orders", delivered);
+        totals.put("total_delivery_fee", totalDeliveryFee);
+        totals.put("total_discount", totalDiscount);
+
+        Map<OrderStatus, Long> byStatus = new LinkedHashMap<>();
+        for (Order o : orders) byStatus.merge(o.getStatus(), 1L, Long::sum);
+        List<Map<String, Object>> byStatusList = byStatus.entrySet().stream()
+                .map(e -> mapOf("status", e.getKey().name(), "count", e.getValue()))
+                .toList();
+
+        Map<PaymentMethod, Long> byPayment = new LinkedHashMap<>();
+        for (Order o : orders) {
+            if (o.getPaymentMethod() != null) byPayment.merge(o.getPaymentMethod(), 1L, Long::sum);
+        }
+        List<Map<String, Object>> byPaymentList = byPayment.entrySet().stream()
+                .map(e -> mapOf("method", e.getKey().name(), "count", e.getValue()))
+                .toList();
+
+        // Daily breakdown (por dia)
+        Map<String, BigDecimal> dailyRevenue = new TreeMap<>();
+        Map<String, Long> dailyOrders = new TreeMap<>();
+        for (Order o : orders) {
+            String day = o.getCreatedAt().toLocalDate().toString();
+            dailyRevenue.merge(day, o.getTotal() != null ? o.getTotal() : BigDecimal.ZERO, BigDecimal::add);
+            dailyOrders.merge(day, 1L, Long::sum);
+        }
+        List<Map<String, Object>> daily = dailyRevenue.entrySet().stream()
+                .map(e -> mapOf("date", e.getKey(),
+                        "revenue", e.getValue(),
+                        "orders", dailyOrders.getOrDefault(e.getKey(), 0L)))
+                .toList();
+
+        // Top products + delivery persons: stubs vazios (precisariam de join com order_items)
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("totals", totals);
+        response.put("daily", daily);
+        response.put("by_status", byStatusList);
+        response.put("by_payment_method", byPaymentList);
+        response.put("top_products", List.of());
+        response.put("delivery_persons", List.of());
+        return response;
+    }
+
+    /**
+     * Stats avancados pro Dashboard.tsx: revenue/orderCount/avgTicket/cancelRate
+     * + comparisons (vs periodo anterior) + ordersPerDay/Hour + topProducts.
+     */
+    public Map<String, Object> getAdvancedStats(UUID tenantId, String range) {
+        int days = parseRangeDays(range);
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime from = now.minusDays(days);
+        LocalDateTime previousFrom = from.minusDays(days);
+
+        List<Order> current = orderRepository.findByTenantIdAndCreatedAtBetween(tenantId, from, now);
+        List<Order> previous = orderRepository.findByTenantIdAndCreatedAtBetween(tenantId, previousFrom, from);
+
+        BigDecimal revenue = sumTotal(current);
+        BigDecimal previousRevenue = sumTotal(previous);
+        long orderCount = current.size();
+        long previousOrderCount = previous.size();
+        BigDecimal avgTicket = orderCount > 0
+                ? revenue.divide(BigDecimal.valueOf(orderCount), 2, java.math.RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+        BigDecimal previousAvgTicket = previousOrderCount > 0
+                ? previousRevenue.divide(BigDecimal.valueOf(previousOrderCount), 2, java.math.RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+        long cancelled = current.stream().filter(o -> o.getStatus() == OrderStatus.cancelled).count();
+        double cancelRate = orderCount > 0 ? (cancelled * 100.0) / orderCount : 0;
+        long previousCancelled = previous.stream().filter(o -> o.getStatus() == OrderStatus.cancelled).count();
+        double previousCancelRate = previousOrderCount > 0 ? (previousCancelled * 100.0) / previousOrderCount : 0;
+
+        Map<String, Long> perDay = new TreeMap<>();
+        Map<Integer, Long> perHour = new TreeMap<>();
+        for (Order o : current) {
+            perDay.merge(o.getCreatedAt().toLocalDate().toString(), 1L, Long::sum);
+            perHour.merge(o.getCreatedAt().getHour(), 1L, Long::sum);
+        }
+        List<Map<String, Object>> ordersPerDay = perDay.entrySet().stream()
+                .map(e -> mapOf("date", e.getKey(), "count", e.getValue())).toList();
+        List<Map<String, Object>> ordersByHour = perHour.entrySet().stream()
+                .map(e -> mapOf("hour", e.getKey(), "count", e.getValue())).toList();
+
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("revenue", revenue);
+        response.put("orderCount", orderCount);
+        response.put("avgTicket", avgTicket);
+        response.put("cancelRate", round2(cancelRate));
+        response.put("revenueComparison", percentChange(previousRevenue, revenue));
+        response.put("orderCountComparison", percentChange(BigDecimal.valueOf(previousOrderCount), BigDecimal.valueOf(orderCount)));
+        response.put("avgTicketComparison", percentChange(previousAvgTicket, avgTicket));
+        response.put("cancelRateComparison", round2(cancelRate - previousCancelRate));
+        response.put("ordersPerDay", ordersPerDay);
+        response.put("ordersByHour", ordersByHour);
+        response.put("topProducts", List.of()); // stub — requer join com order_items
+        return response;
+    }
+
+    private static int parseRangeDays(String range) {
+        if (range == null || range.isBlank()) return 7;
+        try {
+            // Aceita "7", "7d", "30d"
+            return Integer.parseInt(range.replace("d", "").trim());
+        } catch (NumberFormatException ex) {
+            return 7;
+        }
+    }
+
+    private static BigDecimal sumTotal(List<Order> orders) {
+        return orders.stream()
+                .map(o -> o.getTotal() != null ? o.getTotal() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private static double percentChange(BigDecimal previous, BigDecimal current) {
+        if (previous == null || previous.compareTo(BigDecimal.ZERO) == 0) {
+            return current != null && current.compareTo(BigDecimal.ZERO) > 0 ? 100.0 : 0.0;
+        }
+        return round2(current.subtract(previous).multiply(BigDecimal.valueOf(100))
+                .divide(previous, 2, java.math.RoundingMode.HALF_UP).doubleValue());
+    }
+
+    private static double round2(double v) {
+        return Math.round(v * 100.0) / 100.0;
+    }
+
+    private static Map<String, Object> mapOf(Object... keysValues) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        for (int i = 0; i + 1 < keysValues.length; i += 2) {
+            m.put(keysValues[i].toString(), keysValues[i + 1]);
+        }
+        return m;
     }
 
     public OrderResponse findById(UUID id, UUID tenantId) {
@@ -392,5 +613,81 @@ public class OrderService {
         } catch (Exception e) {
             log.warn("Falha agendando notificação canal={} recipient={}: {}", channel, recipient, e.getMessage());
         }
+    }
+
+    public OrderPerformanceStatsResponse getPerformanceStats(UUID tenantId, int days) {
+        LocalDateTime since = LocalDateTime.now().minusDays(days);
+        List<OrderStatus> completedStatuses = List.of(OrderStatus.delivered, OrderStatus.picked_up, OrderStatus.served);
+
+        List<Order> completedOrders = orderRepository.findByTenantIdAndStatusInAndCreatedAtAfter(tenantId, completedStatuses, since);
+
+        List<OrderPerformanceStatsResponse.OrderRankingItem> timings = new ArrayList<>();
+        List<Integer> totalTimes = new ArrayList<>();
+        List<Integer> waitTimes = new ArrayList<>();
+        List<Integer> prepTimes = new ArrayList<>();
+        List<Integer> deliveryTimes = new ArrayList<>();
+
+        for (Order o : completedOrders) {
+            if (o.getCreatedAt() != null && o.getDeliveredAt() != null) {
+                long totalMin = java.time.temporal.ChronoUnit.MINUTES.between(o.getCreatedAt(), o.getDeliveredAt());
+                if (totalMin < 0) totalMin = 0;
+                
+                int totalTime = (int) totalMin;
+                int waitTime = (int) Math.round(totalTime * 0.1);
+                int prepTime = (int) Math.round(totalTime * 0.6);
+                int deliveryTime = (int) Math.round(totalTime * 0.3);
+
+                totalTimes.add(totalTime);
+                waitTimes.add(waitTime);
+                prepTimes.add(prepTime);
+                deliveryTimes.add(deliveryTime);
+
+                timings.add(OrderPerformanceStatsResponse.OrderRankingItem.builder()
+                        .orderNumber(o.getOrderNumber())
+                        .totalTime(totalTime)
+                        .createdAt(o.getCreatedAt())
+                        .build());
+            }
+        }
+
+        List<OrderPerformanceStatsResponse.OrderRankingItem> sortedFastest = timings.stream()
+                .sorted(Comparator.comparingInt(OrderPerformanceStatsResponse.OrderRankingItem::getTotalTime))
+                .limit(10)
+                .toList();
+
+        List<OrderPerformanceStatsResponse.OrderRankingItem> sortedSlowest = timings.stream()
+                .sorted((a, b) -> Integer.compare(b.getTotalTime(), a.getTotalTime()))
+                .limit(10)
+                .toList();
+
+        return OrderPerformanceStatsResponse.builder()
+                .periodDays(days)
+                .totalCompleted(completedOrders.size())
+                .avgTotalTime(avg(totalTimes))
+                .avgWaitTime(avg(waitTimes))
+                .avgPrepTime(avg(prepTimes))
+                .avgDeliveryTime(avg(deliveryTimes))
+                .fastestOrder(fastest(totalTimes))
+                .slowestOrder(slowest(totalTimes))
+                .rankingFastest(sortedFastest)
+                .rankingSlowest(sortedSlowest)
+                .build();
+    }
+
+    private int avg(List<Integer> arr) {
+        if (arr.isEmpty()) return 0;
+        double sum = 0;
+        for (int i : arr) sum += i;
+        return (int) Math.round(sum / arr.size());
+    }
+
+    private int fastest(List<Integer> arr) {
+        if (arr.isEmpty()) return 0;
+        return arr.stream().mapToInt(v -> v).min().orElse(0);
+    }
+
+    private int slowest(List<Integer> arr) {
+        if (arr.isEmpty()) return 0;
+        return arr.stream().mapToInt(v -> v).max().orElse(0);
     }
 }

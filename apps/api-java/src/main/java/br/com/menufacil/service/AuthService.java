@@ -15,11 +15,15 @@ import br.com.menufacil.dto.LoginRequest;
 import br.com.menufacil.dto.LoginResponse;
 import br.com.menufacil.dto.RefreshTokenResponse;
 import br.com.menufacil.repository.CustomerRepository;
+import br.com.menufacil.repository.PermissionRepository;
 import br.com.menufacil.repository.RevokedRefreshTokenRepository;
 import br.com.menufacil.repository.TenantRepository;
 import br.com.menufacil.repository.UserRepository;
+import java.util.stream.Collectors;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,24 +48,86 @@ public class AuthService {
     private final TenantRepository tenantRepository;
     private final CustomerRepository customerRepository;
     private final RevokedRefreshTokenRepository revokedRefreshTokenRepository;
+    private final PermissionRepository permissionRepository;
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
     private final AuditLogService auditLogService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    @PersistenceContext
+    private EntityManager entityManager;
+
     public LoginResponse adminLogin(LoginRequest request) {
-        // Resolver tenant pelo slug
-        String slug = request.getTenantSlug();
-        if (slug == null || slug.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Slug do estabelecimento é obrigatório");
+        // Buscar usuário pelo e-mail
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciais inválidas"));
+
+        // Caso o usuário seja SUPER_ADMIN (global, sem tenant associado)
+        if (user.getSystemRole() == br.com.menufacil.domain.enums.UserRole.super_admin) {
+            // Verificar senha
+            if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciais inválidas");
+            }
+
+            if (!user.isActive()) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Usuário desativado");
+            }
+
+            // Gerar tokens JWT (compatível com NestJS)
+            Map<String, Object> claims = new HashMap<>();
+            claims.put("userId", user.getId().toString());
+            claims.put("system_role", user.getSystemRole().name());
+            claims.put("tenant_id", "");
+            claims.put("tenant_slug", "");
+            claims.put("type", "access");
+            claims.put("permissions", List.of()); // super_admin possui bypass total no PermissionsAspect
+
+            String accessToken = jwtService.generateAccessToken(user.getEmail(), claims);
+
+            Map<String, Object> refreshClaims = new HashMap<>();
+            refreshClaims.put("userId", user.getId().toString());
+            refreshClaims.put("tenant_id", "");
+            refreshClaims.put("tenant_slug", "");
+            String refreshToken = jwtService.generateRefreshToken(user.getEmail(), refreshClaims);
+
+            log.info("Login super_admin: {}", user.getEmail());
+
+            return LoginResponse.builder()
+                    .user(LoginResponse.UserData.builder()
+                            .id(user.getId().toString())
+                            .name(user.getName())
+                            .email(user.getEmail())
+                            .system_role(user.getSystemRole().name())
+                            .role(user.getSystemRole().name())
+                            .tenant_id(null)
+                            .build())
+                    .access_token(accessToken)
+                    .refresh_token(refreshToken)
+                    .tenant_slug("")
+                    .modules(List.of())
+                    .permissions(List.of())
+                    .plan(null)
+                    .build();
         }
 
-        Tenant tenant = tenantRepository.findBySlugAndActiveTrue(slug)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Estabelecimento não encontrado"));
+        // Para os outros usuários (admin, manager, cashier, kitchen, waiter, etc.), se não vier slug, busca pelo tenant_id do usuário
+        String slug = request.getTenantSlug();
+        Tenant tenant;
+        if (slug == null || slug.isBlank()) {
+            if (user.getTenantId() == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Usuário não possui estabelecimento associado");
+            }
+            tenant = tenantRepository.findById(user.getTenantId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Estabelecimento não encontrado"));
+        } else {
+            tenant = tenantRepository.findBySlugAndActiveTrue(slug)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Estabelecimento não encontrado"));
 
-        // Buscar usuário por email e tenant
-        User user = userRepository.findByEmailAndTenantId(request.getEmail(), tenant.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciais inválidas"));
+            // Validar se o usuário pertence a este tenant
+            if (user.getTenantId() == null || !user.getTenantId().equals(tenant.getId())) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciais inválidas");
+            }
+        }
 
         // Verificar senha
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
@@ -72,8 +138,16 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Usuário desativado");
         }
 
-        // Carrega permissões granulares do role customizado (vazio se for super_admin/admin)
-        List<String> permissions = extractPermissionKeys(user.getRole());
+        // Carrega permissões granulares: se for admin do tenant, carrega todas as permissões do sistema
+        List<String> permissions;
+        if (user.getSystemRole() == br.com.menufacil.domain.enums.UserRole.admin) {
+            permissions = permissionRepository.findAll().stream()
+                    .map(Permission::getKey)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toList());
+        } else {
+            permissions = extractPermissionKeys(user.getRole());
+        }
 
         // Gerar tokens JWT (compatível com NestJS)
         Map<String, Object> claims = new HashMap<>();
@@ -87,7 +161,6 @@ public class AuthService {
         String accessToken = jwtService.generateAccessToken(user.getEmail(), claims);
 
         // Refresh token carrega minimo necessario para identificar o user no /auth/refresh.
-        // Permissoes/modulos NAO entram no refresh — sao recarregados a cada renovacao.
         Map<String, Object> refreshClaims = new HashMap<>();
         refreshClaims.put("userId", user.getId().toString());
         refreshClaims.put("tenant_id", tenant.getId().toString());
@@ -96,20 +169,53 @@ public class AuthService {
 
         log.info("Login admin: {} no tenant {}", user.getEmail(), tenant.getSlug());
 
+        List<String> modules = List.of();
+        LoginResponse.PlanData planData = null;
+        if (tenant.getPlanId() != null) {
+            try {
+                // Utiliza query nativa para ignorar o filtro de tenant do Hibernate
+                List<?> rawModules = entityManager.createNativeQuery(
+                        "SELECT sm.key FROM plan_modules pm " +
+                        "JOIN system_modules sm ON pm.module_id = sm.id " +
+                        "WHERE pm.plan_id = :planId")
+                        .setParameter("planId", tenant.getPlanId())
+                        .getResultList();
+
+                modules = normalizeModules(rawModules);
+
+                // Utiliza query nativa para buscar dados do plano
+                List<?> rawPlan = entityManager.createNativeQuery(
+                        "SELECT id::text, name FROM plans WHERE id = :planId")
+                        .setParameter("planId", tenant.getPlanId())
+                        .getResultList();
+
+                if (!rawPlan.isEmpty()) {
+                    Object[] row = (Object[]) rawPlan.get(0);
+                    planData = LoginResponse.PlanData.builder()
+                            .id(row[0] != null ? row[0].toString() : null)
+                            .name(row[1] != null ? row[1].toString() : "Plano")
+                            .build();
+                }
+            } catch (Exception e) {
+                log.warn("Erro ao buscar módulos e plano com query nativa: {}", e.getMessage());
+            }
+        }
+
         return LoginResponse.builder()
                 .user(LoginResponse.UserData.builder()
                         .id(user.getId().toString())
                         .name(user.getName())
                         .email(user.getEmail())
                         .system_role(user.getSystemRole().name())
+                        .role(user.getSystemRole().name())
                         .tenant_id(tenant.getId().toString())
                         .build())
                 .access_token(accessToken)
                 .refresh_token(refreshToken)
                 .tenant_slug(tenant.getSlug())
-                .modules(List.of()) // TODO: carregar módulos do plano
+                .modules(modules)
                 .permissions(permissions)
-                .plan(null) // TODO: carregar plano
+                .plan(planData)
                 .build();
     }
 
@@ -335,7 +441,6 @@ public class AuthService {
 
     /**
      * Emite um access token para um customer (cliente final do storefront).
-     *
      * Este e o ponto canonico de emissao de JWT para customers — qualquer fluxo
      * (customerLogin por email/senha, customerLoginByPhone, registerCustomer)
      * deve chamar este metodo para garantir que o claim {@code customerId} e o
@@ -583,5 +688,49 @@ public class AuthService {
                 .accessToken(newAccessToken)
                 .refreshToken(newRefreshToken)
                 .build();
+    }
+
+    private List<String> normalizeModules(List<?> rawModules) {
+        Set<String> normalized = new HashSet<>();
+        // Modulos administrativos padrao globais
+        normalized.add("dashboard");
+        normalized.add("staff");
+        normalized.add("settings");
+
+        if (rawModules != null) {
+            for (Object m : rawModules) {
+                if (m != null) {
+                    String key = m.toString().trim().toLowerCase();
+                    normalized.add(key);
+                    // Mapeamentos singular <-> plural
+                    if (key.equals("product") || key.equals("products")) {
+                        normalized.add("product");
+                        normalized.add("products");
+                    } else if (key.equals("category") || key.equals("categories")) {
+                        normalized.add("category");
+                        normalized.add("categories");
+                    } else if (key.equals("order") || key.equals("orders")) {
+                        normalized.add("order");
+                        normalized.add("orders");
+                    } else if (key.equals("customer") || key.equals("customers")) {
+                        normalized.add("customer");
+                        normalized.add("customers");
+                    } else if (key.equals("coupon") || key.equals("coupons")) {
+                        normalized.add("coupon");
+                        normalized.add("coupons");
+                    } else if (key.equals("report") || key.equals("reports")) {
+                        normalized.add("report");
+                        normalized.add("reports");
+                    } else if (key.equals("delivery") || key.equals("deliveries")) {
+                        normalized.add("delivery");
+                        normalized.add("deliveries");
+                    } else if (key.equals("loyalty") || key.equals("loyalties")) {
+                        normalized.add("loyalty");
+                        normalized.add("loyalties");
+                    }
+                }
+            }
+        }
+        return new ArrayList<>(normalized);
     }
 }

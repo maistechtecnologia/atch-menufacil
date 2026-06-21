@@ -29,6 +29,21 @@ public class SuperAdminController {
         return ResponseEntity.ok(superAdminService.getDashboardStats());
     }
 
+    @Operation(summary = "Estatísticas avançadas do dashboard")
+    @GetMapping("/dashboard/advanced-stats")
+    public ResponseEntity<SuperAdminAdvancedStatsResponse> getAdvancedStats(
+            @RequestParam String from,
+            @RequestParam String to) {
+        return ResponseEntity.ok(superAdminService.getAdvancedStats(from, to));
+    }
+
+    @Operation(summary = "Atualização em lote de tenants")
+    @PutMapping("/dashboard/bulk-tenants")
+    public ResponseEntity<BulkUpdateTenantsResponse> bulkUpdateTenants(
+            @Valid @RequestBody BulkUpdateTenantsRequest request) {
+        return ResponseEntity.ok(superAdminService.bulkUpdateTenants(request));
+    }
+
     @Operation(summary = "Listar tenants com filtros e paginação")
     @GetMapping("/tenants")
     public ResponseEntity<Page<TenantListResponse>> listTenants(
@@ -52,6 +67,12 @@ public class SuperAdminController {
             @Valid @RequestBody CreateTenantWithAdminRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(superAdminService.createTenantWithAdmin(request));
+    }
+
+    @Operation(summary = "Verificar disponibilidade de slug")
+    @GetMapping("/tenants/check-slug/{slug}")
+    public ResponseEntity<CheckSlugResponse> checkSlug(@PathVariable String slug) {
+        return ResponseEntity.ok(superAdminService.checkSlug(slug));
     }
 
     @Operation(summary = "Atualizar tenant")

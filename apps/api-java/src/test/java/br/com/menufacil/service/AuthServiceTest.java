@@ -46,6 +46,7 @@ class AuthServiceTest {
     @Mock private TenantRepository tenantRepository;
     @Mock private CustomerRepository customerRepository;
     @Mock private RevokedRefreshTokenRepository revokedRefreshTokenRepository;
+    @Mock private br.com.menufacil.repository.PermissionRepository permissionRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private AuditLogService auditLogService;
 
@@ -71,6 +72,7 @@ class AuthServiceTest {
                 tenantRepository,
                 customerRepository,
                 revokedRefreshTokenRepository,
+                permissionRepository,
                 jwtService,
                 passwordEncoder,
                 auditLogService);

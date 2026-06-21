@@ -1,5 +1,6 @@
 package br.com.menufacil.dto;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
@@ -13,5 +14,6 @@ public class LoginRequest {
     @NotBlank(message = "Senha é obrigatória")
     private String password;
 
+    @JsonAlias("tenant_slug")
     private String tenantSlug;
 }
