@@ -108,10 +108,29 @@ public class OrderController {
             @RequestParam(required = false) String status,
             @RequestParam(name = "payment_method", required = false) String paymentMethod,
             @RequestParam(name = "delivery_person_id", required = false) String deliveryPersonId) {
-        java.time.LocalDateTime from = java.time.LocalDateTime.parse(since);
-        java.time.LocalDateTime to = java.time.LocalDateTime.parse(until);
+        java.time.LocalDateTime from = parseFlexibleDateTime(since, true);
+        java.time.LocalDateTime to = parseFlexibleDateTime(until, false);
         return ResponseEntity.ok(orderService.getDashboardData(
                 TenantContext.getRequiredTenantUUID(), from, to));
+    }
+
+    /**
+     * Aceita {@code YYYY-MM-DD} (assume 00:00:00 quando start, 23:59:59 quando end)
+     * ou {@code YYYY-MM-DDTHH:MM:SS} (formato ISO completo).
+     */
+    private static java.time.LocalDateTime parseFlexibleDateTime(String value, boolean startOfDay) {
+        if (value == null || value.isBlank()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Data e obrigatoria");
+        }
+        try {
+            // ISO datetime completo
+            return java.time.LocalDateTime.parse(value);
+        } catch (java.time.format.DateTimeParseException ignored) {
+            // Fallback: date-only -> start/end of day
+            java.time.LocalDate date = java.time.LocalDate.parse(value);
+            return startOfDay ? date.atStartOfDay() : date.atTime(23, 59, 59);
+        }
     }
 
     @Operation(summary = "Stats avancados pro Dashboard admin (range em dias)")
