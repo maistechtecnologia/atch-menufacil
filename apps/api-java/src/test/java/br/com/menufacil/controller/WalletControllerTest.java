@@ -36,14 +36,12 @@ class WalletControllerTest {
 
     private UUID tenantId;
     private UUID customerId;
-    private String customerIdHeader;
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
         tenantId = UUID.randomUUID();
         customerId = UUID.randomUUID();
-        customerIdHeader = customerId.toString();
         TenantContext.setCurrentTenant("tenant-slug", tenantId.toString());
     }
 
@@ -72,8 +70,8 @@ class WalletControllerTest {
     }
 
     @Test
-    void shouldRetornarMeuSaldoUsandoJwt() {
-        // Arrange — autenticacao via JWT (sem header)
+    void shouldRetornarMeuSaldo() {
+        // Arrange
         authenticateAsCustomer(customerId);
         WalletResponse expected = WalletResponse.builder()
                 .id(UUID.randomUUID().toString())
@@ -82,8 +80,8 @@ class WalletControllerTest {
                 .build();
         when(walletService.getBalance(customerId, tenantId)).thenReturn(expected);
 
-        // Act — passa null pro header, controller deve preferir o JWT
-        ResponseEntity<WalletResponse> response = walletController.getMyBalance(null);
+        // Act
+        ResponseEntity<WalletResponse> response = walletController.getMyBalance();
 
         // Assert
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -93,26 +91,7 @@ class WalletControllerTest {
     }
 
     @Test
-    void shouldRetornarMeuSaldoUsandoHeaderQuandoJwtAusente() {
-        // Arrange — sem autenticacao, controller cai no header (fallback)
-        WalletResponse expected = WalletResponse.builder()
-                .id(UUID.randomUUID().toString())
-                .customerId(customerId.toString())
-                .balance(new BigDecimal("42.50"))
-                .build();
-        when(walletService.getBalance(customerId, tenantId)).thenReturn(expected);
-
-        // Act
-        ResponseEntity<WalletResponse> response = walletController.getMyBalance(customerIdHeader);
-
-        // Assert
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody().getBalance()).isEqualByComparingTo("42.50");
-    }
-
-    @Test
-    void shouldListarMinhasTransacoesUsandoJwt() {
+    void shouldListarMinhasTransacoes() {
         // Arrange
         authenticateAsCustomer(customerId);
         WalletTransactionResponse tx = WalletTransactionResponse.builder()
@@ -124,8 +103,7 @@ class WalletControllerTest {
         when(walletService.getTransactions(customerId, tenantId)).thenReturn(List.of(tx));
 
         // Act
-        ResponseEntity<List<WalletTransactionResponse>> response =
-                walletController.getMyTransactions(null);
+        ResponseEntity<List<WalletTransactionResponse>> response = walletController.getMyTransactions();
 
         // Assert
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -135,68 +113,18 @@ class WalletControllerTest {
     }
 
     @Test
-    void shouldListarMinhasTransacoesUsandoHeaderQuandoJwtAusente() {
-        // Arrange — sem autenticacao, controller cai no header
-        when(walletService.getTransactions(customerId, tenantId))
-                .thenReturn(List.of());
-
-        // Act
-        ResponseEntity<List<WalletTransactionResponse>> response =
-                walletController.getMyTransactions(customerIdHeader);
-
-        // Assert
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).isEmpty();
-    }
-
-    @Test
-    void shouldRetornarUnauthorizedQuandoSaldoSemJwtESemHeader() {
-        // Arrange — sem autenticacao e sem header
+    void shouldRetornarUnauthorizedNoSaldoQuandoSemJwt() {
         // Act + Assert
-        assertThatThrownBy(() -> walletController.getMyBalance(null))
+        assertThatThrownBy(() -> walletController.getMyBalance())
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("Cliente não autenticado");
     }
 
     @Test
-    void shouldRetornarUnauthorizedQuandoTransacoesSemJwtESemHeader() {
-        // Arrange — sem autenticacao e sem header
+    void shouldRetornarUnauthorizedNasTransacoesQuandoSemJwt() {
         // Act + Assert
-        assertThatThrownBy(() -> walletController.getMyTransactions(null))
+        assertThatThrownBy(() -> walletController.getMyTransactions())
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("Cliente não autenticado");
-    }
-
-    @Test
-    void shouldRetornarBadRequestQuandoHeaderInvalido() {
-        // Arrange — sem JWT e header com valor que nao e UUID
-        // Act + Assert
-        assertThatThrownBy(() -> walletController.getMyBalance("nao-e-uuid"))
-                .isInstanceOf(ResponseStatusException.class)
-                .hasMessageContaining("X-Customer-Id inválido");
-    }
-
-    @Test
-    void jwtTemPrioridadeSobreHeader() {
-        // Arrange — JWT com um customerId e header com outro: JWT vence
-        UUID jwtCustomerId = UUID.randomUUID();
-        UUID headerCustomerId = UUID.randomUUID();
-        authenticateAsCustomer(jwtCustomerId);
-
-        WalletResponse expected = WalletResponse.builder()
-                .id(UUID.randomUUID().toString())
-                .customerId(jwtCustomerId.toString())
-                .balance(new BigDecimal("99.99"))
-                .build();
-        when(walletService.getBalance(jwtCustomerId, tenantId)).thenReturn(expected);
-
-        // Act
-        ResponseEntity<WalletResponse> response =
-                walletController.getMyBalance(headerCustomerId.toString());
-
-        // Assert
-        assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody().getCustomerId()).isEqualTo(jwtCustomerId.toString());
-        assertThat(response.getBody().getBalance()).isEqualByComparingTo("99.99");
     }
 }

@@ -78,9 +78,8 @@ public class LoyaltyController {
     @Operation(summary = "Resgatar recompensa (customer)")
     @PostMapping("/redeem")
     public ResponseEntity<LoyaltyRedemptionResponse> redeem(
-            @Valid @RequestBody RedeemRewardRequest request,
-            @RequestHeader(value = "X-Customer-Id", required = false) String customerIdHeader) {
-        UUID customerId = getCurrentCustomerId(customerIdHeader);
+            @Valid @RequestBody RedeemRewardRequest request) {
+        UUID customerId = getCurrentCustomerId();
         UUID rewardId = UUID.fromString(request.getRewardId());
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(loyaltyService.redeemReward(customerId, rewardId, TenantContext.getRequiredTenantUUID()));
@@ -88,38 +87,20 @@ public class LoyaltyController {
 
     @Operation(summary = "Listar resgates do customer autenticado")
     @GetMapping("/my-redemptions")
-    public ResponseEntity<List<LoyaltyRedemptionResponse>> myRedemptions(
-            @RequestHeader(value = "X-Customer-Id", required = false) String customerIdHeader) {
-        UUID customerId = getCurrentCustomerId(customerIdHeader);
+    public ResponseEntity<List<LoyaltyRedemptionResponse>> myRedemptions() {
+        UUID customerId = getCurrentCustomerId();
         return ResponseEntity.ok(loyaltyService.findRedemptionsByCustomer(customerId, TenantContext.getRequiredTenantUUID()));
     }
 
     /**
-     * Resolve o customerId logado.
-     *
-     * Estrategia:
-     *   1. Tenta extrair do JWT atual via {@link SecurityContextHelper#getCurrentCustomerId()}.
-     *   2. Fallback: aceita o header {@code X-Customer-Id} para backwards-compat
-     *      enquanto o frontend / clientes externos migram para o novo JWT.
-     *
-     * TODO: remover o fallback de header assim que todos os consumidores estiverem
-     * emitindo o JWT de customer com o claim {@code customerId} (deadline alvo: proximo release).
+     * Extrai o customerId do JWT atual via {@link SecurityContextHelper}.
+     * Dispara 401 quando o token nao carrega o claim — o storefront sempre emite
+     * o JWT de customer pelos endpoints {@code /auth/customer/login} e
+     * {@code /auth/customer/register}.
      */
-    private UUID getCurrentCustomerId(String customerIdHeader) {
+    private UUID getCurrentCustomerId() {
         return SecurityContextHelper.getCurrentCustomerId()
-                .orElseGet(() -> parseHeaderFallback(customerIdHeader));
-    }
-
-    private UUID parseHeaderFallback(String customerIdHeader) {
-        if (customerIdHeader == null || customerIdHeader.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
-                    "Cliente não autenticado (JWT sem customerId e header X-Customer-Id ausente)");
-        }
-        try {
-            return UUID.fromString(customerIdHeader.trim());
-        } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "X-Customer-Id inválido");
-        }
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                        "Cliente não autenticado"));
     }
 }

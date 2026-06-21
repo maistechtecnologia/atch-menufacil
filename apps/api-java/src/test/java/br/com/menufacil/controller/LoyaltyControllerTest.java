@@ -36,7 +36,6 @@ class LoyaltyControllerTest {
     private UUID tenantId;
     private UUID customerId;
     private UUID rewardId;
-    private String customerIdHeader;
 
     @BeforeEach
     void setUp() {
@@ -44,7 +43,6 @@ class LoyaltyControllerTest {
         tenantId = UUID.randomUUID();
         customerId = UUID.randomUUID();
         rewardId = UUID.randomUUID();
-        customerIdHeader = customerId.toString();
         TenantContext.setCurrentTenant("tenant-slug", tenantId.toString());
     }
 
@@ -79,7 +77,7 @@ class LoyaltyControllerTest {
     }
 
     @Test
-    void shouldResgatarRecompensaUsandoJwt() {
+    void shouldResgatarRecompensa() {
         // Arrange
         authenticateAsCustomer(customerId);
         RedeemRewardRequest request = buildRedeemRequest(rewardId);
@@ -92,8 +90,8 @@ class LoyaltyControllerTest {
                 .build();
         when(loyaltyService.redeemReward(customerId, rewardId, tenantId)).thenReturn(expected);
 
-        // Act — sem header, controller deve preferir o JWT
-        ResponseEntity<LoyaltyRedemptionResponse> response = loyaltyController.redeem(request, null);
+        // Act
+        ResponseEntity<LoyaltyRedemptionResponse> response = loyaltyController.redeem(request);
 
         // Assert
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
@@ -103,30 +101,7 @@ class LoyaltyControllerTest {
     }
 
     @Test
-    void shouldResgatarRecompensaUsandoHeaderQuandoJwtAusente() {
-        // Arrange — sem autenticacao, controller cai no header (fallback)
-        RedeemRewardRequest request = buildRedeemRequest(rewardId);
-        LoyaltyRedemptionResponse expected = LoyaltyRedemptionResponse.builder()
-                .id(UUID.randomUUID().toString())
-                .customerId(customerId.toString())
-                .rewardId(rewardId.toString())
-                .pointsSpent(50)
-                .status("ACTIVE")
-                .build();
-        when(loyaltyService.redeemReward(customerId, rewardId, tenantId)).thenReturn(expected);
-
-        // Act
-        ResponseEntity<LoyaltyRedemptionResponse> response =
-                loyaltyController.redeem(request, customerIdHeader);
-
-        // Assert
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-        assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody().getPointsSpent()).isEqualTo(50);
-    }
-
-    @Test
-    void shouldListarMeusResgatesUsandoJwt() {
+    void shouldListarMeusResgates() {
         // Arrange
         authenticateAsCustomer(customerId);
         LoyaltyRedemptionResponse redemption = LoyaltyRedemptionResponse.builder()
@@ -140,8 +115,7 @@ class LoyaltyControllerTest {
                 .thenReturn(List.of(redemption));
 
         // Act
-        ResponseEntity<List<LoyaltyRedemptionResponse>> response =
-                loyaltyController.myRedemptions(null);
+        ResponseEntity<List<LoyaltyRedemptionResponse>> response = loyaltyController.myRedemptions();
 
         // Assert
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -150,74 +124,21 @@ class LoyaltyControllerTest {
     }
 
     @Test
-    void shouldListarMeusResgatesUsandoHeaderQuandoJwtAusente() {
-        // Arrange
-        when(loyaltyService.findRedemptionsByCustomer(customerId, tenantId))
-                .thenReturn(List.of());
-
-        // Act
-        ResponseEntity<List<LoyaltyRedemptionResponse>> response =
-                loyaltyController.myRedemptions(customerIdHeader);
-
-        // Assert
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).isEmpty();
-    }
-
-    @Test
-    void shouldRetornarUnauthorizedNoRedeemQuandoSemJwtESemHeader() {
-        // Arrange — sem autenticacao e sem header
+    void shouldRetornarUnauthorizedNoRedeemQuandoSemJwt() {
+        // Arrange — sem autenticacao no SecurityContext
         RedeemRewardRequest request = buildRedeemRequest(rewardId);
 
         // Act + Assert
-        assertThatThrownBy(() -> loyaltyController.redeem(request, null))
+        assertThatThrownBy(() -> loyaltyController.redeem(request))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("Cliente não autenticado");
     }
 
     @Test
-    void shouldRetornarUnauthorizedEmMyRedemptionsQuandoSemJwtESemHeader() {
+    void shouldRetornarUnauthorizedEmMyRedemptionsQuandoSemJwt() {
         // Act + Assert
-        assertThatThrownBy(() -> loyaltyController.myRedemptions(null))
+        assertThatThrownBy(() -> loyaltyController.myRedemptions())
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("Cliente não autenticado");
-    }
-
-    @Test
-    void shouldRetornarBadRequestQuandoHeaderXCustomerIdInvalido() {
-        // Arrange — sem JWT, header com UUID malformado
-        RedeemRewardRequest request = buildRedeemRequest(rewardId);
-
-        // Act + Assert
-        assertThatThrownBy(() -> loyaltyController.redeem(request, "nao-eh-uuid"))
-                .isInstanceOf(ResponseStatusException.class)
-                .hasMessageContaining("X-Customer-Id inválido");
-    }
-
-    @Test
-    void jwtTemPrioridadeSobreHeaderNoRedeem() {
-        // Arrange — JWT presente com um customerId e header com outro: JWT vence
-        UUID jwtCustomerId = UUID.randomUUID();
-        UUID headerCustomerId = UUID.randomUUID();
-        authenticateAsCustomer(jwtCustomerId);
-
-        RedeemRewardRequest request = buildRedeemRequest(rewardId);
-        LoyaltyRedemptionResponse expected = LoyaltyRedemptionResponse.builder()
-                .id(UUID.randomUUID().toString())
-                .customerId(jwtCustomerId.toString())
-                .rewardId(rewardId.toString())
-                .pointsSpent(200)
-                .status("ACTIVE")
-                .build();
-        when(loyaltyService.redeemReward(jwtCustomerId, rewardId, tenantId)).thenReturn(expected);
-
-        // Act
-        ResponseEntity<LoyaltyRedemptionResponse> response =
-                loyaltyController.redeem(request, headerCustomerId.toString());
-
-        // Assert — service foi chamado com o customerId do JWT, nao do header
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-        assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody().getCustomerId()).isEqualTo(jwtCustomerId.toString());
     }
 }
