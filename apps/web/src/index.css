@@ -3,24 +3,24 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-primary: #FF6B35;
-  --color-primary-dark: #E55A2B;
-  --color-primary-light: #FF8A5C;
-  --color-primary-50: #FFF3ED;
-  --color-primary-100: #FFE4D4;
-  --color-primary-200: #FFC5A8;
-  --color-primary-300: #FFA070;
-  --color-primary-400: #FF8A5C;
-  --color-primary-500: #FF6B35;
-  --color-primary-600: #E55A2B;
-  --color-primary-700: #BF4520;
-  --color-primary-800: #99371A;
-  --color-primary-900: #7A2D15;
-  --color-secondary: #2D3436;
-  --color-accent: #FDCB6E;
-  --color-success: #00B894;
-  --color-warning: #FFEAA7;
-  --color-danger: #E17055;
+  --color-primary: #16A34A;
+  --color-primary-dark: #15803D;
+  --color-primary-light: #22C55E;
+  --color-primary-50: #F0FDF4;
+  --color-primary-100: #DCFCE7;
+  --color-primary-200: #BBF7D0;
+  --color-primary-300: #86EFAC;
+  --color-primary-400: #4ADE80;
+  --color-primary-500: #22C55E;
+  --color-primary-600: #16A34A;
+  --color-primary-700: #15803D;
+  --color-primary-800: #166534;
+  --color-primary-900: #14532D;
+  --color-secondary: #16201B;
+  --color-accent-amber: #F59E0B;
+  --color-success: #16A34A;
+  --color-warning: #F59E0B;
+  --color-danger: #DC2626;
 
   /* shadcn semantic colors — mapped from CSS variables */
   --color-background: hsl(var(--background));
@@ -33,6 +33,7 @@
   --color-secondary-foreground: hsl(var(--secondary-foreground));
   --color-muted: hsl(var(--muted));
   --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
   --color-accent-foreground: hsl(var(--accent-foreground));
   --color-destructive: hsl(var(--destructive));
   --color-destructive-foreground: hsl(var(--destructive-foreground));
@@ -71,66 +72,66 @@
 }
 
 :root {
-  --background: 0 0% 98%;
-  --foreground: 224 71.4% 4.1%;
+  --background: 150 14% 97%;
+  --foreground: 150 18% 11%;
   --card: 0 0% 100%;
-  --card-foreground: 224 71.4% 4.1%;
+  --card-foreground: 150 18% 11%;
   --popover: 0 0% 100%;
-  --popover-foreground: 224 71.4% 4.1%;
-  --primary-hsl: 18 100% 60%;
+  --popover-foreground: 150 18% 11%;
+  --primary-hsl: 142 76% 36%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 220 14.3% 95.9%;
-  --secondary-foreground: 220.9 39.3% 11%;
-  --muted: 220 14.3% 95.9%;
-  --muted-foreground: 220 8.9% 46.1%;
-  --accent: 220 14.3% 95.9%;
-  --accent-foreground: 220.9 39.3% 11%;
-  --destructive: 0 84.2% 60.2%;
+  --secondary: 150 14% 96%;
+  --secondary-foreground: 150 18% 11%;
+  --muted: 150 14% 96%;
+  --muted-foreground: 150 6% 44%;
+  --accent: 150 14% 94%;
+  --accent-foreground: 150 18% 11%;
+  --destructive: 0 72% 50%;
   --destructive-foreground: 0 0% 100%;
-  --border: 220 13% 91%;
-  --input: 220 13% 91%;
-  --ring: 18 100% 60%;
-  --sidebar-background: 0 0% 100%;
-  --sidebar-foreground: 224 71.4% 4.1%;
-  --sidebar-border: 220 13% 91%;
-  --chart-1: 18 100% 60%;
-  --chart-2: 160 60% 45%;
-  --chart-3: 43 96% 56%;
+  --border: 150 10% 90%;
+  --input: 150 10% 90%;
+  --ring: 142 76% 36%;
+  --sidebar-background: 147 27% 8%;
+  --sidebar-foreground: 0 0% 100%;
+  --sidebar-border: 150 14% 18%;
+  --chart-1: 142 76% 36%;
+  --chart-2: 38 92% 50%;
+  --chart-3: 217 91% 60%;
   --chart-4: 280 65% 60%;
   --chart-5: 340 75% 55%;
 
-  --tenant-primary: #FF6B35;
-  --tenant-primary-dark: #E55A2B;
-  --tenant-primary-light: #FF8F66;
-  --tenant-gradient: #FF6B35;
+  --tenant-primary: #16A34A;
+  --tenant-primary-dark: #15803D;
+  --tenant-primary-light: #22C55E;
+  --tenant-gradient: #16A34A;
 }
 
 .dark {
-  --background: 222.2 84% 4.9%;
-  --foreground: 210 20% 98%;
-  --card: 217.2 32.6% 11%;
-  --card-foreground: 210 20% 98%;
-  --popover: 217.2 32.6% 11%;
-  --popover-foreground: 210 20% 98%;
-  --primary-hsl: 18 100% 60%;
+  --background: 150 20% 6%;
+  --foreground: 0 0% 98%;
+  --card: 150 18% 9%;
+  --card-foreground: 0 0% 98%;
+  --popover: 150 18% 9%;
+  --popover-foreground: 0 0% 98%;
+  --primary-hsl: 142 70% 45%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 215 27.9% 16.9%;
-  --secondary-foreground: 210 20% 98%;
-  --muted: 215 27.9% 16.9%;
-  --muted-foreground: 217.9 10.6% 64.9%;
-  --accent: 215 27.9% 16.9%;
-  --accent-foreground: 210 20% 98%;
-  --destructive: 0 62.8% 30.6%;
-  --destructive-foreground: 210 20% 98%;
-  --border: 215 27.9% 16.9%;
-  --input: 215 27.9% 16.9%;
-  --ring: 18 100% 60%;
-  --sidebar-background: 222.2 84% 4.9%;
-  --sidebar-foreground: 210 20% 98%;
-  --sidebar-border: 215 27.9% 16.9%;
-  --chart-1: 18 100% 60%;
-  --chart-2: 160 60% 45%;
-  --chart-3: 43 96% 56%;
+  --secondary: 150 14% 15%;
+  --secondary-foreground: 0 0% 98%;
+  --muted: 150 14% 15%;
+  --muted-foreground: 150 8% 64%;
+  --accent: 150 14% 16%;
+  --accent-foreground: 0 0% 98%;
+  --destructive: 0 62% 45%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 150 12% 18%;
+  --input: 150 12% 18%;
+  --ring: 142 70% 45%;
+  --sidebar-background: 150 24% 5%;
+  --sidebar-foreground: 0 0% 98%;
+  --sidebar-border: 150 12% 18%;
+  --chart-1: 142 70% 45%;
+  --chart-2: 38 92% 50%;
+  --chart-3: 217 91% 60%;
   --chart-4: 280 65% 60%;
   --chart-5: 340 75% 55%;
   color-scheme: dark;
@@ -142,7 +143,7 @@
 
 body {
   margin: 0;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background-color: hsl(var(--background));
