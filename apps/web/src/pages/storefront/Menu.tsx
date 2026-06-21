@@ -1,9 +1,26 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Link, useParams, useSearchParams, useNavigate } from 'react-router-dom';
-import { Lock, Flame, Heart, Tag, Percent, Clock, Gift, Search, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  Lock,
+  Flame,
+  Heart,
+  Tag,
+  Percent,
+  Clock,
+  Gift,
+  Search,
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+  ShoppingBag,
+  MapPin,
+  Bike,
+  Timer,
+} from 'lucide-react';
 import { useGetStorefrontProductsQuery, useGetStorefrontCategoriesQuery, useGetActivePromotionsQuery } from '@/api/customerApi';
 import { useAppSelector, useAppDispatch } from '@/store/hooks';
 import { toggleFavorite, selectFavoriteIds } from '@/store/slices/favoritesSlice';
+import { selectTotalItems, selectSubtotal, openDrawer } from '@/store/slices/cartSlice';
 import { formatPrice } from '@/utils/formatPrice';
 import { cn } from '@/utils/cn';
 import { SmartSearch } from '@/components/ui/SmartSearch';
@@ -15,17 +32,52 @@ const DIETARY_FILTERS = [
   { key: 'sem_lactose', label: 'Sem Lactose', emoji: '🥛' },
 ] as const;
 
+// Skeleton row for loading state
+function SkeletonRow() {
+  return (
+    <div className="flex gap-3 p-4 bg-white rounded-2xl border border-gray-100">
+      <div className="w-20 h-20 rounded-xl skeleton-shimmer shrink-0" />
+      <div className="flex-1 min-w-0 space-y-2">
+        <div className="h-3.5 rounded-full skeleton-shimmer w-2/3" />
+        <div className="h-3 rounded-full skeleton-shimmer w-full" />
+        <div className="h-3 rounded-full skeleton-shimmer w-4/5" />
+        <div className="h-4 rounded-full skeleton-shimmer w-1/3 mt-3" />
+      </div>
+    </div>
+  );
+}
+
+function StoreHeaderSkeleton() {
+  return (
+    <div>
+      <div className="h-32 skeleton-shimmer" />
+      <div className="mx-4 -mt-8 bg-white rounded-2xl p-4 shadow-sm border border-gray-100/80">
+        <div className="flex gap-3 items-start">
+          <div className="w-14 h-14 rounded-xl skeleton-shimmer shrink-0 -mt-7" />
+          <div className="flex-1 space-y-2 pt-1">
+            <div className="h-4 rounded-full skeleton-shimmer w-2/3" />
+            <div className="h-3 rounded-full skeleton-shimmer w-full" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Menu() {
   const { slug } = useParams<{ slug: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
+  const dispatch = useAppDispatch();
   const tenant = useAppSelector((state) => state.tenant.tenant);
   const isClosed = tenant ? !tenant.is_open : false;
+  const totalCartItems = useAppSelector(selectTotalItems);
+  const cartSubtotal = useAppSelector(selectSubtotal);
 
-  const { data: categories = [] } = useGetStorefrontCategoriesQuery(
+  const { data: categories = [], isLoading: categoriesLoading } = useGetStorefrontCategoriesQuery(
     { slug: slug! },
     { skip: !slug },
   );
-  const { data: products = [] } = useGetStorefrontProductsQuery(
+  const { data: products = [], isLoading: productsLoading } = useGetStorefrontProductsQuery(
     { slug: slug! },
     { skip: !slug },
   );
@@ -36,6 +88,7 @@ export default function Menu() {
   );
 
   const navigate = useNavigate();
+  const isLoading = categoriesLoading || productsLoading;
 
   const [activeCategory, setActiveCategory] = useState<string | null>(
     searchParams.get('category'),
@@ -79,10 +132,7 @@ export default function Menu() {
   );
 
   // Popular items: first 5 active products
-  const popularItems = useMemo(
-    () => searchItems.slice(0, 5),
-    [searchItems],
-  );
+  const popularItems = useMemo(() => searchItems.slice(0, 5), [searchItems]);
 
   const handleSmartSelect = useCallback(
     (item: { id: string; label: string }) => {
@@ -106,7 +156,6 @@ export default function Menu() {
     setActiveCategory(categoryId);
     if (categoryId) {
       setSearchParams({ category: categoryId });
-      // Smooth scroll to category section when in grouped mode
       const section = categorySectionRefs.current.get(categoryId);
       if (section) {
         section.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -115,7 +164,6 @@ export default function Menu() {
       setSearchParams({});
     }
 
-    // Scroll the active category pill into view
     if (categoryScrollRef.current) {
       const activeButton = categoryScrollRef.current.querySelector('[data-active="true"]');
       if (activeButton) {
@@ -170,7 +218,6 @@ export default function Menu() {
       for (const pid of productIds) {
         badges[pid] = label;
       }
-      // Also match by category
       for (const cid of categoryIds) {
         for (const p of products) {
           if ((p as any).category_id === cid && !badges[(p as any).id]) {
@@ -232,49 +279,166 @@ export default function Menu() {
   };
 
   return (
-    <div className="pb-24 scroll-smooth">
-      {/* Sticky header with search + categories + glass effect */}
-      <div className="sticky top-16 z-30 bg-white/80 backdrop-blur-lg border-b border-gray-100/80">
+    <div className="pb-28 scroll-smooth">
+
+      {/* ── Store header ── */}
+      {isLoading ? (
+        <StoreHeaderSkeleton />
+      ) : (
+        <div>
+          {/* Cover image */}
+          <div className="relative h-36 overflow-hidden">
+            {tenant?.banner_url ? (
+              <img
+                src={tenant.banner_url}
+                alt={tenant.name}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div
+                className="w-full h-full"
+                style={{
+                  background: 'linear-gradient(135deg, var(--tenant-primary), var(--tenant-primary-dark))',
+                }}
+              >
+                {/* Subtle dot-pattern overlay */}
+                <div
+                  className="absolute inset-0 opacity-[0.12]"
+                  style={{
+                    backgroundImage:
+                      'radial-gradient(circle, white 1.5px, transparent 1.5px)',
+                    backgroundSize: '28px 28px',
+                  }}
+                />
+              </div>
+            )}
+            {/* Gradient fade at bottom */}
+            <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-white/40 to-transparent" />
+          </div>
+
+          {/* Store info card — overlapping the cover */}
+          <div className="mx-4 -mt-10 bg-white rounded-2xl p-4 shadow-md border border-gray-100/80 relative">
+            {/* Logo */}
+            <div
+              className="absolute -top-6 left-4 w-14 h-14 rounded-xl border-[3px] border-white shadow-sm overflow-hidden flex items-center justify-center text-white font-bold text-2xl"
+              style={{
+                background: tenant?.logo_url
+                  ? undefined
+                  : 'linear-gradient(135deg, var(--tenant-primary), var(--tenant-primary-dark))',
+              }}
+            >
+              {tenant?.logo_url ? (
+                <img src={tenant.logo_url} alt={tenant?.name} className="w-full h-full object-cover" />
+              ) : (
+                tenant?.name?.charAt(0) || 'M'
+              )}
+            </div>
+
+            {/* Name + meta row — push right of logo */}
+            <div className="pl-[4.5rem]">
+              <h1 className="text-lg font-extrabold text-gray-900 leading-tight" style={{ letterSpacing: '-0.02em' }}>
+                {tenant?.name || 'Restaurante'}
+              </h1>
+            </div>
+
+            {/* Meta row */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2.5 text-xs text-gray-500">
+              {/* Open/closed pill */}
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-bold text-[11px]',
+                  tenant?.is_open
+                    ? 'bg-green-50 text-green-700'
+                    : 'bg-red-50 text-red-600',
+                )}
+              >
+                <span
+                  className={cn(
+                    'w-1.5 h-1.5 rounded-full',
+                    tenant?.is_open ? 'bg-green-500' : 'bg-red-500',
+                  )}
+                />
+                {tenant?.is_open
+                  ? 'Aberto agora'
+                  : tenant?.next_open_label
+                    ? `Abre ${tenant.next_open_label}`
+                    : 'Fechado'}
+              </span>
+
+              {tenant?.estimated_delivery_time && (
+                <>
+                  <span className="w-1 h-1 rounded-full bg-gray-200" />
+                  <span className="flex items-center gap-1">
+                    <Timer className="w-3 h-3" />
+                    {tenant.estimated_delivery_time}
+                  </span>
+                </>
+              )}
+
+              {tenant?.delivery_fee !== undefined && (
+                <>
+                  <span className="w-1 h-1 rounded-full bg-gray-200" />
+                  <span className="flex items-center gap-1">
+                    <Bike className="w-3 h-3" />
+                    {tenant.delivery_fee === 0 ? 'Entrega grátis' : `Entrega ${formatPrice(tenant.delivery_fee)}`}
+                  </span>
+                </>
+              )}
+
+              {tenant?.min_order_value !== undefined && tenant.min_order_value > 0 && (
+                <>
+                  <span className="w-1 h-1 rounded-full bg-gray-200" />
+                  <span className="flex items-center gap-1">
+                    <MapPin className="w-3 h-3" />
+                    Mín. {formatPrice(tenant.min_order_value)}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Sticky category nav ── */}
+      <div className="sticky top-16 z-30 bg-white/90 backdrop-blur-md border-b border-gray-100/80 mt-4">
         {/* Search bar */}
-        <div className="px-4 py-3">
+        <div className="px-4 pt-3 pb-2">
           <SmartSearch
             items={searchItems}
             onSelect={handleSmartSelect}
             onSearch={handleSmartSearch}
-            placeholder="Buscar no cardapio..."
+            placeholder="Buscar no cardápio…"
             storageKey="menu-search-recent"
             popularItems={popularItems}
           />
         </div>
 
-        {/* Category tabs */}
+        {/* Category chips */}
         {categories.length > 0 && (
           <div
             ref={categoryScrollRef}
-            className="px-4 pb-3 flex gap-2 overflow-x-auto scrollbar-none scroll-smooth snap-x snap-mandatory"
+            className="px-4 pb-3 flex gap-2 overflow-x-auto scrollbar-none scroll-smooth snap-x"
           >
             <button
               onClick={() => handleCategoryClick(null)}
               data-active={!activeCategory}
               className={cn(
-                'flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 snap-start flex items-center gap-1.5',
+                'flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-bold transition-all duration-200 snap-start flex items-center gap-1.5 border',
                 !activeCategory
-                  ? 'text-white shadow-md'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200 active:scale-95',
+                  ? 'text-white border-transparent shadow-sm'
+                  : 'bg-transparent border-gray-200 text-gray-600 hover:border-gray-300 active:scale-95',
               )}
               style={
                 !activeCategory
-                  ? { backgroundColor: 'var(--tenant-primary)', boxShadow: '0 4px 12px color-mix(in srgb, var(--tenant-primary) 40%, transparent)' }
+                  ? { backgroundColor: 'var(--tenant-primary)' }
                   : {}
               }
             >
               Todos
               <span
                 className={cn(
-                  'text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[20px] text-center',
-                  !activeCategory
-                    ? 'bg-white/25 text-white'
-                    : 'bg-gray-200 text-gray-500',
+                  'text-[10px] font-bold px-1 py-0.5 rounded-full min-w-[18px] text-center',
+                  !activeCategory ? 'bg-white/25 text-white' : 'bg-gray-100 text-gray-500',
                 )}
               >
                 {products.filter((p: any) => p.is_active).length}
@@ -286,14 +450,14 @@ export default function Menu() {
                 onClick={() => handleCategoryClick(cat.id)}
                 data-active={activeCategory === cat.id}
                 className={cn(
-                  'flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 snap-start flex items-center gap-1.5',
+                  'flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-bold transition-all duration-200 snap-start flex items-center gap-1.5 border',
                   activeCategory === cat.id
-                    ? 'text-white shadow-md'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200 active:scale-95',
+                    ? 'text-white border-transparent shadow-sm'
+                    : 'bg-transparent border-gray-200 text-gray-600 hover:border-gray-300 active:scale-95',
                 )}
                 style={
                   activeCategory === cat.id
-                    ? { backgroundColor: 'var(--tenant-primary)', boxShadow: '0 4px 12px color-mix(in srgb, var(--tenant-primary) 40%, transparent)' }
+                    ? { backgroundColor: 'var(--tenant-primary)' }
                     : {}
                 }
               >
@@ -301,10 +465,10 @@ export default function Menu() {
                 {categoryCounts[cat.id] > 0 && (
                   <span
                     className={cn(
-                      'text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[20px] text-center',
+                      'text-[10px] font-bold px-1 py-0.5 rounded-full min-w-[18px] text-center',
                       activeCategory === cat.id
                         ? 'bg-white/25 text-white'
-                        : 'bg-gray-200 text-gray-500',
+                        : 'bg-gray-100 text-gray-500',
                     )}
                   >
                     {categoryCounts[cat.id]}
@@ -316,14 +480,14 @@ export default function Menu() {
         )}
       </div>
 
-      {/* Dietary filter pills */}
+      {/* ── Dietary filter pills ── */}
       <div className="px-4 pt-3 flex gap-2 overflow-x-auto scrollbar-none">
         {DIETARY_FILTERS.map((filter) => (
           <button
             key={filter.key}
             onClick={() => handleToggleDietaryFilter(filter.key)}
             className={cn(
-              'flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-all duration-200 flex items-center gap-1.5 active:scale-95',
+              'flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all duration-200 flex items-center gap-1.5 active:scale-95',
               activeDietaryFilters.includes(filter.key)
                 ? 'text-white border-transparent shadow-sm'
                 : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300',
@@ -340,25 +504,38 @@ export default function Menu() {
         ))}
       </div>
 
-      {/* Active Promotions */}
+      {/* ── Closed banner ── */}
+      {isClosed && tenant?.next_open_label && (
+        <div className="mx-4 mt-4 flex items-center gap-3 bg-gray-900 text-white rounded-2xl px-4 py-3">
+          <Lock className="w-4 h-4 shrink-0 text-gray-400" />
+          <div>
+            <p className="text-sm font-bold">Loja fechada no momento</p>
+            <p className="text-xs text-gray-400 mt-0.5">Abre {tenant.next_open_label}</p>
+          </div>
+        </div>
+      )}
+
+      {/* ── Active Promotions ── */}
       {activePromotions.length > 0 && (
         <div className="px-4 pt-5">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
+            <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
               <Tag className="w-4 h-4" style={{ color: 'var(--tenant-primary)' }} />
-              Promocoes
+              Promoções
             </h3>
             {activePromotions.length > 1 && (
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => scrollPromo('left')}
                   className="p-1 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors active:scale-90"
+                  aria-label="Promoção anterior"
                 >
                   <ChevronLeft className="w-4 h-4 text-gray-600" />
                 </button>
                 <button
                   onClick={() => scrollPromo('right')}
                   className="p-1 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors active:scale-90"
+                  aria-label="Próxima promoção"
                 >
                   <ChevronRight className="w-4 h-4 text-gray-600" />
                 </button>
@@ -366,84 +543,77 @@ export default function Menu() {
             )}
           </div>
 
-          {/* Promo carousel with gradient fade */}
-          <div className="relative">
-            {/* Left fade */}
-            <div className="absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-[hsl(var(--background))] to-transparent z-10 pointer-events-none rounded-l-xl" />
-            {/* Right fade */}
-            <div className="absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-[hsl(var(--background))] to-transparent z-10 pointer-events-none rounded-r-xl" />
-
-            <div
-              ref={promoScrollRef}
-              className="flex gap-3 overflow-x-auto scrollbar-none pb-1 scroll-smooth"
-            >
-              {activePromotions.map((promo: any, idx: number) => (
-                <div
-                  key={promo.id}
-                  className={cn(
-                    'flex-shrink-0 w-64 rounded-2xl p-4 border-0 shadow-sm transition-all duration-300',
-                    idx === promoIndex ? 'scale-100 opacity-100' : 'scale-[0.97] opacity-80',
-                  )}
-                  style={{
-                    background: `linear-gradient(135deg, var(--tenant-primary), var(--tenant-primary-dark))`,
-                  }}
-                >
-                  <div className="flex items-center gap-2 mb-2">
-                    <div className="p-1.5 rounded-lg bg-white/20 backdrop-blur-sm">
-                      {promo.type === 'happy_hour' && <Clock className="w-4 h-4 text-white" />}
-                      {promo.type === 'combo' && <Gift className="w-4 h-4 text-white" />}
-                      {promo.type === 'buy_x_get_y' && <Gift className="w-4 h-4 text-white" />}
-                      {(promo.type === 'discount' || promo.type === 'weekday') && <Percent className="w-4 h-4 text-white" />}
-                    </div>
-                    <span className="text-[10px] font-bold text-white/80 uppercase tracking-wider">
-                      {promo.type === 'happy_hour' ? 'Happy Hour' :
-                       promo.type === 'combo' ? 'Combo' :
-                       promo.type === 'buy_x_get_y' ? 'Compre e Leve' :
-                       promo.type === 'weekday' ? 'Promo do Dia' : 'Desconto'}
-                    </span>
+          <div
+            ref={promoScrollRef}
+            className="flex gap-3 overflow-x-auto scrollbar-none pb-1 scroll-smooth"
+          >
+            {activePromotions.map((promo: any, idx: number) => (
+              <div
+                key={promo.id}
+                className={cn(
+                  'flex-shrink-0 w-60 rounded-2xl transition-all duration-300',
+                  idx === promoIndex ? 'scale-100 opacity-100' : 'scale-[0.97] opacity-75',
+                )}
+              >
+                {/* Dark promo block per mock */}
+                <div className="bg-gray-900 text-white rounded-2xl p-4 flex items-center gap-3">
+                  <div className="p-2 rounded-xl bg-white/10 shrink-0">
+                    {promo.type === 'happy_hour' && <Clock className="w-4 h-4 text-white" />}
+                    {promo.type === 'combo' && <Gift className="w-4 h-4 text-white" />}
+                    {promo.type === 'buy_x_get_y' && <Gift className="w-4 h-4 text-white" />}
+                    {(promo.type === 'discount' || promo.type === 'weekday') && (
+                      <Percent className="w-4 h-4 text-white" />
+                    )}
                   </div>
-                  <p className="text-sm font-bold text-white leading-tight">{promo.name}</p>
-                  <p className="text-lg font-extrabold text-white mt-1">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-bold text-white leading-tight truncate">{promo.name}</p>
+                    {promo.description && (
+                      <p className="text-xs text-white/60 mt-0.5 line-clamp-1">{promo.description}</p>
+                    )}
+                  </div>
+                  <span className="shrink-0 bg-amber-400 text-amber-900 font-extrabold text-xs px-2.5 py-1.5 rounded-xl">
                     {promo.discount_type === 'percent'
                       ? `-${promo.discount_value}%`
-                      : `-R$ ${Number(promo.discount_value).toFixed(2)}`}
-                  </p>
-                  {promo.description && (
-                    <p className="text-xs text-white/70 mt-1 line-clamp-1">{promo.description}</p>
-                  )}
+                      : `-R$${Number(promo.discount_value).toFixed(2)}`}
+                  </span>
                 </div>
+              </div>
+            ))}
+          </div>
+
+          {activePromotions.length > 1 && (
+            <div className="flex items-center justify-center gap-1.5 mt-3">
+              {activePromotions.map((_: any, idx: number) => (
+                <button
+                  key={idx}
+                  onClick={() => setPromoIndex(idx)}
+                  aria-label={`Ver promoção ${idx + 1}`}
+                  className={cn(
+                    'rounded-full transition-all duration-300',
+                    idx === promoIndex ? 'w-5 h-1.5' : 'w-1.5 h-1.5 bg-gray-300 hover:bg-gray-400',
+                  )}
+                  style={idx === promoIndex ? { backgroundColor: 'var(--tenant-primary)' } : {}}
+                />
               ))}
             </div>
-
-            {/* Scroll dots */}
-            {activePromotions.length > 1 && (
-              <div className="flex items-center justify-center gap-1.5 mt-3">
-                {activePromotions.map((_: any, idx: number) => (
-                  <button
-                    key={idx}
-                    onClick={() => setPromoIndex(idx)}
-                    className={cn(
-                      'rounded-full transition-all duration-300',
-                      idx === promoIndex
-                        ? 'w-5 h-1.5'
-                        : 'w-1.5 h-1.5 bg-gray-300 hover:bg-gray-400',
-                    )}
-                    style={idx === promoIndex ? { backgroundColor: 'var(--tenant-primary)' } : {}}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
+          )}
         </div>
       )}
 
-      {/* Products */}
+      {/* ── Product list ── */}
       <div className="px-4 pt-5">
-        {activeCategory || searchQuery ? (
-          // Flat list when filtered
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        {isLoading ? (
+          // Skeleton rows
+          <div className="space-y-3">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <SkeletonRow key={i} />
+            ))}
+          </div>
+        ) : activeCategory || searchQuery ? (
+          // Flat image-led rows when filtered
+          <div className="space-y-3">
             {filteredProducts.map((product: any, idx: number) => (
-              <ProductCard
+              <ProductRow
                 key={product.id}
                 product={product}
                 slug={slug!}
@@ -456,7 +626,7 @@ export default function Menu() {
             ))}
           </div>
         ) : (
-          // Grouped by category
+          // Grouped by category — image-led rows per group
           <div className="space-y-8">
             {groupedProducts?.map((group: any) => (
               <div
@@ -466,17 +636,20 @@ export default function Menu() {
                 }}
               >
                 <div className="flex items-center gap-3 mb-4">
-                  <h3 className="text-lg font-bold text-gray-900">
+                  <h2
+                    className="text-base font-extrabold text-gray-900"
+                    style={{ letterSpacing: '-0.02em' }}
+                  >
                     {group.name}
-                  </h3>
+                  </h2>
                   <div className="flex-1 h-px bg-gray-100" />
                   <span className="text-xs font-medium text-gray-400">
                     {group.items.length} {group.items.length === 1 ? 'item' : 'itens'}
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                <div className="space-y-3">
                   {group.items.map((product: any, idx: number) => (
-                    <ProductCard
+                    <ProductRow
                       key={product.id}
                       product={product}
                       slug={slug!}
@@ -493,21 +666,60 @@ export default function Menu() {
           </div>
         )}
 
-        {filteredProducts.length === 0 && (
+        {/* Empty state */}
+        {!isLoading && filteredProducts.length === 0 && (
           <div className="flex flex-col items-center justify-center py-16 text-center">
-            <div className="w-20 h-20 rounded-2xl bg-gray-50 flex items-center justify-center mb-4">
-              <Search className="w-10 h-10 text-gray-200" />
+            <div className="w-16 h-16 rounded-2xl bg-gray-50 flex items-center justify-center mb-4">
+              <Search className="w-8 h-8 text-gray-200" />
             </div>
             <p className="text-base font-semibold text-gray-500">Nenhum produto encontrado</p>
-            <p className="text-sm text-gray-400 mt-1 max-w-xs">Tente buscar por outro termo ou categoria</p>
+            <p className="text-sm text-gray-400 mt-1 max-w-xs">
+              Tente buscar por outro termo ou categoria
+            </p>
           </div>
         )}
       </div>
+
+      {/* ── Floating cart bar ── */}
+      {totalCartItems > 0 && (
+        <div className="sticky bottom-[72px] px-4 pb-2 pointer-events-none z-30">
+          <button
+            onClick={() => dispatch(openDrawer())}
+            className={cn(
+              'pointer-events-auto w-full flex items-center justify-between rounded-2xl px-4 py-3.5 text-white shadow-xl transition-all duration-300 active:scale-[0.98]',
+              '@media (prefers-reduced-motion: reduce) { transition: none }',
+            )}
+            style={{
+              background: 'var(--tenant-primary)',
+              boxShadow: '0 8px 24px -6px color-mix(in srgb, var(--tenant-primary) 55%, transparent)',
+            }}
+            aria-label={`Ver sacola — ${totalCartItems} ${totalCartItems === 1 ? 'item' : 'itens'}`}
+          >
+            <div className="flex items-center gap-3">
+              {/* Item count pill */}
+              <span className="bg-white/25 w-7 h-7 rounded-lg flex items-center justify-center font-extrabold text-sm">
+                {totalCartItems}
+              </span>
+              <div className="text-left">
+                <span className="block text-sm font-bold leading-tight">Ver sacola</span>
+                <span className="block text-xs opacity-80 leading-tight">
+                  {totalCartItems} {totalCartItems === 1 ? 'item' : 'itens'}
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 font-extrabold text-sm">
+              <ShoppingBag className="w-4 h-4 opacity-80" />
+              {formatPrice(cartSubtotal)}
+            </div>
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
-function ProductCard({
+// ── Image-led product row ────────────────────────────────────────────────────
+function ProductRow({
   product,
   slug,
   isClosed,
@@ -535,9 +747,6 @@ function ProductCard({
     ? Math.min(...product.variations.map((v: any) => v.price))
     : product.base_price;
 
-  const Wrapper = isClosed ? 'div' : Link;
-  const wrapperProps = isClosed ? {} : { to: `/${slug}/menu/${product.id}` };
-
   const handleFavoriteClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -560,142 +769,107 @@ function ProductCard({
       .map((t: string) => ({ key: t, color: dotMap[t] }));
   }, [product.dietary_tags]);
 
-  // Staggered fade-in delay
-  const animationDelay = `${Math.min(index * 60, 400)}ms`;
+  // Staggered entrance
+  const animationDelay = `${Math.min(index * 50, 350)}ms`;
 
-  return (
-    <Wrapper
-      {...(wrapperProps as any)}
-      className={cn(
-        'bg-white rounded-2xl border overflow-hidden shadow-sm flex flex-col group relative transition-all duration-300',
-        isClosed
-          ? 'border-gray-200 cursor-not-allowed'
-          : 'border-gray-100 hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.98]',
-        isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4',
-      )}
-      style={{ transitionDelay: animationDelay }}
-    >
-      {/* Closed overlay */}
-      {isClosed && (
-        <div className="absolute inset-0 z-10 bg-gray-100/50 backdrop-blur-[1px] flex items-center justify-center">
-          <div className="bg-white/90 rounded-full p-2 shadow-sm">
-            <Lock className="w-4 h-4 text-gray-400" />
-          </div>
+  const rowContent = (
+    <>
+      {/* Product image / fallback tile */}
+      <div className="relative shrink-0">
+        <div
+          className={cn(
+            'w-20 h-20 rounded-xl overflow-hidden flex items-center justify-center text-3xl',
+            isClosed ? 'grayscale opacity-60' : '',
+          )}
+        >
+          {product.image_url || product.category?.image_url ? (
+            <img
+              src={product.image_url || product.category?.image_url}
+              alt={product.name}
+              className={cn(
+                'w-full h-full object-cover transition-transform duration-500',
+                !isClosed && 'group-hover:scale-105',
+              )}
+              loading="lazy"
+            />
+          ) : (
+            <div
+              className="w-full h-full flex items-center justify-center text-white/80 text-2xl font-bold"
+              style={{
+                background: isClosed
+                  ? 'linear-gradient(135deg, #d1d5db, #9ca3af)'
+                  : 'linear-gradient(135deg, var(--tenant-primary), var(--tenant-primary-dark))',
+              }}
+            >
+              {product.name.charAt(0)}
+            </div>
+          )}
         </div>
-      )}
 
-      {/* Image area */}
-      <div className={cn(
-        'relative aspect-[4/3] w-full bg-gray-100 overflow-hidden',
-        isClosed ? 'grayscale opacity-60' : '',
-      )}>
-        {(product.image_url || product.category?.image_url) ? (
-          <img
-            src={product.image_url || product.category?.image_url}
-            alt={product.name}
-            className={cn(
-              'w-full h-full object-cover transition-transform duration-500',
-              isClosed ? '' : 'group-hover:scale-110',
+        {/* Closed overlay on image */}
+        {isClosed && (
+          <div className="absolute inset-0 rounded-xl bg-gray-100/50 flex items-center justify-center">
+            <Lock className="w-3.5 h-3.5 text-gray-400" />
+          </div>
+        )}
+      </div>
+
+      {/* Info */}
+      <div className={cn('flex-1 min-w-0', isClosed && 'opacity-60')}>
+        {/* Badges row */}
+        {(isTopProduct || promoBadge) && (
+          <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
+            {isTopProduct && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">
+                <Flame className="w-3 h-3" />
+                Mais pedido
+              </span>
             )}
-            loading="lazy"
-          />
-        ) : (
-          <div
-            className="w-full h-full flex items-center justify-center text-4xl text-white/70"
-            style={{
-              background: isClosed
-                ? 'linear-gradient(135deg, #9ca3af, #6b7280)'
-                : 'linear-gradient(135deg, var(--tenant-primary), var(--tenant-primary-dark))',
-            }}
-          >
-            {product.name.charAt(0)}
+            {promoBadge && (
+              <span
+                className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full text-white"
+                style={{ backgroundColor: 'var(--tenant-primary)' }}
+              >
+                <Tag className="w-3 h-3" />
+                {promoBadge}
+              </span>
+            )}
           </div>
         )}
 
-        {/* Favorite heart - top right */}
-        <button
-          onClick={handleFavoriteClick}
-          className={cn(
-            'absolute top-2 right-2 p-2 rounded-full bg-white/80 backdrop-blur-sm shadow-sm transition-all duration-200 z-20',
-            'hover:bg-white hover:shadow-md active:scale-90',
-            heartAnimating && 'scale-125',
-          )}
-          aria-label={isFavorited ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
-        >
-          <Heart
-            className={cn(
-              'w-4 h-4 transition-all duration-300',
-              isFavorited
-                ? 'fill-red-500 text-red-500'
-                : 'text-gray-400',
-              heartAnimating && 'scale-110',
-            )}
-          />
-        </button>
-
-        {/* Badges overlay - top left */}
-        <div className="absolute top-2 left-2 flex flex-col gap-1 z-20">
-          {isTopProduct && (
-            <span
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold text-white shadow-sm backdrop-blur-sm"
-              style={{
-                background: 'linear-gradient(135deg, #f97316, #ef4444)',
-              }}
-            >
-              <Flame className="w-3 h-3" />
-              Mais Pedido
-            </span>
-          )}
-          {promoBadge && (
-            <span
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold text-white shadow-sm backdrop-blur-sm"
-              style={{ backgroundColor: 'var(--tenant-primary)' }}
-            >
-              <Tag className="w-3 h-3" />
-              {promoBadge}
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Content area */}
-      <div className={cn(
-        'flex-1 p-3 flex flex-col justify-between',
-        isClosed ? 'opacity-50' : '',
-      )}>
-        <div>
-          <div className="flex items-start gap-1">
-            <h4 className="text-base font-bold text-gray-900 leading-tight flex-1 line-clamp-1">
-              {product.name}
-            </h4>
-            {/* Dietary dots */}
-            {dietaryDots.length > 0 && (
-              <div className="flex items-center gap-1 mt-1 shrink-0">
-                {dietaryDots.map((dot: { key: string; color: string }) => (
-                  <span
-                    key={dot.key}
-                    className="w-2 h-2 rounded-full"
-                    style={{ backgroundColor: dot.color }}
-                    title={dot.key}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-          {product.description && (
-            <p className="text-sm text-gray-500 line-clamp-2 mt-1 leading-snug">
-              {product.description}
-            </p>
+        <div className="flex items-start gap-1">
+          <h3 className="text-sm font-bold text-gray-900 leading-snug flex-1 line-clamp-1" style={{ letterSpacing: '-0.01em' }}>
+            {product.name}
+          </h3>
+          {/* Dietary dots */}
+          {dietaryDots.length > 0 && (
+            <div className="flex items-center gap-1 shrink-0 mt-0.5">
+              {dietaryDots.map((dot: { key: string; color: string }) => (
+                <span
+                  key={dot.key}
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: dot.color }}
+                  title={dot.key}
+                />
+              ))}
+            </div>
           )}
         </div>
 
-        <div className="flex items-end justify-between mt-3">
+        {product.description && (
+          <p className="text-xs text-gray-500 line-clamp-2 mt-0.5 leading-relaxed">
+            {product.description}
+          </p>
+        )}
+
+        {/* Price + add button */}
+        <div className="flex items-center justify-between mt-2.5">
           <div>
             {hasVariations && (
               <span className="text-[10px] text-gray-400 font-medium block">A partir de</span>
             )}
             <p
-              className="text-lg font-extrabold leading-tight"
+              className="text-base font-extrabold leading-tight"
               style={{ color: isClosed ? '#9ca3af' : 'var(--tenant-primary)' }}
             >
               {formatPrice(minPrice)}
@@ -707,20 +881,61 @@ function ProductCard({
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                // Navigate to product detail for adding to cart
-                if (!isClosed) {
-                  window.location.href = `/${slug}/menu/${product.id}`;
-                }
+                window.location.href = `/${slug}/menu/${product.id}`;
               }}
-              className="p-2 rounded-xl text-white shadow-sm transition-all duration-200 hover:shadow-md active:scale-90"
+              className="p-2 rounded-xl text-white shadow-sm transition-all duration-200 hover:brightness-90 active:scale-90"
               style={{ backgroundColor: 'var(--tenant-primary)' }}
-              aria-label="Ver produto"
+              aria-label={`Ver ${product.name}`}
             >
               <Plus className="w-4 h-4" />
             </button>
           )}
         </div>
       </div>
-    </Wrapper>
+
+      {/* Favorite button — absolute top-right of the row */}
+      <button
+        onClick={handleFavoriteClick}
+        className={cn(
+          'absolute top-3 right-3 p-1.5 rounded-full bg-white shadow-sm border border-gray-100 transition-all duration-200 z-10',
+          'hover:shadow-md active:scale-90',
+          heartAnimating && 'scale-125',
+        )}
+        aria-label={isFavorited ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+      >
+        <Heart
+          className={cn(
+            'w-3.5 h-3.5 transition-all duration-300',
+            isFavorited ? 'fill-red-500 text-red-500' : 'text-gray-400',
+          )}
+        />
+      </button>
+    </>
+  );
+
+  const baseClass = cn(
+    'relative flex gap-3 p-4 bg-white rounded-2xl border overflow-hidden group transition-all duration-300',
+    isClosed
+      ? 'border-gray-200 cursor-not-allowed'
+      : 'border-gray-100 hover:shadow-md hover:border-gray-200 active:scale-[0.99]',
+    isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3',
+  );
+
+  if (isClosed) {
+    return (
+      <div className={baseClass} style={{ transitionDelay: animationDelay }}>
+        {rowContent}
+      </div>
+    );
+  }
+
+  return (
+    <Link
+      to={`/${slug}/menu/${product.id}`}
+      className={baseClass}
+      style={{ transitionDelay: animationDelay }}
+    >
+      {rowContent}
+    </Link>
   );
 }
