@@ -4,6 +4,11 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // sockjs-client (usado em useSocket.ts) referencia `global`, que o Vite nao
+  // define no browser. Sem isso, o optimizeDeps quebra a app em dev.
+  define: {
+    global: 'globalThis',
+  },
   server: {
     host: true,
   },
