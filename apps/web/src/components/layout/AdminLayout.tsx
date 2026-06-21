@@ -491,7 +491,7 @@ export default function AdminLayout() {
       {/* Desktop Sidebar */}
       <aside
         className={cn(
-          'hidden lg:flex flex-col bg-card border-r border-border transition-[width] duration-200 h-screen sticky top-0',
+          'admin-sidebar hidden lg:flex flex-col bg-card border-r border-border transition-[width] duration-200 h-screen sticky top-0',
           collapsed ? 'w-[68px]' : 'w-64',
         )}
       >
@@ -505,7 +505,7 @@ export default function AdminLayout() {
             className="absolute inset-0 bg-black/50"
             onClick={() => dispatch(closeMobileMenu())}
           />
-          <aside className="absolute left-0 top-0 bottom-0 w-64 bg-card flex flex-col shadow-xl animate-slide-in-left">
+          <aside className="admin-sidebar absolute left-0 top-0 bottom-0 w-64 bg-card flex flex-col shadow-xl animate-slide-in-left">
             {sidebarContent(true)}
           </aside>
         </div>
