@@ -56,7 +56,7 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Slug do estabelecimento é obrigatório");
         }
 
-        Tenant tenant = tenantRepository.findBySlugAndIsActiveTrue(slug)
+        Tenant tenant = tenantRepository.findBySlugAndActiveTrue(slug)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Estabelecimento não encontrado"));
 
         // Buscar usuário por email e tenant

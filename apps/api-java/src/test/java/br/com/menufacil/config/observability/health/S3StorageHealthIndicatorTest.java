@@ -17,17 +17,17 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
-class MinioHealthIndicatorTest {
+class S3StorageHealthIndicatorTest {
 
     @Mock private UploadService uploadService;
     @Mock private S3Client s3Client;
 
-    private MinioHealthIndicator indicator;
+    private S3StorageHealthIndicator indicator;
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        indicator = new MinioHealthIndicator(uploadService);
+        indicator = new S3StorageHealthIndicator(uploadService);
     }
 
     @Test

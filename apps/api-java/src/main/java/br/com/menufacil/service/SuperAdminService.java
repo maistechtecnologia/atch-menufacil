@@ -54,7 +54,7 @@ public class SuperAdminService {
      */
     public SuperAdminStatsResponse getDashboardStats() {
         long totalTenants = tenantRepository.countByDeletedAtIsNull();
-        long activeTenants = tenantRepository.countByIsActiveTrueAndDeletedAtIsNull();
+        long activeTenants = tenantRepository.countByActiveTrueAndDeletedAtIsNull();
         long totalUsers = userRepository.count();
 
         // MRR simplificado: contar tenants ativos (em produção, fazer JOIN com tabela plans)

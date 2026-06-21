@@ -144,7 +144,7 @@ class TenantUnitServiceTest {
         UUID tenantId = UUID.randomUUID();
         TenantUnit u1 = new TenantUnit();
         TenantUnit u2 = new TenantUnit();
-        when(tenantUnitRepository.findByTenantIdOrderByIsHeadquartersDescNameAsc(tenantId))
+        when(tenantUnitRepository.findByTenantIdOrderByHeadquartersDescNameAsc(tenantId))
                 .thenReturn(List.of(u1, u2));
         when(tenantUnitConverter.toResponse(any()))
                 .thenReturn(TenantUnitResponse.builder().build());
@@ -161,7 +161,7 @@ class TenantUnitServiceTest {
         // Arrange
         UUID tenantId = UUID.randomUUID();
         TenantUnit u1 = new TenantUnit();
-        when(tenantUnitRepository.findByTenantIdAndIsActiveTrueOrderByIsHeadquartersDescNameAsc(tenantId))
+        when(tenantUnitRepository.findByTenantIdAndActiveTrueOrderByHeadquartersDescNameAsc(tenantId))
                 .thenReturn(List.of(u1));
         when(tenantUnitConverter.toResponse(any()))
                 .thenReturn(TenantUnitResponse.builder().build());

@@ -23,7 +23,7 @@ public class TenantService {
     private final TenantConverter tenantConverter;
 
     public TenantPublicResponse findBySlug(String slug) {
-        Tenant tenant = tenantRepository.findBySlugAndIsActiveTrue(slug)
+        Tenant tenant = tenantRepository.findBySlugAndActiveTrue(slug)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Estabelecimento não encontrado"));
 

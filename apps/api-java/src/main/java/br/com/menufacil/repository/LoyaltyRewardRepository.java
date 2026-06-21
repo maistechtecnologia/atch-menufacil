@@ -10,5 +10,5 @@ import java.util.UUID;
 @Repository
 public interface LoyaltyRewardRepository extends JpaRepository<LoyaltyReward, UUID> {
     List<LoyaltyReward> findByTenantId(UUID tenantId);
-    List<LoyaltyReward> findByTenantIdAndIsActiveTrue(UUID tenantId);
+    List<LoyaltyReward> findByTenantIdAndActiveTrue(UUID tenantId);
 }

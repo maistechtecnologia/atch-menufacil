@@ -37,7 +37,7 @@ public class TenantUnitService {
 
     public List<TenantUnitResponse> findAllByTenant(UUID tenantId) {
         return tenantUnitRepository
-                .findByTenantIdOrderByIsHeadquartersDescNameAsc(tenantId)
+                .findByTenantIdOrderByHeadquartersDescNameAsc(tenantId)
                 .stream()
                 .map(tenantUnitConverter::toResponse)
                 .toList();
@@ -45,7 +45,7 @@ public class TenantUnitService {
 
     public List<TenantUnitResponse> findActiveByTenant(UUID tenantId) {
         return tenantUnitRepository
-                .findByTenantIdAndIsActiveTrueOrderByIsHeadquartersDescNameAsc(tenantId)
+                .findByTenantIdAndActiveTrueOrderByHeadquartersDescNameAsc(tenantId)
                 .stream()
                 .map(tenantUnitConverter::toResponse)
                 .toList();

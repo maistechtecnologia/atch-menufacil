@@ -29,13 +29,14 @@ class UploadServiceTest {
     void setUp() {
         s3Client = mock(S3Client.class);
         uploadService = new UploadService(
-                "localhost",
-                9000,
-                false,
-                "menufacil",
-                "menufacil123",
-                "menufacil",
-                "http://localhost:9000"
+                "http://localhost:9000",   // endpoint (full URL)
+                "us-east-1",                // region
+                "menufacil",                // accessKey
+                "menufacil123",             // secretKey
+                "menufacil",                // bucket
+                "",                         // publicUrl (vazio = derive)
+                true,                       // pathStyleAccess (mantem o formato esperado pelos asserts)
+                false                       // autoCreateBucket
         );
         uploadService.setS3Client(s3Client);
     }

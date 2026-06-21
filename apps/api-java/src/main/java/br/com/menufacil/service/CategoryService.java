@@ -36,7 +36,7 @@ public class CategoryService {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public List<CategoryResponse> findActiveByTenant(UUID tenantId) {
-        return categoryRepository.findByTenantIdAndIsActiveTrue(tenantId).stream()
+        return categoryRepository.findByTenantIdAndActiveTrue(tenantId).stream()
                 .map(categoryConverter::toResponse)
                 .toList();
     }

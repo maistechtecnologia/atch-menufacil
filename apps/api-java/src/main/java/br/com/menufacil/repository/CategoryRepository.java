@@ -9,7 +9,7 @@ import java.util.UUID;
 
 @Repository
 public interface CategoryRepository extends JpaRepository<Category, UUID> {
-    List<Category> findByTenantIdAndIsActiveTrue(UUID tenantId);
+    List<Category> findByTenantIdAndActiveTrue(UUID tenantId);
     List<Category> findByTenantId(UUID tenantId);
     List<Category> findByTenantIdOrderBySortOrderAsc(UUID tenantId);
 }
