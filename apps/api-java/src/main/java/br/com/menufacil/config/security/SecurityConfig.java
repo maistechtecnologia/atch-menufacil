@@ -39,6 +39,7 @@ public class SecurityConfig {
             "/delivery-zones",
             "/coupons/validate",
             "/public/units",
+            "/public/units/**",
             "/abandoned-carts/save",
             "/abandoned-carts/recover",
             "/loyalty/tiers/public",
