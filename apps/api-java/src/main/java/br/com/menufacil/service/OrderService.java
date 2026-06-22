@@ -163,25 +163,41 @@ public class OrderService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         Map<String, Object> totals = new LinkedHashMap<>();
-        totals.put("total_revenue", totalRevenue);
-        totals.put("total_orders", orders.size());
-        totals.put("cancelled_orders", cancelled);
-        totals.put("delivered_orders", delivered);
-        totals.put("total_delivery_fee", totalDeliveryFee);
-        totals.put("total_discount", totalDiscount);
+        totals.put("totalRevenue", totalRevenue);
+        totals.put("totalOrders", orders.size());
+        totals.put("cancelledOrders", cancelled);
+        totals.put("deliveredOrders", delivered);
+        totals.put("totalDeliveryFee", totalDeliveryFee);
+        totals.put("totalDiscount", totalDiscount);
 
-        Map<OrderStatus, Long> byStatus = new LinkedHashMap<>();
-        for (Order o : orders) byStatus.merge(o.getStatus(), 1L, Long::sum);
-        List<Map<String, Object>> byStatusList = byStatus.entrySet().stream()
-                .map(e -> mapOf("status", e.getKey().name(), "count", e.getValue()))
+        // byStatus: agrupar contagem e receita por status
+        Map<OrderStatus, Long> byStatusCount = new LinkedHashMap<>();
+        Map<OrderStatus, BigDecimal> byStatusRevenue = new LinkedHashMap<>();
+        for (Order o : orders) {
+            byStatusCount.merge(o.getStatus(), 1L, Long::sum);
+            byStatusRevenue.merge(o.getStatus(),
+                    o.getTotal() != null ? o.getTotal() : BigDecimal.ZERO,
+                    BigDecimal::add);
+        }
+        List<Map<String, Object>> byStatusList = byStatusCount.entrySet().stream()
+                .map(e -> mapOf("status", e.getKey().name(), "count", e.getValue(),
+                        "revenue", byStatusRevenue.getOrDefault(e.getKey(), BigDecimal.ZERO)))
                 .toList();
 
-        Map<PaymentMethod, Long> byPayment = new LinkedHashMap<>();
+        // byPaymentMethod: agrupar contagem e receita por metodo de pagamento
+        Map<PaymentMethod, Long> byPaymentCount = new LinkedHashMap<>();
+        Map<PaymentMethod, BigDecimal> byPaymentRevenue = new LinkedHashMap<>();
         for (Order o : orders) {
-            if (o.getPaymentMethod() != null) byPayment.merge(o.getPaymentMethod(), 1L, Long::sum);
+            if (o.getPaymentMethod() != null) {
+                byPaymentCount.merge(o.getPaymentMethod(), 1L, Long::sum);
+                byPaymentRevenue.merge(o.getPaymentMethod(),
+                        o.getTotal() != null ? o.getTotal() : BigDecimal.ZERO,
+                        BigDecimal::add);
+            }
         }
-        List<Map<String, Object>> byPaymentList = byPayment.entrySet().stream()
-                .map(e -> mapOf("method", e.getKey().name(), "count", e.getValue()))
+        List<Map<String, Object>> byPaymentList = byPaymentCount.entrySet().stream()
+                .map(e -> mapOf("method", e.getKey().name(), "count", e.getValue(),
+                        "revenue", byPaymentRevenue.getOrDefault(e.getKey(), BigDecimal.ZERO)))
                 .toList();
 
         // Daily breakdown (por dia)
@@ -202,10 +218,10 @@ public class OrderService {
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("totals", totals);
         response.put("daily", daily);
-        response.put("by_status", byStatusList);
-        response.put("by_payment_method", byPaymentList);
-        response.put("top_products", List.of());
-        response.put("delivery_persons", List.of());
+        response.put("byStatus", byStatusList);
+        response.put("byPaymentMethod", byPaymentList);
+        response.put("topProducts", List.of());
+        response.put("deliveryPersons", List.of());
         return response;
     }
 
