@@ -6,7 +6,18 @@ export function usePWA() {
 
   useEffect(() => {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(console.error);
+      if (import.meta.env.PROD) {
+        navigator.serviceWorker.register('/sw.js').catch(console.error);
+      } else {
+        // Em dev o SW cacheia chunks do Vite e serve versoes velhas,
+        // causando "multiple copies of React". Desregistra e limpa o cache.
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+          regs.forEach((r) => r.unregister());
+        });
+        if (window.caches) {
+          caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
+        }
+      }
     }
 
     const handler = (e: Event) => {

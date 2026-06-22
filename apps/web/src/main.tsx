@@ -7,6 +7,18 @@ import { store } from './store';
 import App from './App';
 import './index.css';
 
+// Em dev, um service worker antigo cacheia chunks do Vite e serve versoes
+// velhas, causando "multiple copies of React". Garante a limpeza em qualquer
+// rota, antes de montar a app.
+if (import.meta.env.DEV && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then((regs) => {
+    regs.forEach((r) => r.unregister());
+  });
+  if (window.caches) {
+    caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
+  }
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Provider store={store}>

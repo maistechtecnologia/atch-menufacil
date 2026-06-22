@@ -1,10 +1,6 @@
-const CACHE_NAME = 'menufacil-v1';
-const STATIC_ASSETS = ['/', '/index.html'];
+const CACHE_NAME = 'menufacil-v2';
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
-  );
   self.skipWaiting();
 });
 
@@ -18,19 +14,42 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Network first for API calls
-  if (event.request.url.includes('/api/')) {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+
+  // Network-first for API calls (fall back to cache when offline).
+  if (request.url.includes('/api/')) {
+    event.respondWith(fetch(request).catch(() => caches.match(request)));
+    return;
+  }
+
+  // Network-first for navigations and app code (HTML/JS/CSS). Serving these
+  // cache-first is what caused stale chunks + "multiple copies of React" after
+  // a deploy; always prefer the network and only fall back to cache offline.
+  if (
+    request.mode === 'navigate' ||
+    request.destination === 'document' ||
+    request.destination === 'script' ||
+    request.destination === 'style'
+  ) {
     event.respondWith(
-      fetch(event.request).catch(() => caches.match(event.request))
+      fetch(request)
+        .then((response) => {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          return response;
+        })
+        .catch(() => caches.match(request).then((c) => c || caches.match('/')))
     );
     return;
   }
-  // Cache first for static assets
+
+  // Cache-first only for true static assets (images, fonts, etc.).
   event.respondWith(
-    caches.match(event.request).then((cached) =>
-      cached || fetch(event.request).then((response) => {
+    caches.match(request).then((cached) =>
+      cached || fetch(request).then((response) => {
         const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
         return response;
       })
     )
