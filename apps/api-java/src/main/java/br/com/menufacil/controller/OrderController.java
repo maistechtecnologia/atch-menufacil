@@ -3,6 +3,8 @@ package br.com.menufacil.controller;
 import br.com.menufacil.config.security.RequirePermissions;
 import br.com.menufacil.config.security.SecurityContextHelper;
 import br.com.menufacil.config.tenant.TenantContext;
+import br.com.menufacil.dto.AssignDeliveryPersonRequest;
+import br.com.menufacil.dto.CancelOrderRequest;
 import br.com.menufacil.dto.CashRegisterResponse;
 import br.com.menufacil.dto.CloseCashRegisterRequest;
 import br.com.menufacil.dto.CreateOrderRequest;
@@ -89,6 +91,28 @@ public class OrderController {
     public ResponseEntity<OrderResponse> createAdminOrder(@Valid @RequestBody CreateOrderRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(orderService.create(TenantContext.getRequiredTenantUUID(), request));
+    }
+
+    @Operation(summary = "Cancelar pedido proprio (customer)")
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<OrderResponse> cancelMyOrder(
+            @PathVariable UUID id,
+            @RequestBody(required = false) CancelOrderRequest request) {
+        UUID tenantId = TenantContext.getRequiredTenantUUID();
+        UUID customerId = SecurityContextHelper.getCurrentCustomerId()
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED, "Cliente nao autenticado"));
+        return ResponseEntity.ok(orderService.cancelByCustomer(id, tenantId, customerId, request));
+    }
+
+    @Operation(summary = "Atribuir entregador ao pedido (admin)")
+    @RequirePermissions("order:update")
+    @PutMapping("/{id}/delivery-person")
+    public ResponseEntity<OrderResponse> assignDeliveryPerson(
+            @PathVariable UUID id,
+            @Valid @RequestBody AssignDeliveryPersonRequest request) {
+        return ResponseEntity.ok(orderService.assignDeliveryPerson(
+                id, TenantContext.getRequiredTenantUUID(), request));
     }
 
     @Operation(summary = "Atualizar status em massa")

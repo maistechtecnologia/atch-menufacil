@@ -1,6 +1,7 @@
 package br.com.menufacil.controller;
 
 import br.com.menufacil.config.security.RequirePermissions;
+import br.com.menufacil.config.security.SecurityContextHelper;
 import br.com.menufacil.config.tenant.TenantContext;
 import br.com.menufacil.dto.CreateCustomerRequest;
 import br.com.menufacil.dto.CustomerResponse;
@@ -12,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.UUID;
@@ -60,6 +62,19 @@ public class CustomerController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         customerService.delete(id, TenantContext.getRequiredTenantUUID());
+        return ResponseEntity.noContent().build();
+    }
+
+    // ---- Self-routes do customer autenticado (storefront) ----
+
+    @Operation(summary = "Remover endereco do customer autenticado")
+    @DeleteMapping("/me/addresses/{addressId}")
+    public ResponseEntity<Void> removeMyAddress(@PathVariable UUID addressId) {
+        UUID tenantId = TenantContext.getRequiredTenantUUID();
+        UUID customerId = SecurityContextHelper.getCurrentCustomerId()
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED, "Cliente nao autenticado"));
+        customerService.removeAddress(addressId, customerId, tenantId);
         return ResponseEntity.noContent().build();
     }
 }

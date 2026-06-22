@@ -4,7 +4,9 @@ import br.com.menufacil.config.security.RequirePermissions;
 import br.com.menufacil.config.tenant.TenantContext;
 import br.com.menufacil.dto.CreateRestaurantTableRequest;
 import br.com.menufacil.dto.RestaurantTableResponse;
+import br.com.menufacil.dto.TableQrCodeResponse;
 import br.com.menufacil.dto.TableSessionResponse;
+import br.com.menufacil.dto.UpdateTableStatusRequest;
 import br.com.menufacil.service.RestaurantTableService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -80,5 +82,23 @@ public class RestaurantTableController {
     public ResponseEntity<TableSessionResponse> openSession(@PathVariable UUID tableId) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(tableService.openSession(tableId, TenantContext.getRequiredTenantUUID()));
+    }
+
+    // ---- Waiter app: QR code e status ----
+
+    @Operation(summary = "Gerar QR code da mesa", description = "Retorna URL pública da vitrine para a mesa (PNG base64 pendente — zxing ainda não no pom).")
+    @RequirePermissions("order:read")
+    @GetMapping("/{id}/qr")
+    public ResponseEntity<TableQrCodeResponse> getQrCode(@PathVariable UUID id) {
+        return ResponseEntity.ok(tableService.generateQrCode(id, TenantContext.getRequiredTenantUUID()));
+    }
+
+    @Operation(summary = "Atualizar status da mesa", description = "Status válidos: AVAILABLE, OCCUPIED, RESERVED, CLEANING (case-insensitive).")
+    @RequirePermissions("order:update")
+    @PutMapping("/{id}/status")
+    public ResponseEntity<RestaurantTableResponse> updateStatus(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateTableStatusRequest request) {
+        return ResponseEntity.ok(tableService.updateStatus(id, TenantContext.getRequiredTenantUUID(), request));
     }
 }

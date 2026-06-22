@@ -1,10 +1,13 @@
 package br.com.menufacil.service;
 
 import br.com.menufacil.converter.ReviewConverter;
+import br.com.menufacil.domain.enums.OrderStatus;
+import br.com.menufacil.domain.models.Order;
 import br.com.menufacil.domain.models.Review;
 import br.com.menufacil.dto.CreateReviewRequest;
 import br.com.menufacil.dto.ReviewResponse;
 import br.com.menufacil.dto.ReviewStatsResponse;
+import br.com.menufacil.repository.OrderRepository;
 import br.com.menufacil.repository.ReviewRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
@@ -35,6 +38,7 @@ public class ReviewService {
     private final ReviewRepository reviewRepository;
     private final ReviewConverter reviewConverter;
     private final AuditLogService auditLogService;
+    private final OrderRepository orderRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public List<ReviewResponse> findAllByTenant(UUID tenantId) {
@@ -56,6 +60,40 @@ public class ReviewService {
     public List<Map<String, Object>> getProductRatings(UUID tenantId) {
         // Stub — frontend renderiza grid vazio sem crashar
         return List.of();
+    }
+
+    /**
+     * Verifica se o customer pode avaliar o pedido. Retorna sempre 200 com shape
+     * {canReview: bool, reason?: string} — frontend espera resposta consistente
+     * em vez de 404, para conseguir mostrar a mensagem ao usuario.
+     */
+    public Map<String, Object> canReview(UUID orderId, UUID customerId, UUID tenantId) {
+        Map<String, Object> result = new HashMap<>();
+
+        Order order = orderRepository.findById(orderId).orElse(null);
+        if (order == null
+                || !order.getTenantId().equals(tenantId)
+                || order.getCustomerId() == null
+                || !order.getCustomerId().equals(customerId)) {
+            result.put("canReview", false);
+            result.put("reason", "Pedido não encontrado");
+            return result;
+        }
+
+        if (order.getStatus() != OrderStatus.delivered) {
+            result.put("canReview", false);
+            result.put("reason", "Pedido ainda não entregue");
+            return result;
+        }
+
+        if (reviewRepository.existsByOrderIdAndCustomerIdAndTenantId(orderId, customerId, tenantId)) {
+            result.put("canReview", false);
+            result.put("reason", "Pedido já avaliado");
+            return result;
+        }
+
+        result.put("canReview", true);
+        return result;
     }
 
     public ReviewResponse findById(UUID id, UUID tenantId) {

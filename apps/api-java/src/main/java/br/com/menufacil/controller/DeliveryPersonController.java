@@ -70,6 +70,14 @@ public class DeliveryPersonController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Atribuir entregador automaticamente ao pedido (admin)")
+    @RequirePermissions("delivery:update")
+    @PostMapping("/auto-assign/{orderId}")
+    public ResponseEntity<java.util.Map<String, Object>> autoAssign(@PathVariable UUID orderId) {
+        return ResponseEntity.ok(deliveryPersonService.autoAssignToOrder(
+                orderId, TenantContext.getRequiredTenantUUID()));
+    }
+
     @Operation(summary = "Placar dos entregadores (entregas, ranking) — stub")
     @RequirePermissions("delivery:read")
     @GetMapping("/scoreboard")

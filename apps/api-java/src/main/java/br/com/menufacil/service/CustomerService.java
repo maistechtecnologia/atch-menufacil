@@ -2,8 +2,10 @@ package br.com.menufacil.service;
 
 import br.com.menufacil.converter.CustomerConverter;
 import br.com.menufacil.domain.models.Customer;
+import br.com.menufacil.domain.models.CustomerAddress;
 import br.com.menufacil.dto.CreateCustomerRequest;
 import br.com.menufacil.dto.CustomerResponse;
+import br.com.menufacil.repository.CustomerAddressRepository;
 import br.com.menufacil.repository.CustomerRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
@@ -32,6 +34,7 @@ import java.util.UUID;
 public class CustomerService {
 
     private final CustomerRepository customerRepository;
+    private final CustomerAddressRepository customerAddressRepository;
     private final CustomerConverter customerConverter;
     private final PasswordEncoder passwordEncoder;
     private final AuditLogService auditLogService;
@@ -163,6 +166,46 @@ public class CustomerService {
             );
         } catch (Exception e) {
             log.warn("Falha ao registrar auditoria de remoção de cliente: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * Remove um endereco do customer autenticado. O endereco deve pertencer ao
+     * proprio customer (verificado via filtro por customerId + tenantId).
+     *
+     * Faz soft delete preenchendo {@code deletedAt} — o registro permanece na
+     * tabela para historico/auditoria.
+     */
+    @Transactional
+    public void removeAddress(UUID addressId, UUID customerId, UUID tenantId) {
+        CustomerAddress address = customerAddressRepository
+                .findByIdAndCustomerIdAndTenantId(addressId, customerId, tenantId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Endereco nao encontrado"));
+
+        // Soft delete: BaseEntity ja possui deletedAt — preenchemos pra marcar
+        // como removido sem perder historico. Caso queira hard delete no futuro,
+        // troque por customerAddressRepository.delete(address).
+        address.setDeletedAt(java.time.LocalDateTime.now());
+        customerAddressRepository.save(address);
+
+        log.info("Endereco {} removido pelo customer {} no tenant {}",
+                addressId, customerId, tenantId);
+
+        try {
+            auditLogService.log(
+                    tenantId,
+                    null,
+                    null,
+                    "delete",
+                    "customer_address",
+                    addressId,
+                    address.getLabel(),
+                    null,
+                    getCurrentIpAddress()
+            );
+        } catch (Exception e) {
+            log.warn("Falha ao registrar auditoria de remocao de endereco: {}", e.getMessage());
         }
     }
 
