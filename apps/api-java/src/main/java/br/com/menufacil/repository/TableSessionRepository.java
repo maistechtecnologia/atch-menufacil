@@ -12,4 +12,5 @@ import java.util.UUID;
 public interface TableSessionRepository extends JpaRepository<TableSession, UUID> {
     List<TableSession> findByTableIdAndTenantId(UUID tableId, UUID tenantId);
     Optional<TableSession> findByTableIdAndTenantIdAndStatus(UUID tableId, UUID tenantId, String status);
+    Optional<TableSession> findByTableIdAndStatus(UUID tableId, String status);
 }

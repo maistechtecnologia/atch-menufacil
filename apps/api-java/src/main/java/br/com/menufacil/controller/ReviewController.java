@@ -69,6 +69,16 @@ public class ReviewController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Verifica se o customer pode avaliar o pedido")
+    @GetMapping("/can-review/{orderId}")
+    public ResponseEntity<java.util.Map<String, Object>> canReview(@PathVariable UUID orderId) {
+        UUID customerId = br.com.menufacil.config.security.SecurityContextHelper.getCurrentCustomerId()
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED, "Cliente nao autenticado"));
+        return ResponseEntity.ok(reviewService.canReview(
+                orderId, customerId, TenantContext.getRequiredTenantUUID()));
+    }
+
     @Operation(summary = "Minhas avaliacoes (customer autenticado)")
     @GetMapping("/my-reviews")
     public ResponseEntity<List<ReviewResponse>> myReviews() {

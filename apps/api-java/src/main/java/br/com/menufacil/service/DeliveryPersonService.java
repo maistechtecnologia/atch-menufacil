@@ -1,10 +1,13 @@
 package br.com.menufacil.service;
 
 import br.com.menufacil.converter.DeliveryPersonConverter;
+import br.com.menufacil.domain.enums.OrderStatus;
 import br.com.menufacil.domain.models.DeliveryPerson;
+import br.com.menufacil.domain.models.Order;
 import br.com.menufacil.dto.CreateDeliveryPersonRequest;
 import br.com.menufacil.dto.DeliveryPersonResponse;
 import br.com.menufacil.repository.DeliveryPersonRepository;
+import br.com.menufacil.repository.OrderRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
@@ -33,7 +36,16 @@ public class DeliveryPersonService {
     private final DeliveryPersonRepository deliveryPersonRepository;
     private final DeliveryPersonConverter deliveryPersonConverter;
     private final AuditLogService auditLogService;
+    private final OrderRepository orderRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    // Status considerados "em andamento" para o calculo de carga do entregador.
+    private static final List<OrderStatus> ACTIVE_DELIVERY_STATUSES = List.of(
+            OrderStatus.confirmed,
+            OrderStatus.preparing,
+            OrderStatus.ready,
+            OrderStatus.out_for_delivery
+    );
 
     public List<DeliveryPersonResponse> findAllByTenant(UUID tenantId) {
         return deliveryPersonRepository.findByTenantId(tenantId).stream()
@@ -151,6 +163,79 @@ public class DeliveryPersonService {
         } catch (Exception e) {
             log.warn("Falha ao registrar auditoria de delivery_person delete: {}", e.getMessage());
         }
+    }
+
+    /**
+     * Atribui automaticamente um entregador ativo ao pedido. Estrategia: escolhe
+     * o entregador com menor numero de pedidos em andamento (load balancing
+     * simples). Em caso de empate, mantem a ordem do banco (created_at asc).
+     *
+     * @return map com {orderId, deliveryPersonId, deliveryPersonName} para o
+     *         frontend exibir feedback.
+     */
+    @Transactional
+    public Map<String, Object> autoAssignToOrder(UUID orderId, UUID tenantId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Pedido não encontrado"));
+
+        if (!order.getTenantId().equals(tenantId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acesso negado a este recurso");
+        }
+
+        if (order.getDeliveryPersonId() != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Pedido já possui entregador atribuído");
+        }
+
+        List<DeliveryPerson> candidates = deliveryPersonRepository.findByTenantIdAndActiveTrue(tenantId);
+        if (candidates.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Nenhum entregador disponível");
+        }
+
+        DeliveryPerson chosen = candidates.stream()
+                .min((a, b) -> Long.compare(
+                        countActiveDeliveries(tenantId, a.getId()),
+                        countActiveDeliveries(tenantId, b.getId())))
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Nenhum entregador disponível"));
+
+        order.setDeliveryPersonId(chosen.getId());
+        orderRepository.save(order);
+        log.info("Auto-assign: pedido {} atribuido ao entregador {} (tenant {})",
+                orderId, chosen.getId(), tenantId);
+
+        try {
+            Map<String, Object> details = new HashMap<>();
+            details.put("orderId", orderId.toString());
+            details.put("deliveryPersonId", chosen.getId().toString());
+            details.put("deliveryPersonName", chosen.getName());
+            details.put("strategy", "least_load");
+            auditLogService.log(
+                    tenantId,
+                    getCurrentUserId(),
+                    getCurrentUserEmail(),
+                    "auto_assign",
+                    "order",
+                    orderId,
+                    chosen.getName(),
+                    serializeDetails(details),
+                    getCurrentIpAddress()
+            );
+        } catch (Exception e) {
+            log.warn("Falha ao registrar auditoria de auto-assign: {}", e.getMessage());
+        }
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("orderId", orderId);
+        result.put("deliveryPersonId", chosen.getId());
+        result.put("deliveryPersonName", chosen.getName());
+        return result;
+    }
+
+    private long countActiveDeliveries(UUID tenantId, UUID deliveryPersonId) {
+        return orderRepository.countByTenantIdAndDeliveryPersonIdAndStatusIn(
+                tenantId, deliveryPersonId, ACTIVE_DELIVERY_STATUSES);
     }
 
     private void validateTenant(DeliveryPerson entity, UUID tenantId) {

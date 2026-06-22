@@ -17,6 +17,13 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     List<Order> findByTenantIdAndCustomerIdOrderByCreatedAtDesc(UUID tenantId, UUID customerId);
     List<Order> findByTenantIdAndIdIn(UUID tenantId, List<UUID> ids);
     List<Order> findByTenantIdAndCreatedAtBetween(UUID tenantId, LocalDateTime from, LocalDateTime to);
+    List<Order> findByTableIdAndCreatedAtBetween(UUID tableId, LocalDateTime from, LocalDateTime to);
+    List<Order> findByTableIdAndCreatedAtAfter(UUID tableId, LocalDateTime from);
     long countByTenantId(UUID tenantId);
     long countByTenantIdAndStatus(UUID tenantId, OrderStatus status);
+
+    // Conta quantos pedidos ainda nao finalizados estao atribuidos ao entregador.
+    // Usado pelo auto-assign para escolher o entregador com menor carga.
+    long countByTenantIdAndDeliveryPersonIdAndStatusIn(
+            UUID tenantId, UUID deliveryPersonId, List<OrderStatus> statuses);
 }

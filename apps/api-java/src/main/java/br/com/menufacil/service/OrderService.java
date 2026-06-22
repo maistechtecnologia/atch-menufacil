@@ -6,15 +6,19 @@ import br.com.menufacil.domain.enums.OrderStatus;
 import br.com.menufacil.domain.enums.OrderType;
 import br.com.menufacil.domain.enums.PaymentMethod;
 import br.com.menufacil.domain.models.Customer;
+import br.com.menufacil.domain.models.DeliveryPerson;
 import br.com.menufacil.domain.models.Order;
 import br.com.menufacil.domain.models.OrderItem;
 import br.com.menufacil.domain.models.Product;
+import br.com.menufacil.dto.AssignDeliveryPersonRequest;
+import br.com.menufacil.dto.CancelOrderRequest;
 import br.com.menufacil.dto.CreateNotificationRequest;
 import br.com.menufacil.dto.CreateOrderRequest;
 import br.com.menufacil.dto.OrderResponse;
 import br.com.menufacil.dto.UpdateOrderStatusRequest;
 import br.com.menufacil.dto.OrderPerformanceStatsResponse;
 import br.com.menufacil.repository.CustomerRepository;
+import br.com.menufacil.repository.DeliveryPersonRepository;
 import br.com.menufacil.repository.OrderRepository;
 import br.com.menufacil.repository.ProductRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -46,6 +50,7 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
     private final CustomerRepository customerRepository;
+    private final DeliveryPersonRepository deliveryPersonRepository;
     private final OrderConverter orderConverter;
     private final WebSocketService webSocketService;
     private final AuditLogService auditLogService;
@@ -481,6 +486,190 @@ public class OrderService {
             );
         } catch (Exception e) {
             log.warn("Falha ao registrar auditoria de mudança de status do pedido: {}", e.getMessage());
+        }
+
+        return orderConverter.toResponse(order);
+    }
+
+    /**
+     * Status nos quais o customer ainda pode cancelar o proprio pedido.
+     * Apos {@code ready}/{@code out_for_delivery} o cancelamento exige intervencao admin.
+     */
+    private static final Set<OrderStatus> CUSTOMER_CANCELLABLE_STATUSES = Set.of(
+            OrderStatus.pending, OrderStatus.confirmed, OrderStatus.preparing);
+
+    /**
+     * Cancelamento de pedido pelo proprio customer (storefront).
+     *
+     * Regras:
+     * <ul>
+     *   <li>O pedido precisa pertencer ao customer autenticado (mesmo {@code customerId}).</li>
+     *   <li>Status atual precisa estar em {@link #CUSTOMER_CANCELLABLE_STATUSES}.</li>
+     *   <li>Motivo opcional e persistido em {@code notes} (prefixado para nao perder anotacoes existentes).</li>
+     * </ul>
+     */
+    @Transactional
+    public OrderResponse cancelByCustomer(UUID orderId, UUID tenantId, UUID customerId, CancelOrderRequest request) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Pedido nao encontrado"));
+
+        validateTenant(order, tenantId);
+
+        if (order.getCustomerId() == null || !order.getCustomerId().equals(customerId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Pedido nao pertence ao cliente autenticado");
+        }
+
+        if (!CUSTOMER_CANCELLABLE_STATUSES.contains(order.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Pedido nao pode mais ser cancelado pelo cliente no status atual: " + order.getStatus());
+        }
+
+        OrderStatus oldStatus = order.getStatus();
+        order.setStatus(OrderStatus.cancelled);
+
+        String reason = request != null ? request.getReason() : null;
+        if (reason != null && !reason.isBlank()) {
+            String existingNotes = order.getNotes();
+            String cancelLine = "[Cancelado pelo cliente] " + reason.trim();
+            order.setNotes(existingNotes == null || existingNotes.isBlank()
+                    ? cancelLine
+                    : existingNotes + "\n" + cancelLine);
+        }
+
+        order = orderRepository.save(order);
+        log.info("Pedido #{} cancelado pelo customer {} no tenant {}",
+                order.getOrderNumber(), customerId, tenantId);
+
+        // Notificar admin via WebSocket
+        webSocketService.notifyOrderUpdate(tenantId, order.getId(), OrderStatus.cancelled.name());
+
+        // Notificar customer via WhatsApp confirmando cancelamento
+        String phone = resolveCustomerPhone(order, tenantId);
+        if (phone != null) {
+            String msg = buildStatusChangeMessage(order.getOrderNumber(), OrderStatus.cancelled, reason);
+            if (msg != null) {
+                agendarNotificacao(tenantId, "whatsapp", phone, msg, order.getId());
+            }
+        }
+
+        try {
+            Map<String, Object> details = new HashMap<>();
+            details.put("oldStatus", oldStatus != null ? oldStatus.name() : null);
+            details.put("newStatus", OrderStatus.cancelled.name());
+            details.put("orderNumber", order.getOrderNumber());
+            details.put("reason", reason);
+            details.put("cancelledBy", "customer");
+            auditLogService.log(
+                    order.getTenantId(),
+                    null,
+                    null,
+                    "cancel",
+                    "order",
+                    order.getId(),
+                    order.getId().toString(),
+                    serializeDetails(details),
+                    getCurrentIpAddress()
+            );
+        } catch (Exception e) {
+            log.warn("Falha ao registrar auditoria de cancelamento pelo customer: {}", e.getMessage());
+        }
+
+        return orderConverter.toResponse(order);
+    }
+
+    /**
+     * Atribui um entregador a um pedido (admin).
+     *
+     * <p>Decisao de negocio: se o pedido ainda nao saiu para entrega (estados
+     * anteriores a {@code out_for_delivery}), avancamos automaticamente o status
+     * para {@code out_for_delivery} ao atribuir o entregador. Isso reflete o
+     * fluxo real do PDV — quando admin escolhe entregador, o pedido sai.
+     * Pedidos ja entregues/cancelados nao podem receber entregador.
+     */
+    @Transactional
+    public OrderResponse assignDeliveryPerson(UUID orderId, UUID tenantId, AssignDeliveryPersonRequest request) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Pedido nao encontrado"));
+
+        validateTenant(order, tenantId);
+
+        if (order.getStatus() == OrderStatus.delivered
+                || order.getStatus() == OrderStatus.picked_up
+                || order.getStatus() == OrderStatus.served
+                || order.getStatus() == OrderStatus.cancelled) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Nao e possivel atribuir entregador a pedido no status: " + order.getStatus());
+        }
+
+        UUID deliveryPersonId = request.getDeliveryPersonId();
+        DeliveryPerson deliveryPerson = deliveryPersonRepository.findById(deliveryPersonId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Entregador nao encontrado"));
+
+        if (deliveryPerson.getTenantId() != null && !deliveryPerson.getTenantId().equals(tenantId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Entregador nao pertence a este tenant");
+        }
+
+        OrderStatus oldStatus = order.getStatus();
+        UUID oldDeliveryPersonId = order.getDeliveryPersonId();
+
+        order.setDeliveryPersonId(deliveryPersonId);
+
+        // Se o pedido ainda esta em estados anteriores ao out_for_delivery,
+        // avancamos automaticamente — atribuir entregador implica que ele saiu.
+        boolean advancedStatus = false;
+        if (order.getStatus() == OrderStatus.pending
+                || order.getStatus() == OrderStatus.confirmed
+                || order.getStatus() == OrderStatus.preparing
+                || order.getStatus() == OrderStatus.ready) {
+            order.setStatus(OrderStatus.out_for_delivery);
+            advancedStatus = true;
+        }
+
+        order = orderRepository.save(order);
+        log.info("Pedido #{} atribuido ao entregador {} no tenant {} (status {} -> {})",
+                order.getOrderNumber(), deliveryPersonId, tenantId, oldStatus, order.getStatus());
+
+        if (advancedStatus) {
+            webSocketService.notifyOrderUpdate(tenantId, order.getId(), order.getStatus().name());
+        }
+
+        // Notificar customer via WhatsApp se houve mudanca para out_for_delivery
+        if (advancedStatus) {
+            String phone = resolveCustomerPhone(order, tenantId);
+            if (phone != null) {
+                String msg = buildStatusChangeMessage(order.getOrderNumber(), OrderStatus.out_for_delivery, null);
+                if (msg != null) {
+                    agendarNotificacao(tenantId, "whatsapp", phone, msg, order.getId());
+                }
+            }
+        }
+
+        try {
+            Map<String, Object> details = new HashMap<>();
+            details.put("orderNumber", order.getOrderNumber());
+            details.put("oldDeliveryPersonId", oldDeliveryPersonId != null ? oldDeliveryPersonId.toString() : null);
+            details.put("newDeliveryPersonId", deliveryPersonId.toString());
+            details.put("deliveryPersonName", deliveryPerson.getName());
+            details.put("oldStatus", oldStatus != null ? oldStatus.name() : null);
+            details.put("newStatus", order.getStatus().name());
+            auditLogService.log(
+                    order.getTenantId(),
+                    getCurrentUserId(),
+                    getCurrentUserEmail(),
+                    "assign_delivery_person",
+                    "order",
+                    order.getId(),
+                    order.getId().toString(),
+                    serializeDetails(details),
+                    getCurrentIpAddress()
+            );
+        } catch (Exception e) {
+            log.warn("Falha ao registrar auditoria de atribuicao de entregador: {}", e.getMessage());
         }
 
         return orderConverter.toResponse(order);

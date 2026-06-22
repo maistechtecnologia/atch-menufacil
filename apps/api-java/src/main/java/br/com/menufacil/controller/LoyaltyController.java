@@ -101,6 +101,14 @@ public class LoyaltyController {
                 .body(loyaltyService.redeemReward(customerId, rewardId, TenantContext.getRequiredTenantUUID()));
     }
 
+    @Operation(summary = "Resgatar recompensa por path param (customer)")
+    @PostMapping("/redeem/{rewardId}")
+    public ResponseEntity<LoyaltyRedemptionResponse> redeemByPath(@PathVariable UUID rewardId) {
+        UUID customerId = getCurrentCustomerId();
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(loyaltyService.redeemReward(customerId, rewardId, TenantContext.getRequiredTenantUUID()));
+    }
+
     @Operation(summary = "Listar resgates do customer autenticado")
     @GetMapping("/my-redemptions")
     public ResponseEntity<List<LoyaltyRedemptionResponse>> myRedemptions() {
