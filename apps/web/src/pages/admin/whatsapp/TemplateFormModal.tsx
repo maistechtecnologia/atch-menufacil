@@ -171,14 +171,14 @@ export default function TemplateFormModal({ open, onClose, template }: Props) {
             <div className="space-y-1.5">
               {PLACEHOLDER_GROUPS.map((group) => (
                 <div key={group.label}>
-                  <p className="text-xs font-medium text-gray-500 mb-0.5">{group.label}:</p>
+                  <p className="text-xs font-medium text-muted-foreground mb-0.5">{group.label}:</p>
                   <div className="flex flex-wrap gap-1">
                     {group.items.map((p) => (
                       <button
                         key={p.key}
                         type="button"
                         title={p.desc}
-                        className="bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-xs px-1.5 py-0.5 rounded transition-colors cursor-pointer"
+                        className="bg-muted hover:bg-muted/80 text-foreground text-xs px-1.5 py-0.5 rounded transition-colors cursor-pointer"
                         onClick={() => insertPlaceholder(p.key)}
                       >
                         <code>{p.key}</code>
@@ -191,14 +191,14 @@ export default function TemplateFormModal({ open, onClose, template }: Props) {
           </div>
 
           {contentValue && (
-            <div className="bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-xl p-3 h-fit">
-              <p className="text-xs text-green-700 dark:text-green-300 font-medium mb-1">Preview:</p>
-              <p className="text-sm text-green-900 dark:text-green-100 whitespace-pre-line">{previewText}</p>
+            <div className="bg-[hsl(var(--primary)/0.06)] border border-primary/20 rounded-xl p-3 h-fit">
+              <p className="text-xs text-primary font-medium mb-1">Preview:</p>
+              <p className="text-sm text-foreground whitespace-pre-line">{previewText}</p>
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-gray-800">
+        <div className="flex items-center justify-between pt-2 border-t border-border">
           <FormField control={control} name="isActive" label="Ativo">
             {(field) => <Toggle checked={field.value} onChange={field.onChange} />}
           </FormField>
