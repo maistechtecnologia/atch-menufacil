@@ -7,26 +7,14 @@ import {
   useCreateRoleMutation,
   useUpdateRoleMutation,
 } from '@/api/adminApi';
+import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { FormCard } from '@/components/ui/FormCard';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { FormPageSkeleton } from '@/components/ui/Skeleton';
 import { useNotify } from '@/hooks/useNotify';
-
-const MODULE_LABELS: Record<string, { name: string; color: string }> = {
-  dashboard: { name: 'Dashboard', color: 'bg-slate-500' },
-  products: { name: 'Produtos', color: 'bg-blue-500' },
-  categories: { name: 'Categorias', color: 'bg-teal-500' },
-  orders: { name: 'Pedidos', color: 'bg-orange-500' },
-  customers: { name: 'Clientes', color: 'bg-purple-500' },
-  delivery: { name: 'Entregas', color: 'bg-green-500' },
-  coupons: { name: 'Cupons', color: 'bg-pink-500' },
-  loyalty: { name: 'Fidelidade', color: 'bg-amber-500' },
-  kds: { name: 'KDS', color: 'bg-indigo-500' },
-  reports: { name: 'Relatórios', color: 'bg-gray-500' },
-  deliveryDriver: { name: 'Painel Entregador', color: 'bg-cyan-500' },
-};
+import { cn } from '@/utils/cn';
 
 const ACTION_LABELS: Record<string, string> = {
   create: 'Criar',
@@ -62,7 +50,7 @@ export default function RoleForm() {
       if (!groups[moduleKey]) {
         groups[moduleKey] = {
           moduleKey,
-          moduleName: perm.module?.name || MODULE_LABELS[moduleKey]?.name || moduleKey,
+          moduleName: perm.module?.name || moduleKey,
           permissions: [],
         };
       }
@@ -132,157 +120,163 @@ export default function RoleForm() {
 
   if ((isEditing && isLoadingRole) || isLoadingPermissions) return <FormPageSkeleton />;
 
+  const allSelected = selectedPermissions.size === permissions.length;
+
   return (
-    <div>
+    <div className="space-y-5 animate-fade-in">
       <PageHeader
-        title={isEditing ? 'Editar Perfil' : 'Novo Perfil'}
+        title={isEditing ? 'Editar perfil' : 'Novo perfil'}
+        description={
+          isEditing
+            ? 'Atualize as informações e permissões do perfil.'
+            : 'Configure as permissões para este perfil de acesso.'
+        }
         backTo="/admin/staff/roles"
       />
 
       {!!error && (
-        <ErrorAlert
-          message="Erro ao salvar o perfil. Tente novamente."
-          className="mb-6"
-        />
+        <ErrorAlert message="Erro ao salvar o perfil. Tente novamente." />
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {/* ── Section 1: Informações do Perfil ── */}
         <FormCard>
-          <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
-            <Shield className="w-5 h-5 text-indigo-500" />
-            Informacoes do Perfil
-          </h2>
-
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-1.5">
-              Nome do perfil <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Ex: Atendente, Supervisor..."
-              className="w-full px-4 py-2.5 rounded-xl border border-border bg-card text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-              required
-            />
+          <div className="flex items-center gap-2.5 pb-1">
+            <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+              <Shield className="w-3.5 h-3.5 text-primary" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-foreground leading-tight">Informações do perfil</h2>
+              <p className="text-xs text-muted-foreground">Nome e descrição exibidos na seleção de membro</p>
+            </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-1.5">
-              Descricao
-            </label>
-            <input
-              type="text"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Breve descrição das responsabilidades"
-              className="w-full px-4 py-2.5 rounded-xl border border-border bg-card text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="sm:col-span-2">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
+                Nome do perfil <span className="text-destructive" aria-hidden="true">*</span>
+              </label>
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Ex: Atendente, Supervisor, Cozinheiro..."
+                autoFocus={!isEditing}
+                required
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
+                Descrição <span className="text-muted-foreground font-normal">(opcional)</span>
+              </label>
+              <Input
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Breve descrição das responsabilidades"
+              />
+            </div>
           </div>
         </FormCard>
 
+        {/* ── Section 2: Permissões ── */}
         <FormCard>
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-semibold text-foreground">Permissoes</h2>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                Selecione as permissões que este perfil terá acesso.
-                <span className="ml-2 font-medium text-primary">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <Check className="w-3.5 h-3.5 text-primary" />
+              </div>
+              <div>
+                <h2 className="text-sm font-semibold text-foreground leading-tight">Permissões</h2>
+                <p className="text-xs text-muted-foreground">
                   {selectedPermissions.size}/{permissions.length} selecionada(s)
-                </span>
-              </p>
+                </p>
+              </div>
             </div>
             <button
               type="button"
               onClick={() => {
-                if (selectedPermissions.size === permissions.length) {
+                if (allSelected) {
                   setSelectedPermissions(new Set());
                 } else {
                   setSelectedPermissions(new Set(permissions.map((p: any) => p.id)));
                 }
               }}
-              className="text-xs font-bold text-primary hover:underline"
+              className="text-xs font-semibold text-primary hover:underline shrink-0"
             >
-              {selectedPermissions.size === permissions.length
-                ? 'Desmarcar tudo'
-                : 'Selecionar tudo'}
+              {allSelected ? 'Desmarcar tudo' : 'Selecionar tudo'}
             </button>
           </div>
 
-          <div className="space-y-4 mt-2">
+          <div className="space-y-3">
             {groupedPermissions.map((group) => {
-              const allSelected = group.permissions.every((p) =>
+              const moduleAllSelected = group.permissions.every((p) =>
                 selectedPermissions.has(p.id),
               );
-              const someSelected = group.permissions.some((p) =>
+              const moduleSomeSelected = group.permissions.some((p) =>
                 selectedPermissions.has(p.id),
               );
-              const moduleColor =
-                MODULE_LABELS[group.moduleKey]?.color || 'bg-gray-500';
 
               return (
                 <div
                   key={group.moduleKey}
-                  className="border border-border rounded-xl overflow-hidden"
+                  className="rounded-xl border border-border overflow-hidden"
                 >
-                  {/* Module header */}
+                  {/* Module header — click to toggle entire module */}
                   <button
                     type="button"
                     onClick={() => toggleModule(group.permissions)}
-                    className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${
-                      allSelected
-                        ? 'bg-primary/5'
-                        : 'bg-muted/50 hover:bg-accent'
-                    }`}
+                    className={cn(
+                      'w-full flex items-center gap-3 px-4 py-3 text-left transition-colors duration-150',
+                      moduleAllSelected ? 'bg-primary/5' : 'bg-muted/40 hover:bg-muted/60',
+                    )}
                   >
-                    <div
-                      className={`w-8 h-8 rounded-lg ${moduleColor} flex items-center justify-center`}
-                    >
-                      <span className="text-white text-xs font-bold">
+                    {/* Module initial avatar */}
+                    <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
+                      <span className="text-xs font-bold">
                         {group.moduleName.charAt(0).toUpperCase()}
                       </span>
                     </div>
-                    <div className="flex-1">
-                      <span className="font-semibold text-foreground text-sm">
+
+                    <div className="flex-1 min-w-0">
+                      <span className="font-semibold text-sm text-foreground">
                         {group.moduleName}
                       </span>
                       <span className="text-xs text-muted-foreground ml-2">
-                        {
-                          group.permissions.filter((p) =>
-                            selectedPermissions.has(p.id),
-                          ).length
-                        }
+                        {group.permissions.filter((p) => selectedPermissions.has(p.id)).length}
                         /{group.permissions.length}
                       </span>
                     </div>
+
+                    {/* Module checkbox indicator */}
                     <div
-                      className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
-                        allSelected
+                      className={cn(
+                        'w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors',
+                        moduleAllSelected
                           ? 'bg-primary border-primary'
-                          : someSelected
-                            ? 'border-primary bg-primary/30'
-                            : 'border-border'
-                      }`}
+                          : moduleSomeSelected
+                            ? 'border-primary bg-primary/20'
+                            : 'border-border',
+                      )}
                     >
-                      {(allSelected || someSelected) && (
-                        <Check className="w-3 h-3 text-white" />
+                      {(moduleAllSelected || moduleSomeSelected) && (
+                        <Check className="w-2.5 h-2.5 text-white" />
                       )}
                     </div>
                   </button>
 
-                  {/* Permission checkboxes */}
-                  <div className="px-4 py-2 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                  {/* Permission checkboxes grid */}
+                  <div className="px-4 py-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 border-t border-border/60 bg-card">
                     {group.permissions.map((perm: any) => {
                       const isSelected = selectedPermissions.has(perm.id);
-                      const action = perm.key.split(':')[1];
+                      const action = perm.key?.split(':')[1];
                       return (
                         <label
                           key={perm.id}
-                          className={`flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer text-sm transition-colors ${
+                          className={cn(
+                            'flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer text-sm transition-colors duration-150 select-none',
                             isSelected
                               ? 'bg-primary/5 text-primary font-medium'
-                              : 'text-muted-foreground hover:bg-accent'
-                          }`}
+                              : 'text-muted-foreground hover:bg-muted/50',
+                          )}
                         >
                           <input
                             type="checkbox"
@@ -291,17 +285,18 @@ export default function RoleForm() {
                             className="sr-only"
                           />
                           <div
-                            className={`w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
-                              isSelected
-                                ? 'bg-primary border-primary'
-                                : 'border-border'
-                            }`}
+                            className={cn(
+                              'w-3.5 h-3.5 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors',
+                              isSelected ? 'bg-primary border-primary' : 'border-border',
+                            )}
                           >
                             {isSelected && (
-                              <Check className="w-2.5 h-2.5 text-white" />
+                              <Check className="w-2 h-2 text-white" />
                             )}
                           </div>
-                          {ACTION_LABELS[action] || perm.name}
+                          <span className="leading-none">
+                            {ACTION_LABELS[action] || perm.name}
+                          </span>
                         </label>
                       );
                     })}
@@ -312,7 +307,8 @@ export default function RoleForm() {
           </div>
         </FormCard>
 
-        <div className="flex justify-end gap-3">
+        {/* ── Footer actions ── */}
+        <div className="flex items-center justify-end gap-2.5 pt-1 pb-6">
           <Button
             type="button"
             variant="secondary"
@@ -321,7 +317,7 @@ export default function RoleForm() {
             Cancelar
           </Button>
           <Button type="submit" loading={isSaving} disabled={!name.trim()}>
-            {isEditing ? 'Salvar Alteracoes' : 'Criar Perfil'}
+            {isEditing ? 'Salvar alterações' : 'Criar perfil'}
           </Button>
         </div>
       </form>
