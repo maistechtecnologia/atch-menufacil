@@ -11,6 +11,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.*;
+import br.com.menufacil.domain.exception.AiNotConfiguredException;
+import br.com.menufacil.domain.exception.AiUnavailableException;
 
 @Slf4j
 @RestControllerAdvice
@@ -31,6 +33,17 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleStatus(ResponseStatusException ex) {
         HttpStatus status = HttpStatus.valueOf(ex.getStatusCode().value());
         return buildResponse(status, ex.getReason() != null ? ex.getReason() : status.getReasonPhrase(), null);
+    }
+
+    @ExceptionHandler(AiNotConfiguredException.class)
+    public ResponseEntity<Map<String, Object>> handleAiNotConfigured(AiNotConfiguredException ex) {
+        return buildResponse(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), null);
+    }
+
+    @ExceptionHandler(AiUnavailableException.class)
+    public ResponseEntity<Map<String, Object>> handleAiUnavailable(AiUnavailableException ex) {
+        log.warn("DeepSeek indisponível: {}", ex.getMessage());
+        return buildResponse(HttpStatus.BAD_GATEWAY, ex.getMessage(), null);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
