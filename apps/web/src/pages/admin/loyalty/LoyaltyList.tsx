@@ -20,14 +20,20 @@ import { cn } from '@/utils/cn';
 
 const REWARD_TYPE_LABELS: Record<string, string> = {
   discountPercent: 'Desconto %',
+  discount_percent: 'Desconto %',
   discountFixed: 'Desconto Fixo',
+  discount_fixed: 'Desconto Fixo',
   freeProduct: 'Produto Grátis',
+  free_product: 'Produto Grátis',
 };
 
 const REWARD_TYPE_VARIANTS: Record<string, 'info' | 'success' | 'warning'> = {
   discountPercent: 'info',
+  discount_percent: 'info',
   discountFixed: 'success',
+  discount_fixed: 'success',
   freeProduct: 'warning',
+  free_product: 'warning',
 };
 
 const STATUS_LABELS: Record<string, { label: string; variant: 'warning' | 'success' | 'danger' }> = {
@@ -81,8 +87,9 @@ export default function LoyaltyList() {
   };
 
   const formatRewardValue = (reward: any) => {
-    if (reward.rewardType === 'discountPercent') return `${reward.rewardValue}%`;
-    if (reward.rewardType === 'discountFixed') return `R$ ${Number(reward.rewardValue).toFixed(2)}`;
+    const t = reward.rewardType;
+    if (t === 'discountPercent' || t === 'discount_percent') return `${reward.rewardValue}%`;
+    if (t === 'discountFixed' || t === 'discount_fixed') return `R$ ${Number(reward.rewardValue).toFixed(2)}`;
     return 'Produto';
   };
 
@@ -329,7 +336,7 @@ export default function LoyaltyList() {
                                   <User className="w-3.5 h-3.5 text-muted-foreground" />
                                 </div>
                                 <span className="font-medium text-foreground">
-                                  {r.customer?.name || 'Cliente'}
+                                  {r.customerId ? r.customerId.slice(0, 8) + '…' : 'Cliente'}
                                 </span>
                               </div>
                             </td>
@@ -337,7 +344,7 @@ export default function LoyaltyList() {
                               <div className="flex items-center gap-2">
                                 <Gift className="w-4 h-4 text-primary shrink-0" />
                                 <span className="text-foreground">
-                                  {r.reward?.name || 'Recompensa removida'}
+                                  {r.rewardId ? r.rewardId.slice(0, 8) + '…' : 'Recompensa removida'}
                                 </span>
                               </div>
                             </td>
@@ -345,9 +352,13 @@ export default function LoyaltyList() {
                               {r.pointsSpent}
                             </td>
                             <td className="px-4 py-3.5">
-                              <code className="text-xs bg-muted px-2 py-1 rounded font-mono text-foreground">
-                                {r.couponCode}
-                              </code>
+                              {r.couponCode ? (
+                                <code className="text-xs bg-muted px-2 py-1 rounded font-mono text-foreground">
+                                  {r.couponCode}
+                                </code>
+                              ) : (
+                                <span className="text-muted-foreground">—</span>
+                              )}
                             </td>
                             <td className="px-4 py-3.5">
                               <Badge variant={statusInfo.variant}>
