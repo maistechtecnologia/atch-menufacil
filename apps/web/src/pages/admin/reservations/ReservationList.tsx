@@ -287,9 +287,14 @@ export default function ReservationList() {
   if (isLoading) return <ListPageSkeleton />;
 
   return (
-    <div>
+    <div className="space-y-5 animate-fade-in">
       <PageHeader
         title="Reservas"
+        description={
+          reservations.length > 0
+            ? `${reservations.length} reserva${reservations.length !== 1 ? 's' : ''} encontrada${reservations.length !== 1 ? 's' : ''}`
+            : undefined
+        }
         actions={
           <Button onClick={handleOpenModal}>
             <Plus className="w-4 h-4" />
@@ -299,7 +304,7 @@ export default function ReservationList() {
       />
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-4">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
         <div className="flex items-center gap-2">
           <CalendarDays className="w-4 h-4 text-muted-foreground" />
           <Input
@@ -321,7 +326,7 @@ export default function ReservationList() {
         </div>
       </div>
 
-      <div className="mb-6">
+      <div>
         <Tabs tabs={STATUS_TABS} activeTab={statusFilter} onChange={setStatusFilter} />
       </div>
 

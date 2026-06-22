@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import {
   Star,
   MessageSquare,
@@ -9,7 +9,9 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { Spinner } from '@/components/ui/Spinner';
+import { ListPageSkeleton } from '@/components/ui/Skeleton';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { Badge } from '@/components/ui/Badge';
 import {
   useGetAdminReviewsQuery,
   useGetReviewStatsQuery,
@@ -27,12 +29,20 @@ function StarDisplay({ rating, size = 'sm' }: { rating: number; size?: 'sm' | 'm
           key={star}
           className={cn(
             iconSize,
-            star <= rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300',
+            star <= rating
+              ? 'fill-amber-400 text-amber-400'
+              : 'text-muted-foreground/30',
           )}
         />
       ))}
     </div>
   );
+}
+
+function ratingVariant(rating: number): 'success' | 'warning' | 'danger' {
+  if (rating >= 4) return 'success';
+  if (rating === 3) return 'warning';
+  return 'danger';
 }
 
 export default function ReviewList() {
@@ -51,7 +61,6 @@ export default function ReviewList() {
 
   const handleReply = async (reviewId: string) => {
     if (!replyText.trim()) return;
-
     try {
       await replyToReview({ id: reviewId, reply: replyText.trim() }).unwrap();
       notify.success('Resposta enviada!');
@@ -62,57 +71,64 @@ export default function ReviewList() {
     }
   };
 
+  if (isLoading) return <ListPageSkeleton />;
+
   return (
-    <div>
+    <div className="space-y-5 animate-fade-in">
       <PageHeader
         title="Avaliações"
         description="Gerencie as avaliações dos seus clientes"
       />
 
-      {/* Stats Bar */}
+      {/* Stats cards */}
       {!loadingStats && stats && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <div className="bg-white rounded-2xl border border-gray-100 p-4">
-            <div className="flex items-center gap-2 mb-1">
-              <Star className="w-4 h-4 text-yellow-500" />
-              <span className="text-sm text-gray-500">Nota Media</span>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <div className="flex items-center gap-2 mb-2">
+              <Star className="w-4 h-4 text-amber-400" />
+              <span className="text-xs font-medium text-muted-foreground">Nota média</span>
             </div>
-            <p className="text-2xl font-bold text-gray-900">
+            <p className="text-2xl font-bold text-foreground tabular-nums">
               {stats.averageRating}
             </p>
           </div>
-          <div className="bg-white rounded-2xl border border-gray-100 p-4">
-            <div className="flex items-center gap-2 mb-1">
+
+          <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <div className="flex items-center gap-2 mb-2">
               <MessageSquare className="w-4 h-4 text-primary" />
-              <span className="text-sm text-gray-500">Total</span>
+              <span className="text-xs font-medium text-muted-foreground">Total</span>
             </div>
-            <p className="text-2xl font-bold text-gray-900">
+            <p className="text-2xl font-bold text-foreground tabular-nums">
               {stats.totalReviews}
             </p>
           </div>
-          <div className="bg-white rounded-2xl border border-gray-100 p-4">
-            <div className="flex items-center gap-2 mb-1">
-              <TrendingUp className="w-4 h-4 text-green-500" />
-              <span className="text-sm text-gray-500">NPS</span>
+
+          <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <div className="flex items-center gap-2 mb-2">
+              <TrendingUp className="w-4 h-4 text-emerald-500" />
+              <span className="text-xs font-medium text-muted-foreground">NPS</span>
             </div>
-            <p className={cn(
-              'text-2xl font-bold',
-              stats.npsScore >= 0 ? 'text-green-600' : 'text-red-600',
-            )}>
+            <p
+              className={cn(
+                'text-2xl font-bold tabular-nums',
+                stats.npsScore >= 0 ? 'text-emerald-600' : 'text-red-600',
+              )}
+            >
               {stats.npsScore}
             </p>
           </div>
-          <div className="bg-white rounded-2xl border border-gray-100 p-4">
-            <div className="flex items-center gap-1 mb-1">
-              <span className="text-sm text-gray-500">Por estrela</span>
+
+          <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <div className="mb-2">
+              <span className="text-xs font-medium text-muted-foreground">Por estrela</span>
             </div>
-            <div className="flex gap-1">
+            <div className="flex items-end gap-2">
               {[5, 4, 3, 2, 1].map((star) => (
                 <div key={star} className="text-center">
-                  <p className="text-xs font-medium text-gray-900">
+                  <p className="text-xs font-semibold text-foreground tabular-nums">
                     {stats.byStar[star]}
                   </p>
-                  <p className="text-[10px] text-gray-400">{star}★</p>
+                  <p className="text-[10px] text-muted-foreground">{star}★</p>
                 </div>
               ))}
             </div>
@@ -120,15 +136,15 @@ export default function ReviewList() {
         </div>
       )}
 
-      {/* Filter */}
-      <div className="flex gap-2 mb-4">
+      {/* Rating filter */}
+      <div className="flex flex-wrap gap-2">
         <button
           onClick={() => setFilterRating(undefined)}
           className={cn(
-            'px-3 py-1.5 rounded-lg text-sm font-medium transition-colors',
+            'px-3 py-1.5 rounded-xl text-sm font-medium border transition-colors',
             !filterRating
-              ? 'bg-primary text-white'
-              : 'bg-gray-100 text-gray-600 hover:bg-gray-200',
+              ? 'bg-primary text-primary-foreground border-primary'
+              : 'bg-card border-border text-muted-foreground hover:border-primary hover:text-foreground',
           )}
         >
           Todas
@@ -138,10 +154,10 @@ export default function ReviewList() {
             key={star}
             onClick={() => setFilterRating(star)}
             className={cn(
-              'px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-1',
+              'px-3 py-1.5 rounded-xl text-sm font-medium border transition-colors inline-flex items-center gap-1',
               filterRating === star
-                ? 'bg-primary text-white'
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200',
+                ? 'bg-primary text-primary-foreground border-primary'
+                : 'bg-card border-border text-muted-foreground hover:border-primary hover:text-foreground',
             )}
           >
             {star}
@@ -151,96 +167,194 @@ export default function ReviewList() {
       </div>
 
       {/* Reviews list */}
-      {isLoading ? (
-        <div className="flex justify-center py-12">
-          <Spinner />
-        </div>
-      ) : reviews.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
-          <MessageSquare className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-500">Nenhuma avaliação encontrada</p>
+      {reviews.length === 0 ? (
+        <div className="rounded-2xl border border-border bg-card">
+          <EmptyState
+            icon={<MessageSquare className="w-6 h-6" />}
+            title="Nenhuma avaliação encontrada"
+            description={
+              filterRating
+                ? `Não há avaliações com ${filterRating} estrela${filterRating !== 1 ? 's' : ''}.`
+                : 'Ainda não há avaliações registradas para este estabelecimento.'
+            }
+          />
         </div>
       ) : (
-        <div className="space-y-3">
-          {reviews.map((review: any) => (
-            <div
-              key={review.id}
-              className="bg-white rounded-2xl border border-gray-100 p-4"
-            >
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-1">
-                    <span className="text-sm font-medium text-gray-900">
-                      {review.customerName}
-                    </span>
-                    <StarDisplay rating={review.rating} />
-                    <span className="text-xs text-gray-400">
-                      Pedido #{review.orderNumber}
-                    </span>
-                  </div>
-                  {review.comment && (
-                    <p className="text-sm text-gray-600 mt-1">{review.comment}</p>
-                  )}
-                  <p className="text-xs text-gray-400 mt-1">
-                    {new Date(review.createdAt).toLocaleDateString('pt-BR')}
-                  </p>
-                </div>
+        <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border bg-muted/30">
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    Cliente
+                  </th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    Avaliação
+                  </th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    Comentário
+                  </th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    Status
+                  </th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    Data
+                  </th>
+                  <th className="text-right px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    Ações
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/60">
+                {reviews.map((review: any) => (
+                  <React.Fragment key={review.id}>
+                    <tr
+                      className="group hover:bg-muted/40 transition-colors duration-100"
+                    >
+                      {/* Customer */}
+                      <td className="px-5 py-4">
+                        <div>
+                          <p className="font-medium text-foreground leading-snug">
+                            {review.customerName}
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            Pedido #{review.orderNumber}
+                          </p>
+                        </div>
+                      </td>
 
-                <button
-                  onClick={() =>
-                    setExpandedId(expandedId === review.id ? null : review.id)
-                  }
-                  className="p-1.5 rounded-lg hover:bg-gray-50 transition-colors"
-                >
-                  {expandedId === review.id ? (
-                    <ChevronUp className="w-4 h-4 text-gray-400" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-gray-400" />
-                  )}
-                </button>
-              </div>
+                      {/* Rating stars */}
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-2">
+                          <StarDisplay rating={review.rating} />
+                          <Badge variant={ratingVariant(review.rating)}>
+                            {review.rating}/5
+                          </Badge>
+                        </div>
+                      </td>
 
-              {/* Existing reply */}
-              {review.reply && (
-                <div className="mt-3 bg-primary-50 rounded-xl p-3">
-                  <p className="text-xs font-medium text-primary-dark mb-1">
-                    Sua resposta
-                  </p>
-                  <p className="text-sm text-gray-700">{review.reply}</p>
-                  <p className="text-xs text-gray-400 mt-1">
-                    {new Date(review.repliedAt).toLocaleDateString('pt-BR')}
-                  </p>
-                </div>
-              )}
+                      {/* Comment */}
+                      <td className="px-5 py-4 max-w-[280px]">
+                        {review.comment ? (
+                          <p className="text-sm text-muted-foreground line-clamp-2">
+                            {review.comment}
+                          </p>
+                        ) : (
+                          <span className="text-xs text-muted-foreground/50 italic">
+                            Sem comentário
+                          </span>
+                        )}
+                      </td>
 
-              {/* Reply form */}
-              {expandedId === review.id && !review.reply && (
-                <div className="mt-3 flex gap-2">
-                  <input
-                    type="text"
-                    value={replyText}
-                    onChange={(e) => setReplyText(e.target.value)}
-                    placeholder="Escreva uma resposta..."
-                    className="flex-1 rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleReply(review.id);
-                    }}
-                  />
-                  <button
-                    onClick={() => handleReply(review.id)}
-                    disabled={replying || !replyText.trim()}
-                    className="px-3 py-2 bg-primary text-white rounded-xl hover:bg-primary-dark transition-colors disabled:opacity-50 active:scale-95"
-                  >
-                    {replying ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Send className="w-4 h-4" />
+                      {/* Reply status */}
+                      <td className="px-5 py-4">
+                        {review.reply ? (
+                          <Badge variant="success">Respondida</Badge>
+                        ) : (
+                          <Badge variant="warning">Pendente</Badge>
+                        )}
+                      </td>
+
+                      {/* Date */}
+                      <td className="px-5 py-4 text-sm text-muted-foreground tabular-nums whitespace-nowrap">
+                        {new Date(review.createdAt).toLocaleDateString('pt-BR')}
+                      </td>
+
+                      {/* Actions */}
+                      <td className="px-5 py-4">
+                        <div className="flex justify-end">
+                          <button
+                            onClick={() =>
+                              setExpandedId(expandedId === review.id ? null : review.id)
+                            }
+                            className="p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                            title={expandedId === review.id ? 'Fechar' : 'Ver detalhes'}
+                          >
+                            {expandedId === review.id ? (
+                              <ChevronUp className="w-4 h-4" />
+                            ) : (
+                              <ChevronDown className="w-4 h-4" />
+                            )}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+
+                    {/* Expanded detail row */}
+                    {expandedId === review.id && (
+                      <tr key={`${review.id}-detail`} className="bg-muted/20">
+                        <td colSpan={6} className="px-5 py-4">
+                          <div className="space-y-3">
+                            {/* Full comment */}
+                            {review.comment && (
+                              <div>
+                                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
+                                  Comentário completo
+                                </p>
+                                <p className="text-sm text-foreground">{review.comment}</p>
+                              </div>
+                            )}
+
+                            {/* Existing reply */}
+                            {review.reply && (
+                              <div className="rounded-xl bg-primary/5 border border-primary/20 p-3">
+                                <p className="text-xs font-semibold text-primary mb-1">
+                                  Sua resposta
+                                </p>
+                                <p className="text-sm text-foreground">{review.reply}</p>
+                                <p className="text-xs text-muted-foreground mt-1.5">
+                                  {new Date(review.repliedAt).toLocaleDateString('pt-BR')}
+                                </p>
+                              </div>
+                            )}
+
+                            {/* Reply form (only if no reply yet) */}
+                            {!review.reply && (
+                              <div>
+                                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+                                  Responder avaliação
+                                </p>
+                                <div className="flex gap-2">
+                                  <input
+                                    type="text"
+                                    value={replyText}
+                                    onChange={(e) => setReplyText(e.target.value)}
+                                    placeholder="Escreva uma resposta..."
+                                    className="flex-1 rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-colors"
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') handleReply(review.id);
+                                    }}
+                                  />
+                                  <button
+                                    onClick={() => handleReply(review.id)}
+                                    disabled={replying || !replyText.trim()}
+                                    className="px-3 py-2 bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 active:scale-95"
+                                  >
+                                    {replying ? (
+                                      <Loader2 className="w-4 h-4 animate-spin" />
+                                    ) : (
+                                      <Send className="w-4 h-4" />
+                                    )}
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
                     )}
-                  </button>
-                </div>
-              )}
-            </div>
-          ))}
+                  </React.Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Footer */}
+          <div className="px-5 py-2.5 border-t border-border/60 bg-muted/20">
+            <span className="text-xs text-muted-foreground">
+              {reviews.length} avaliação{reviews.length !== 1 ? 'ões' : ''}
+            </span>
+          </div>
         </div>
       )}
     </div>
