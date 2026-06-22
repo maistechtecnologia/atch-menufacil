@@ -21,6 +21,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -60,9 +61,13 @@ public class AiInsightsService {
             return cached;
         }
 
-        // Busca pedidos dos últimos 90 dias
-        LocalDateTime since = LocalDate.now().minusDays(90).atStartOfDay();
-        LocalDateTime until = LocalDateTime.now();
+        // Busca pedidos dos últimos 90 dias.
+        // createdAt é gerado por @CreationTimestamp (Hibernate), que usa a JVM time-zone.
+        // A JVM roda em UTC (padrão em contêineres) — logo createdAt é UTC armazenado como
+        // LocalDateTime UTC. Usamos ZoneOffset.UTC aqui para garantir consistência e
+        // adicionamos 1h de folga no until para nunca excluir pedidos recém-criados.
+        LocalDateTime since = LocalDate.now(ZoneOffset.UTC).minusDays(90).atStartOfDay();
+        LocalDateTime until = LocalDateTime.now(ZoneOffset.UTC).plusHours(1);
         List<Order> orders = orderRepository.findByTenantIdAndCreatedAtBetween(tenantId, since, until);
 
         SalesInsightsResponse response;
@@ -243,9 +248,10 @@ public class AiInsightsService {
 
     private Map<UUID, LocalDateTime> buildLastOrderMap(UUID tenantId, List<Customer> customers) {
         Map<UUID, LocalDateTime> result = new HashMap<>();
-        // Busca pedidos dos últimos 180 dias para detectar inatividade
-        LocalDateTime since = LocalDate.now().minusDays(180).atStartOfDay();
-        LocalDateTime until = LocalDateTime.now();
+        // Busca pedidos dos últimos 180 dias para detectar inatividade.
+        // Mesma correção tz: UTC consistente com createdAt (@CreationTimestamp UTC).
+        LocalDateTime since = LocalDate.now(ZoneOffset.UTC).minusDays(180).atStartOfDay();
+        LocalDateTime until = LocalDateTime.now(ZoneOffset.UTC).plusHours(1);
         List<Order> recentOrders = orderRepository.findByTenantIdAndCreatedAtBetween(tenantId, since, until);
 
         recentOrders.stream()
@@ -259,7 +265,7 @@ public class AiInsightsService {
                                          List<LoyaltyTier> tiers,
                                          Map<UUID, LocalDateTime> lastOrderMap) {
         try {
-            LocalDateTime now = LocalDateTime.now();
+            LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
 
             // Estatísticas de pontos
             IntSummaryStatistics pointsStats = customers.stream()
