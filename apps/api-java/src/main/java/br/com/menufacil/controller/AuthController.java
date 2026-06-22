@@ -106,9 +106,15 @@ public class AuthController {
 
         RefreshTokenResponse refreshed = authService.refreshAccessToken(token);
 
-        // Reescreve o cookie de access (mesma janela do login admin: 24h).
-        // Cliente customer continua lendo via body; mantemos o cookie admin para compat.
-        addCookie(response, "accessToken", refreshed.getAccessToken(), 86400);
+        // Define o cookie correto de acordo com o tipo de sessão renovada.
+        // NUNCA escreve accessToken para um refresh de customer — isso sobrescreveria
+        // o cookie de admin e derrubaria a sessão administrativa.
+        if (br.com.menufacil.config.security.JwtService.SUBJECT_TYPE_CUSTOMER.equals(refreshed.getSubjectType())) {
+            addCookie(response, "customer_token", refreshed.getAccessToken(), 86400);
+        } else {
+            // admin (ou compat sem subject_type)
+            addCookie(response, "accessToken", refreshed.getAccessToken(), 86400);
+        }
         return ResponseEntity.ok(refreshed);
     }
 
