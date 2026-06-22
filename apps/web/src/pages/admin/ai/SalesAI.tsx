@@ -274,30 +274,30 @@ export default function SalesAI() {
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <SectionCard title="Melhores Dias" icon={Calendar}>
-              <BestDaysSection bestDays={data.bestDays} />
+              <BestDaysSection bestDays={data.bestDays ?? []} />
             </SectionCard>
 
             <SectionCard title="Melhores Horários" icon={Clock}>
-              <BestHoursSection bestHours={data.bestHours} />
+              <BestHoursSection bestHours={data.bestHours ?? []} />
             </SectionCard>
 
             <SectionCard title="Previsão de Demanda" icon={TrendingUp} className="lg:col-span-2">
-              <DemandForecastSection demandForecast={data.demandForecast} />
+              <DemandForecastSection demandForecast={data.demandForecast ?? []} />
             </SectionCard>
           </div>
 
           {/* Promotion suggestions */}
-          {data.promotionSuggestions.length > 0 && (
+          {(data.promotionSuggestions ?? []).length > 0 && (
             <SectionCard title="Sugestões de Promoção" icon={Tag}>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {data.promotionSuggestions.map((s, i) => (
+                {(data.promotionSuggestions ?? []).map((s, i) => (
                   <PromotionCard key={i} suggestion={s} />
                 ))}
               </div>
             </SectionCard>
           )}
 
-          {data.promotionSuggestions.length === 0 && (
+          {(data.promotionSuggestions ?? []).length === 0 && (
             <div className="rounded-2xl border border-border bg-card p-8 flex flex-col items-center gap-3 text-center">
               <AlertTriangle className="w-8 h-8 text-muted-foreground/40" />
               <p className="text-sm text-muted-foreground">Sem sugestões de promoção no momento. Volte após mais pedidos.</p>
