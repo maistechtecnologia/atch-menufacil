@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { UserCog, DollarSign } from 'lucide-react';
+import { Truck, UserCog, DollarSign } from 'lucide-react';
 import {
   useGetDeliveryPersonQuery,
   useCreateDeliveryPersonMutation,
@@ -19,6 +19,7 @@ import { FormCard } from '@/components/ui/FormCard';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { Toggle } from '@/components/ui/Toggle';
 import { FormPageSkeleton } from '@/components/ui/Skeleton';
+import { cn } from '@/utils/cn';
 
 const COMMISSION_TYPES = [
   { value: 'none', label: 'Sem comissão', desc: 'Entregador não recebe comissão por entrega' },
@@ -92,7 +93,7 @@ export default function DeliveryPersonForm() {
   if (isEditing && isLoadingPerson) return <FormPageSkeleton />;
 
   return (
-    <div>
+    <div className="space-y-6 animate-fade-in">
       <PageHeader
         title={isEditing ? 'Editar Entregador' : 'Novo Entregador'}
         backTo="/admin/delivery-persons"
@@ -106,6 +107,7 @@ export default function DeliveryPersonForm() {
       )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        {/* Dados Pessoais */}
         <FormCard
           footer={
             <>
@@ -122,7 +124,15 @@ export default function DeliveryPersonForm() {
             </>
           }
         >
-          <FormField control={control} name="name" label="Nome" required>
+          <div className="flex items-center gap-2 mb-1">
+            <Truck className="w-5 h-5 text-primary" />
+            <h2 className="text-base font-semibold text-foreground">Dados do Entregador</h2>
+          </div>
+          <p className="text-sm text-muted-foreground mb-5">
+            Informacoes basicas de identificacao e contato.
+          </p>
+
+          <FormField control={control} name="name" label="Nome completo" required>
             {(field) => (
               <Input {...field} placeholder="Nome completo do entregador" />
             )}
@@ -141,13 +151,13 @@ export default function DeliveryPersonForm() {
           </FormField>
         </FormCard>
 
-        {/* Commission */}
+        {/* Comissao */}
         <FormCard>
           <div className="flex items-center gap-2 mb-1">
-            <DollarSign className="w-5 h-5 text-green-600" />
-            <h2 className="text-lg font-semibold text-foreground">Comissao por Entrega</h2>
+            <DollarSign className="w-5 h-5 text-primary" />
+            <h2 className="text-base font-semibold text-foreground">Comissao por Entrega</h2>
           </div>
-          <p className="text-sm text-muted-foreground mb-4">
+          <p className="text-sm text-muted-foreground mb-5">
             Configure quanto o entregador recebe por cada entrega concluída.
           </p>
 
@@ -155,11 +165,12 @@ export default function DeliveryPersonForm() {
             {COMMISSION_TYPES.map((ct) => (
               <label
                 key={ct.value}
-                className={`flex items-start gap-4 p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                className={cn(
+                  'flex items-start gap-4 p-4 rounded-xl border-2 cursor-pointer transition-all',
                   commissionType === ct.value
                     ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
-                    : 'border-border hover:border-gray-300 dark:hover:border-gray-600'
-                }`}
+                    : 'border-border hover:border-muted-foreground/30',
+                )}
               >
                 <input
                   type="radio"
@@ -173,9 +184,7 @@ export default function DeliveryPersonForm() {
                   className="mt-0.5 accent-primary"
                 />
                 <div className="flex-1">
-                  <p className={`font-semibold text-sm ${commissionType === ct.value ? 'text-foreground' : 'text-foreground'}`}>
-                    {ct.label}
-                  </p>
+                  <p className="font-semibold text-sm text-foreground">{ct.label}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">{ct.desc}</p>
                 </div>
               </label>
@@ -203,12 +212,12 @@ export default function DeliveryPersonForm() {
                 />
               </div>
               {commissionType === 'fixed' && parseFloat(commissionValue) > 0 && (
-                <p className="text-xs text-green-600 font-medium mt-1.5">
+                <p className="text-xs text-emerald-600 font-medium mt-1.5">
                   O entregador recebera {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(parseFloat(commissionValue))} por entrega concluída.
                 </p>
               )}
               {commissionType === 'percent' && parseFloat(commissionValue) > 0 && (
-                <p className="text-xs text-green-600 font-medium mt-1.5">
+                <p className="text-xs text-emerald-600 font-medium mt-1.5">
                   O entregador recebera {commissionValue}% do valor total de cada pedido entregue.
                 </p>
               )}
@@ -219,40 +228,47 @@ export default function DeliveryPersonForm() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-foreground">Recebe taxa de entrega</p>
-                <p className="text-xs text-muted-foreground">O entregador recebe o valor integral da taxa de entrega cobrada do cliente</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  O entregador recebe o valor integral da taxa de entrega cobrada do cliente
+                </p>
               </div>
               <Toggle checked={receivesDeliveryFee} onChange={setReceivesDeliveryFee} />
             </div>
           </div>
         </FormCard>
 
-        {/* User link */}
+        {/* Vinculo de Acesso */}
         <FormCard>
           <div className="flex items-center gap-2 mb-1">
-            <UserCog className="w-5 h-5 text-indigo-500" />
-            <h2 className="text-lg font-semibold text-foreground">Vincular Acesso ao Sistema</h2>
+            <UserCog className="w-5 h-5 text-primary" />
+            <h2 className="text-base font-semibold text-foreground">Vincular Acesso ao Sistema</h2>
           </div>
-          <p className="text-sm text-muted-foreground mb-4">
+          <p className="text-sm text-muted-foreground mb-5">
             Vincule este entregador a um usuario do sistema para que ele possa acessar o painel "Minhas Entregas".
           </p>
 
-          <select
-            value={selectedUserId}
-            onChange={(e) => setSelectedUserId(e.target.value)}
-            className="w-full px-4 py-2.5 rounded-xl border border-input text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-card text-foreground"
-          >
-            <option value="">Nenhum (sem acesso ao sistema)</option>
-            {staff
-              .filter((s: any) => s.isActive)
-              .map((s: any) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.email})
-                </option>
-              ))}
-          </select>
+          <div className="space-y-1.5">
+            <label className="block text-sm font-medium text-foreground">
+              Usuario do sistema
+            </label>
+            <select
+              value={selectedUserId}
+              onChange={(e) => setSelectedUserId(e.target.value)}
+              className="w-full px-4 py-2.5 rounded-xl border border-input text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-card text-foreground"
+            >
+              <option value="">Nenhum (sem acesso ao sistema)</option>
+              {staff
+                .filter((s: any) => s.isActive)
+                .map((s: any) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.email})
+                  </option>
+                ))}
+            </select>
+          </div>
 
           {selectedUserId && (
-            <p className="text-xs text-green-600 mt-2 font-medium">
+            <p className="text-xs text-emerald-600 mt-2 font-medium">
               O entregador podera acessar o painel com as credenciais do usuario selecionado.
             </p>
           )}

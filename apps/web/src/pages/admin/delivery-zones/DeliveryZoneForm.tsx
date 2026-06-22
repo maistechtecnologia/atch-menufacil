@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { X } from 'lucide-react';
+import { X, MapPin, Clock, DollarSign } from 'lucide-react';
 import { useGetDeliveryZoneQuery, useCreateDeliveryZoneMutation, useUpdateDeliveryZoneMutation } from '@/api/adminApi';
 import { deliveryZoneSchema, type DeliveryZoneFormData } from '@/schemas/admin/deliveryZoneSchema';
 import { useNotify } from '@/hooks/useNotify';
@@ -98,7 +98,7 @@ export default function DeliveryZoneForm() {
   if (isEditing && isLoadingZone) return <FormPageSkeleton />;
 
   return (
-    <div>
+    <div className="space-y-6 animate-fade-in">
       <PageHeader
         title={isEditing ? 'Editar Zona de Entrega' : 'Nova Zona de Entrega'}
         backTo="/admin/delivery-zones"
@@ -111,7 +111,8 @@ export default function DeliveryZoneForm() {
         />
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        {/* Basic Info */}
         <FormCard
           footer={
             <>
@@ -128,52 +129,71 @@ export default function DeliveryZoneForm() {
             </>
           }
         >
+          <div className="flex items-center gap-2 mb-1">
+            <MapPin className="w-5 h-5 text-primary" />
+            <h2 className="text-base font-semibold text-foreground">Informacoes da Zona</h2>
+          </div>
+          <p className="text-sm text-muted-foreground mb-5">
+            Defina o nome, taxa de entrega e os bairros cobertos por esta zona.
+          </p>
+
           <FormField control={control} name="name" label="Nome" required>
             {(field) => (
               <Input
                 {...field}
-                placeholder="Ex: Centro, Zona Sul..."
+                placeholder="Ex: Centro, Zona Sul, Bairro Novo..."
               />
             )}
           </FormField>
 
-          <FormField control={control} name="fee" label="Taxa de entrega" required>
-            {(field) => (
-              <PriceInput
-                {...field}
-                placeholder="0.00"
-              />
-            )}
-          </FormField>
+          <div className="pt-1">
+            <div className="flex items-center gap-2 mb-4">
+              <DollarSign className="w-4 h-4 text-muted-foreground" />
+              <span className="text-sm font-medium text-foreground">Taxa e Prazo</span>
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <FormField control={control} name="minDeliveryTime" label="Tempo mínimo (min)" required>
-              {(field) => (
-                <Input
-                  {...field}
-                  type="number"
-                  min={1}
-                  placeholder="Ex: 20"
-                />
-              )}
-            </FormField>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+              <FormField control={control} name="fee" label="Taxa de entrega" required>
+                {(field) => (
+                  <PriceInput
+                    {...field}
+                    placeholder="0.00"
+                  />
+                )}
+              </FormField>
 
-            <FormField control={control} name="maxDeliveryTime" label="Tempo máximo (min)" required>
-              {(field) => (
-                <Input
-                  {...field}
-                  type="number"
-                  min={1}
-                  placeholder="Ex: 40"
-                />
-              )}
-            </FormField>
+              <FormField control={control} name="minDeliveryTime" label="Tempo mínimo (min)" required>
+                {(field) => (
+                  <Input
+                    {...field}
+                    type="number"
+                    min={1}
+                    placeholder="Ex: 20"
+                  />
+                )}
+              </FormField>
+
+              <FormField control={control} name="maxDeliveryTime" label="Tempo máximo (min)" required>
+                {(field) => (
+                  <Input
+                    {...field}
+                    type="number"
+                    min={1}
+                    placeholder="Ex: 40"
+                  />
+                )}
+              </FormField>
+            </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="block text-sm font-medium text-foreground">
-              Bairros <span className="text-red-500 ml-0.5">*</span>
-            </label>
+          <div className="space-y-2 pt-1">
+            <div className="flex items-center gap-2 mb-3">
+              <Clock className="w-4 h-4 text-muted-foreground" />
+              <span className="text-sm font-medium text-foreground">
+                Bairros <span className="text-destructive ml-0.5">*</span>
+              </span>
+            </div>
+
             <div className="flex gap-2">
               <Input
                 value={neighborhoodInput}
@@ -186,27 +206,36 @@ export default function DeliveryZoneForm() {
                 Adicionar
               </Button>
             </div>
+
             {errors.neighborhoods && (
-              <p className="text-xs text-red-500">{errors.neighborhoods.message}</p>
+              <p className="text-xs text-destructive">{errors.neighborhoods.message}</p>
             )}
+
             {neighborhoods.length > 0 && (
-              <div className="flex flex-wrap gap-2 mt-3">
+              <div className="flex flex-wrap gap-2 pt-2">
                 {neighborhoods.map((name: string, index: number) => (
                   <span
                     key={index}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-full text-sm font-medium"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 text-primary rounded-full text-sm font-medium ring-1 ring-primary/20"
                   >
                     {name}
                     <button
                       type="button"
                       onClick={() => removeNeighborhood(index)}
-                      className="ml-0.5 p-0.5 rounded-full hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors"
+                      className="ml-0.5 p-0.5 rounded-full hover:bg-primary/20 transition-colors"
+                      aria-label={`Remover ${name}`}
                     >
                       <X className="w-3 h-3" />
                     </button>
                   </span>
                 ))}
               </div>
+            )}
+
+            {neighborhoods.length === 0 && (
+              <p className="text-xs text-muted-foreground pt-1">
+                Adicione pelo menos um bairro para definir a area de cobertura desta zona.
+              </p>
             )}
           </div>
         </FormCard>
