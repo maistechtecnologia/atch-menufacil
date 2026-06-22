@@ -224,12 +224,19 @@ INSERT INTO customers (
 --   • Status terminal por tipo: delivery→delivered, pickup→picked_up, dine_in→served.
 --   • Confirmados/preparando: somente em pedidos recentes (<2h).
 -- Notas de schema:
---   • order_number é VARCHAR no schema NestJS.
---   • order_items NÃO tem tenant_id (NestJS entity; RLS herdada via order_id FK).
---   • status/order_type/payment_method são enums com valores lowercase snake_case.
+--   • order_number é INTEGER no schema Spring (Order.java: private Integer orderNumber).
+--   • order_items NÃO tem tenant_id (OrderItem não extends BaseEntity; sem coluna RLS).
+--   • status: enum lowercase — pending/confirmed/preparing/ready/out_for_delivery/
+--             delivered/picked_up/served/cancelled (Spring OrderStatus enum).
+--   • order_type: delivery/pickup/dine_in (Spring OrderType enum).
+--   • payment_method: credit_card/debit_card/pix/cash/voucher (Spring PaymentMethod).
+--   • payment_status: stored as plain String (Spring Order.java); valores usados:
+--     'pending', 'paid', 'failed' — alinhados ao NestJS PaymentStatus PG enum
+--     (pending/paid/failed/refunded). NÃO usar 'approved' ou 'cancelled'.
 --   • delivered_at: usado para TODOS os terminais (delivery, pickup, dine_in).
 --   • confirmed_at, preparing_at, ready_at, out_for_delivery_at, picked_up_at,
---     served_at, cancelled_at também existem na tabela (NestJS schema).
+--     served_at, cancelled_at: existem na tabela (criados pelo NestJS TypeORM;
+--     Spring não os mapeia mas ddl-auto=update não os remove).
 
 DO $$
 DECLARE
@@ -280,7 +287,7 @@ DECLARE
     v_picked_up_at TIMESTAMP;
     v_served_at    TIMESTAMP;
     v_cancelled_at TIMESTAMP;
-    v_order_number TEXT;
+    v_order_number INT;
     v_subtotal     NUMERIC(10,2);
     v_delivery_fee NUMERIC(10,2);
     v_discount     NUMERIC(10,2);
@@ -324,11 +331,11 @@ BEGIN
      WHERE tenant_id = v_tid;
 
     -- Base para order_number (evitar colisão com pedidos pré-existentes)
-    SELECT COALESCE(MAX(order_number::int), 1000) + 1
+    -- order_number é INTEGER no Spring schema (Order.java: private Integer orderNumber)
+    SELECT COALESCE(MAX(order_number), 1000) + 1
       INTO v_max_ord_num
       FROM orders
-     WHERE tenant_id = v_tid
-       AND order_number ~ '^[0-9]+$';
+     WHERE tenant_id = v_tid;
 
     -- Gerar 500 pedidos
     FOR i IN 1..500 LOOP
@@ -384,9 +391,11 @@ BEGIN
         END IF;
 
         -- ── payment_status ─────────────────────────────────────────────────
+        -- Valores válidos no PG enum (NestJS PaymentStatus): pending/paid/failed/refunded
+        -- Spring Order.java armazena como String mas o banco tem enum constraint do NestJS.
         v_pay_status := CASE
-            WHEN v_status IN ('delivered','picked_up','served') THEN 'approved'
-            WHEN v_status = 'cancelled'                         THEN 'cancelled'
+            WHEN v_status IN ('delivered','picked_up','served') THEN 'paid'
+            WHEN v_status = 'cancelled'                         THEN 'failed'
             ELSE 'pending'
         END;
 
@@ -453,7 +462,7 @@ BEGIN
 
         -- ── Inserir order (totais zerados; atualizado após items) ────────────
         v_order_id     := gen_random_uuid();
-        v_order_number := (v_max_ord_num + i)::TEXT;
+        v_order_number := v_max_ord_num + i;
 
         INSERT INTO orders (
             id, tenant_id,
