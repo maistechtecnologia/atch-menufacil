@@ -1,5 +1,72 @@
 import { baseApi } from './baseApi';
 
+// === AI Module Types ===
+export interface BestDay {
+  day: string;
+  label: string;
+  score: number;
+  reason: string;
+}
+
+export interface BestHour {
+  hour: number;
+  label: string;
+  score: number;
+}
+
+export interface DemandForecastItem {
+  date: string;
+  label: string;
+  expectedOrders: number;
+  expectedRevenue: number;
+  confidence: 'low' | 'medium' | 'high';
+}
+
+export interface PromotionSuggestion {
+  title: string;
+  description: string;
+  suggestedDiscount: string;
+  targetWindow: string;
+  rationale: string;
+}
+
+export interface SalesInsights {
+  generatedAt: string;
+  bestDays: BestDay[];
+  bestHours: BestHour[];
+  demandForecast: DemandForecastItem[];
+  promotionSuggestions: PromotionSuggestion[];
+  summary: string;
+}
+
+export interface TierSuggestion {
+  name: string;
+  minPoints: number;
+  benefits: string[];
+  rationale: string;
+}
+
+export interface AtRiskCustomer {
+  customerId: string;
+  name: string;
+  lastOrderDays: number;
+  suggestedAction: string;
+}
+
+export interface PersonalizedOffer {
+  segment: string;
+  offer: string;
+  rationale: string;
+}
+
+export interface LoyaltyInsights {
+  generatedAt: string;
+  tierSuggestions: TierSuggestion[];
+  atRiskCustomers: AtRiskCustomer[];
+  personalizedOffers: PersonalizedOffer[];
+  summary: string;
+}
+
 export const adminApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     // Auth
@@ -715,6 +782,16 @@ export const adminApi = baseApi.injectEndpoints({
         meta: { authContext: 'admin' as const },
       }),
     }),
+
+    // AI Insights
+    getSalesInsights: builder.query<SalesInsights, void>({
+      query: () => ({ url: '/ai/sales-insights', meta: { authContext: 'admin' as const } }),
+      providesTags: ['AIInsights' as any],
+    }),
+    getLoyaltyInsights: builder.query<LoyaltyInsights, void>({
+      query: () => ({ url: '/ai/loyalty-insights', meta: { authContext: 'admin' as const } }),
+      providesTags: ['AILoyaltyInsights' as any],
+    }),
   }),
 });
 
@@ -872,4 +949,6 @@ export const {
   useDeletePromotionMutation,
   useAddWalletCreditMutation,
   useGetCustomerWalletQuery,
+  useGetSalesInsightsQuery,
+  useGetLoyaltyInsightsQuery,
 } = adminApi;
