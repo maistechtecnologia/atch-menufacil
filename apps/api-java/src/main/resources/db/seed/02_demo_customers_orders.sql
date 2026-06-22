@@ -464,26 +464,25 @@ BEGIN
         v_order_id     := gen_random_uuid();
         v_order_number := v_max_ord_num + i;
 
+        -- Order entity (Spring) só possui delivered_at; demais timestamps de
+        -- etapa não existem como coluna. delivered_at é usado para delivered/
+        -- picked_up/served (terminais).
         INSERT INTO orders (
-            id, tenant_id,
+            id, tenant_id, version,
             order_number, status, order_type,
             payment_method, payment_status,
             subtotal, delivery_fee, discount, total,
             customer_id, customer_name,
-            confirmed_at, preparing_at, ready_at,
-            out_for_delivery_at, delivered_at,
-            picked_up_at, served_at, cancelled_at,
+            delivered_at,
             notes,
             created_at, updated_at
         ) VALUES (
-            v_order_id, v_tid,
+            v_order_id, v_tid, 0,
             v_order_number, v_status, v_order_type,
             v_pay_method, v_pay_status,
             0.00, v_delivery_fee, v_discount, 0.00,
             v_customer_id, v_cust_name,
-            v_confirmed_at, v_preparing_at, v_ready_at,
-            v_out_del_at,   v_delivered_at,
-            v_picked_up_at, v_served_at, v_cancelled_at,
+            COALESCE(v_delivered_at, v_picked_up_at, v_served_at),
             '[demo-seed]',
             v_created_at, v_created_at
         );
