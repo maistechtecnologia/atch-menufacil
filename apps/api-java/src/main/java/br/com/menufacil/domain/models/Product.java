@@ -7,6 +7,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -51,4 +52,22 @@ public class Product extends BaseEntity {
 
     @Column(name = "max_variations")
     private Integer maxVariations = 0;
+
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @OrderBy("sortOrder ASC")
+    private List<ProductVariation> variations = new ArrayList<>();
+
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+            name = "product_extra_groups",
+            joinColumns = @JoinColumn(name = "product_id"),
+            inverseJoinColumns = @JoinColumn(name = "extra_group_id")
+    )
+    private List<ExtraGroup> extraGroups = new ArrayList<>();
+
+    /** Helper pra adicionar variação mantendo referência bidirecional. */
+    public void addVariation(ProductVariation variation) {
+        variations.add(variation);
+        variation.setProduct(this);
+    }
 }

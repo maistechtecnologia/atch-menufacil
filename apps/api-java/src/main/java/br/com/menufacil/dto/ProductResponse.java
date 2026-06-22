@@ -22,4 +22,15 @@ public class ProductResponse {
     private Integer maxFlavors;
     private Integer minVariations;
     private Integer maxVariations;
+    private List<VariationResponse> variations;
+    private List<String> extraGroupIds;
+
+    @Data
+    @Builder
+    public static class VariationResponse {
+        private String id;
+        private String name;
+        private String description;
+        private BigDecimal price;
+    }
 }

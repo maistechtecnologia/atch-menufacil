@@ -1,9 +1,12 @@
 package br.com.menufacil.service;
 
 import br.com.menufacil.converter.ProductConverter;
+import br.com.menufacil.domain.models.ExtraGroup;
 import br.com.menufacil.domain.models.Product;
+import br.com.menufacil.domain.models.ProductVariation;
 import br.com.menufacil.dto.CreateProductRequest;
 import br.com.menufacil.dto.ProductResponse;
+import br.com.menufacil.repository.ExtraGroupRepository;
 import br.com.menufacil.repository.ProductRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
@@ -20,6 +23,8 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +37,7 @@ import java.util.UUID;
 public class ProductService {
 
     private final ProductRepository productRepository;
+    private final ExtraGroupRepository extraGroupRepository;
     private final ProductConverter productConverter;
     private final AuditLogService auditLogService;
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -61,6 +67,12 @@ public class ProductService {
     public ProductResponse create(UUID tenantId, CreateProductRequest request) {
         Product product = productConverter.toEntity(request);
         product.setTenantId(tenantId);
+
+        // Wire variations
+        buildVariations(request, product);
+
+        // Wire extra groups
+        product.setExtraGroups(loadExtraGroups(tenantId, request.getExtraGroupIds()));
 
         product = productRepository.save(product);
         log.info("Produto criado: {} no tenant {}", product.getName(), tenantId);
@@ -100,6 +112,14 @@ public class ProductService {
         boolean oldActive = product.isActive();
 
         productConverter.updateFromRequest(request, product);
+
+        // Reset variations (orphanRemoval deletes removed ones) and re-add from request
+        product.getVariations().clear();
+        buildVariations(request, product);
+
+        // Reset extra groups and re-load from ids
+        product.getExtraGroups().clear();
+        product.setExtraGroups(loadExtraGroups(tenantId, request.getExtraGroupIds()));
 
         product = productRepository.save(product);
         log.info("Produto atualizado: {} no tenant {}", product.getName(), tenantId);
@@ -162,6 +182,42 @@ public class ProductService {
         } catch (Exception e) {
             log.warn("Falha ao registrar auditoria de remoção de produto: {}", e.getMessage());
         }
+    }
+
+    /**
+     * Constrói e adiciona as variações de uma request ao produto,
+     * definindo sort_order pelo índice da lista.
+     */
+    private void buildVariations(CreateProductRequest request, Product product) {
+        List<CreateProductRequest.VariationRequest> vReqs =
+                request.getVariations() != null ? request.getVariations() : Collections.emptyList();
+        for (int i = 0; i < vReqs.size(); i++) {
+            CreateProductRequest.VariationRequest vr = vReqs.get(i);
+            ProductVariation variation = new ProductVariation();
+            variation.setName(vr.getName());
+            variation.setDescription(vr.getDescription());
+            variation.setPrice(vr.getPrice() != null ? vr.getPrice() : BigDecimal.ZERO);
+            variation.setSortOrder(i);
+            product.addVariation(variation);
+        }
+    }
+
+    /**
+     * Carrega ExtraGroups pelo id, validando que pertencem ao tenant.
+     * Ids inválidos ou de outro tenant são silenciosamente ignorados.
+     */
+    private List<ExtraGroup> loadExtraGroups(UUID tenantId, List<String> extraGroupIds) {
+        if (extraGroupIds == null || extraGroupIds.isEmpty()) return new ArrayList<>();
+        List<UUID> ids = extraGroupIds.stream()
+                .map(id -> {
+                    try { return UUID.fromString(id); } catch (Exception e) { return null; }
+                })
+                .filter(id -> id != null)
+                .toList();
+        if (ids.isEmpty()) return new ArrayList<>();
+        return extraGroupRepository.findAllById(ids).stream()
+                .filter(eg -> tenantId.equals(eg.getTenantId()))
+                .toList();
     }
 
     private void validateTenant(Product product, UUID tenantId) {
