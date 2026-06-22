@@ -21,6 +21,32 @@ const rawBaseQuery = fetchBaseQuery({
 
 let refreshPromise: Promise<any> | null = null;
 
+function camelToSnake(str: string): string {
+  return str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+}
+
+function snakeToCamel(str: string): string {
+  return str.replace(/([-_][a-z])/g, (group) =>
+    group.toUpperCase().replace('-', '').replace('_', '')
+  );
+}
+
+function convertKeys(obj: any, converter: (s: string) => string): any {
+  if (obj === null || obj === undefined) return obj;
+  if (Array.isArray(obj)) {
+    return obj.map((item) => convertKeys(item, converter));
+  }
+  if (typeof obj === 'object' && !(obj instanceof Date) && !(obj instanceof File)) {
+    const newObj: any = {};
+    for (const key of Object.keys(obj)) {
+      const convertedKey = converter(key);
+      newObj[convertedKey] = convertKeys(obj[key], converter);
+    }
+    return newObj;
+  }
+  return obj;
+}
+
 export const baseQuery: BaseQueryFn<
   string | (FetchArgs & { data?: unknown }),
   unknown,
@@ -35,7 +61,25 @@ export const baseQuery: BaseQueryFn<
     fetchArgs = { ...rest, body: data ?? (rest as FetchArgs).body };
   }
 
+  // Converter requisição de snake_case para camelCase para a API Java
+  if (typeof fetchArgs !== 'string') {
+    if (fetchArgs.body) {
+      fetchArgs.body = convertKeys(fetchArgs.body, snakeToCamel);
+    }
+    if (fetchArgs.params) {
+      fetchArgs.params = convertKeys(fetchArgs.params, snakeToCamel);
+    }
+  }
+
   let result = await rawBaseQuery(fetchArgs, api, extraOptions);
+
+  // Converter resposta de camelCase para snake_case para o Frontend
+  if (result.data) {
+    result.data = convertKeys(result.data, camelToSnake);
+  }
+  if (result.error && result.error.data) {
+    result.error.data = convertKeys(result.error.data, camelToSnake);
+  }
 
   // Handle network/connection errors
   if (result.error && result.error.status === 'FETCH_ERROR') {
@@ -64,7 +108,7 @@ export const baseQuery: BaseQueryFn<
               {
                 url: '/auth/refresh',
                 method: 'POST',
-                body: { refresh_token: refreshToken },
+                body: { refresh_token: refreshToken, refreshToken: refreshToken },
               },
               api,
               extraOptions,
@@ -74,7 +118,13 @@ export const baseQuery: BaseQueryFn<
               throw refreshResult.error;
             }
 
-            return refreshResult.data;
+            // Converter a resposta do refresh token de camelCase para snake_case
+            let refreshData = refreshResult.data;
+            if (refreshData) {
+              refreshData = convertKeys(refreshData, camelToSnake);
+            }
+
+            return refreshData;
           })().finally(() => {
             refreshPromise = null;
           });
