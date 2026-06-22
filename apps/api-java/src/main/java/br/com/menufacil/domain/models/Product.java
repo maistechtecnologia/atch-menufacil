@@ -3,8 +3,11 @@ package br.com.menufacil.domain.models;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 @Getter
@@ -33,8 +36,9 @@ public class Product extends BaseEntity {
     @Column(name = "category_id", columnDefinition = "uuid")
     private UUID categoryId;
 
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "dietary_tags", columnDefinition = "jsonb")
-    private String dietaryTags;
+    private List<String> dietaryTags;
 
     @Column(name = "variation_type")
     private String variationType;
