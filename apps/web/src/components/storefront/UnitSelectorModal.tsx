@@ -4,7 +4,7 @@ interface UnitOption {
   id: string;
   name: string;
   address?: string;
-  is_headquarters?: boolean;
+  isHeadquarters?: boolean;
 }
 
 interface Props {
@@ -34,7 +34,7 @@ export function UnitSelectorModal({ units, onSelect }: Props) {
                 <div>
                   <p className="font-semibold text-gray-900 group-hover:text-[var(--tenant-primary)]">
                     {unit.name}
-                    {unit.is_headquarters && (
+                    {unit.isHeadquarters && (
                       <span className="ml-2 text-xs text-gray-400 font-normal">(Matriz)</span>
                     )}
                   </p>

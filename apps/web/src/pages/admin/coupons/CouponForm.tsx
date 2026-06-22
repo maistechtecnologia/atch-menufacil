@@ -32,12 +32,12 @@ export default function CouponForm() {
     resolver: zodResolver(couponSchema),
     defaultValues: {
       code: '',
-      discount_type: 'percent',
-      discount_value: 0,
-      min_order: null,
-      max_uses: null,
-      valid_from: '',
-      valid_until: '',
+      discountType: 'percent',
+      discountValue: 0,
+      minOrder: null,
+      maxUses: null,
+      validFrom: '',
+      validUntil: '',
     },
   });
 
@@ -45,12 +45,12 @@ export default function CouponForm() {
     if (coupon) {
       reset({
         code: coupon.code ?? '',
-        discount_type: coupon.discount_type ?? 'percent',
-        discount_value: coupon.discount_value ?? 0,
-        min_order: coupon.min_order ?? null,
-        max_uses: coupon.max_uses ?? null,
-        valid_from: coupon.valid_from ? coupon.valid_from.slice(0, 10) : '',
-        valid_until: coupon.valid_until ? coupon.valid_until.slice(0, 10) : '',
+        discountType: coupon.discountType ?? 'percent',
+        discountValue: coupon.discountValue ?? 0,
+        minOrder: coupon.minOrder ?? null,
+        maxUses: coupon.maxUses ?? null,
+        validFrom: coupon.validFrom ? coupon.validFrom.slice(0, 10) : '',
+        validUntil: coupon.validUntil ? coupon.validUntil.slice(0, 10) : '',
       });
     }
   }, [coupon, reset]);
@@ -111,7 +111,7 @@ export default function CouponForm() {
             )}
           </FormField>
 
-          <FormField control={control} name="discount_type" label="Tipo de desconto" required>
+          <FormField control={control} name="discountType" label="Tipo de desconto" required>
             {(field) => (
               <Select {...field}>
                 <option value="percent">Percentual (%)</option>
@@ -120,7 +120,7 @@ export default function CouponForm() {
             )}
           </FormField>
 
-          <FormField control={control} name="discount_value" label="Valor do desconto" required>
+          <FormField control={control} name="discountValue" label="Valor do desconto" required>
             {(field) => (
               <PriceInput
                 {...field}
@@ -129,7 +129,7 @@ export default function CouponForm() {
             )}
           </FormField>
 
-          <FormField control={control} name="min_order" label="Pedido mínimo (opcional)">
+          <FormField control={control} name="minOrder" label="Pedido mínimo (opcional)">
             {(field) => (
               <PriceInput
                 {...field}
@@ -139,7 +139,7 @@ export default function CouponForm() {
             )}
           </FormField>
 
-          <FormField control={control} name="max_uses" label="Máximo de usos (opcional)">
+          <FormField control={control} name="maxUses" label="Máximo de usos (opcional)">
             {(field) => (
               <Input
                 {...field}
@@ -152,7 +152,7 @@ export default function CouponForm() {
           </FormField>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <FormField control={control} name="valid_from" label="Valido a partir de" required>
+            <FormField control={control} name="validFrom" label="Valido a partir de" required>
               {(field) => (
                 <Input
                   {...field}
@@ -161,7 +161,7 @@ export default function CouponForm() {
               )}
             </FormField>
 
-            <FormField control={control} name="valid_until" label="Valido ate" required>
+            <FormField control={control} name="validUntil" label="Valido ate" required>
               {(field) => (
                 <Input
                   {...field}

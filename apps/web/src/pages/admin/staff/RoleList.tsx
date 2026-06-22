@@ -74,7 +74,7 @@ export default function RoleList() {
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="font-semibold text-foreground">{role.name}</h3>
-                      {role.is_system_default && (
+                      {role.isSystemDefault && (
                         <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-muted-foreground">
                           <Lock className="w-3 h-3" />
                           Padrao
@@ -91,7 +91,7 @@ export default function RoleList() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  {!role.is_system_default && (
+                  {!role.isSystemDefault && (
                     <button
                       onClick={(e) => {
                         e.stopPropagation();

@@ -32,7 +32,7 @@ const MODULE_LABELS: Record<string, string> = {
   loyalty: 'Fidelidade',
   kds: 'KDS',
   reports: 'Relatórios',
-  delivery_driver: 'Painel Entregador',
+  deliveryDriver: 'Painel Entregador',
 };
 
 const ACTION_LABELS: Record<string, string> = {
@@ -51,7 +51,7 @@ export default function Profile() {
   const [updateProfile, { isLoading: isSavingName, error: nameError }] = useUpdateProfileMutation();
   const [changePassword, { isLoading: isSavingPassword, error: passwordError }] = useChangePasswordMutation();
 
-  const isAdmin = ['admin', 'super_admin'].includes(profile?.system_role || profile?.role || '');
+  const isAdmin = ['admin', 'super_admin'].includes(profile?.systemRole || profile?.role || '');
 
   // Group permissions by module
   const permissionsByModule = useMemo(() => {
@@ -87,9 +87,9 @@ export default function Profile() {
   } = useForm<PasswordChangeFormData>({
     resolver: zodResolver(passwordChangeSchema),
     defaultValues: {
-      current_password: '',
-      new_password: '',
-      confirm_password: '',
+      currentPassword: '',
+      newPassword: '',
+      confirmPassword: '',
     },
   });
 
@@ -114,8 +114,8 @@ export default function Profile() {
   const onSubmitPassword = async (data: PasswordChangeFormData) => {
     try {
       await changePassword({
-        current_password: data.current_password,
-        new_password: data.new_password,
+        currentPassword: data.currentPassword,
+        newPassword: data.newPassword,
       }).unwrap();
       setPasswordSuccess('Senha alterada com sucesso!');
       notify.success('Senha alterada com sucesso!');
@@ -151,13 +151,13 @@ export default function Profile() {
               </span>
               <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 <Shield className="w-4 h-4" />
-                {getRoleLabel(profile?.system_role || '')}
+                {getRoleLabel(profile?.systemRole || '')}
                 {profile?.role?.name && ` - ${profile.role.name}`}
               </span>
             </div>
-            {profile?.created_at && (
+            {profile?.createdAt && (
               <p className="text-xs text-muted-foreground mt-1">
-                Membro desde {new Date(profile.created_at).toLocaleDateString('pt-BR')}
+                Membro desde {new Date(profile.createdAt).toLocaleDateString('pt-BR')}
               </p>
             )}
           </div>
@@ -209,7 +209,7 @@ export default function Profile() {
             <div>
               <label className="block text-sm font-medium text-foreground mb-1.5">Funcao</label>
               <Input
-                value={getRoleLabel(profile?.system_role || '')}
+                value={getRoleLabel(profile?.systemRole || '')}
                 disabled
                 className="bg-muted text-muted-foreground cursor-not-allowed"
               />
@@ -244,7 +244,7 @@ export default function Profile() {
           )}
 
           <div className="max-w-lg space-y-4">
-            <FormField control={passwordControl} name="current_password" label="Senha atual" required>
+            <FormField control={passwordControl} name="currentPassword" label="Senha atual" required>
               {(field) => (
                 <PasswordInput
                   {...field}
@@ -253,7 +253,7 @@ export default function Profile() {
               )}
             </FormField>
 
-            <FormField control={passwordControl} name="new_password" label="Nova senha" required>
+            <FormField control={passwordControl} name="newPassword" label="Nova senha" required>
               {(field) => (
                 <PasswordInput
                   {...field}
@@ -262,7 +262,7 @@ export default function Profile() {
               )}
             </FormField>
 
-            <FormField control={passwordControl} name="confirm_password" label="Confirmar nova senha" required>
+            <FormField control={passwordControl} name="confirmPassword" label="Confirmar nova senha" required>
               {(field) => (
                 <PasswordInput
                   {...field}
@@ -285,7 +285,7 @@ export default function Profile() {
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800">
             <Shield className="w-4 h-4 text-indigo-600" />
             <span className="text-sm font-semibold text-indigo-700 dark:text-indigo-400">
-              {getRoleLabel(profile?.system_role || profile?.role || '')}
+              {getRoleLabel(profile?.systemRole || profile?.role || '')}
             </span>
           </div>
           {profile?.role?.name && (

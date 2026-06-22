@@ -5,23 +5,23 @@ export interface Tenant {
   id: string;
   slug: string;
   name: string;
-  logo_url: string | null;
-  banner_url: string | null;
-  primary_color: string;
-  secondary_color: string | null;
-  accent_color: string | null;
+  logoUrl: string | null;
+  bannerUrl: string | null;
+  primaryColor: string;
+  secondaryColor: string | null;
+  accentColor: string | null;
   description: string | null;
   address: string | null;
   phone: string | null;
-  opening_hours: string | null;
-  is_open: boolean;
-  next_open_label: string | null;
-  hours_label: string | null;
-  delivery_fee: number;
-  min_order_value: number;
-  estimated_delivery_time: string | null;
-  business_hours?: Record<string, { open: boolean; openTime: string; closeTime: string }> | null;
-  order_modes?: {
+  openingHours: string | null;
+  isOpen: boolean;
+  nextOpenLabel: string | null;
+  hoursLabel: string | null;
+  deliveryFee: number;
+  minOrderValue: number;
+  estimatedDeliveryTime: string | null;
+  businessHours?: Record<string, { open: boolean; openTime: string; closeTime: string }> | null;
+  orderModes?: {
     delivery: boolean;
     pickup: boolean;
     dine_in: boolean;

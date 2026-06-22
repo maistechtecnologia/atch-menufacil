@@ -51,14 +51,14 @@ function getTimeSince(dateStr: string): { text: string; minutes: number } {
 
 function calcCommission(order: any, dp: any): number {
   let total = 0;
-  if (dp && dp.commission_type !== 'none' && dp.commission_value) {
-    const val = Number(dp.commission_value);
-    if (dp.commission_type === 'fixed') total += val;
-    else if (dp.commission_type === 'percent') total += (Number(order.total || 0) * val) / 100;
+  if (dp && dp.commissionType !== 'none' && dp.commissionValue) {
+    const val = Number(dp.commissionValue);
+    if (dp.commissionType === 'fixed') total += val;
+    else if (dp.commissionType === 'percent') total += (Number(order.total || 0) * val) / 100;
   }
   // Add delivery fee if driver receives it
-  if (dp?.receives_delivery_fee && order.delivery_fee) {
-    total += Number(order.delivery_fee);
+  if (dp?.receivesDeliveryFee && order.deliveryFee) {
+    total += Number(order.deliveryFee);
   }
   return total;
 }
@@ -87,26 +87,25 @@ export default function MyDeliveries() {
   const [, setTick] = useState(0);
   const [showCompleted, setShowCompleted] = useState(false);
   const [dateFilter, setDateFilter] = useState('');
-  const tenantSlug = useAppSelector((s) => s.adminAuth.tenantSlug);
   const currentUser = useAppSelector((s) => s.adminAuth.user);
 
   const { data: orders = [], isLoading, refetch } = useGetOrdersQuery();
   const { data: deliveryPersons = [] } = useGetDeliveryPersonsQuery();
   const [updateStatus, { isLoading: isUpdating }] = useUpdateOrderStatusMutation();
 
-  // Find the delivery person linked to the current user by user_id
+  // Find the delivery person linked to the current user by userId
   const myDeliveryPerson = deliveryPersons.find(
-    (dp: any) => dp.user_id && dp.user_id === currentUser?.id,
+    (dp: any) => dp.userId && dp.userId === currentUser?.id,
   );
 
-  const hasCommission = myDeliveryPerson && myDeliveryPerson.commission_type !== 'none' && Number(myDeliveryPerson.commission_value) > 0;
+  const hasCommission = myDeliveryPerson && myDeliveryPerson.commissionType !== 'none' && Number(myDeliveryPerson.commissionValue) > 0;
 
   // Filter orders assigned to this delivery person
   const myOrders = orders.filter(
     (o: any) =>
-      o.delivery_person_id &&
+      o.deliveryPersonId &&
       myDeliveryPerson &&
-      o.delivery_person_id === myDeliveryPerson.id,
+      o.deliveryPersonId === myDeliveryPerson.id,
   );
 
   const activeDeliveries = myOrders.filter((o: any) =>
@@ -124,7 +123,7 @@ export default function MyDeliveries() {
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
     const todayDeliveries = completedDeliveries.filter((o: any) => {
-      const d = parseUTC(o.delivered_at || o.updated_at || o.created_at);
+      const d = parseUTC(o.deliveredAt || o.updatedAt || o.createdAt);
       return d >= todayStart;
     });
 
@@ -154,9 +153,11 @@ export default function MyDeliveries() {
     refetch();
   }, [refetch]);
 
-  useSocket(tenantSlug, {
-    'order:new': handleRefetch,
-    'order:status-updated': handleRefetch,
+  useSocket({
+    handlers: {
+      'order:created': handleRefetch,
+      'order:updated': handleRefetch,
+    },
   });
 
   const [confirmingOrderId, setConfirmingOrderId] = useState<string | null>(null);
@@ -219,9 +220,9 @@ export default function MyDeliveries() {
             <DollarSign className="w-5 h-5 text-green-600" />
             <h2 className="font-bold text-green-800 dark:text-green-400">Seus Ganhos</h2>
             <span className="text-xs text-green-600 dark:text-green-400 font-medium ml-auto">
-              {myDeliveryPerson.commission_type === 'fixed'
-                ? `${formatPrice(Number(myDeliveryPerson.commission_value))} por entrega`
-                : `${myDeliveryPerson.commission_value}% por pedido`}
+              {myDeliveryPerson.commissionType === 'fixed'
+                ? `${formatPrice(Number(myDeliveryPerson.commissionValue))} por entrega`
+                : `${myDeliveryPerson.commissionValue}% por pedido`}
             </span>
           </div>
           <div className="grid grid-cols-2 gap-4">
@@ -257,14 +258,14 @@ export default function MyDeliveries() {
       ) : (
         <div className="space-y-4">
           {activeDeliveries.map((order: any) => {
-            const time = order.ready_at
-              ? getTimeSince(order.ready_at)
-              : order.created_at
-                ? getTimeSince(order.created_at)
+            const time = order.readyAt
+              ? getTimeSince(order.readyAt)
+              : order.createdAt
+                ? getTimeSince(order.createdAt)
                 : { text: '-', minutes: 0 };
             const isOutForDelivery = order.status === 'out_for_delivery';
             const commission = hasCommission ? calcCommission(order, myDeliveryPerson) : 0;
-            const customerPhone = order.customer?.phone || order.address_snapshot?.phone;
+            const customerPhone = order.customer?.phone || order.addressSnapshot?.phone;
 
             return (
               <div
@@ -297,7 +298,7 @@ export default function MyDeliveries() {
                     </div>
                     <div>
                       <p className="font-bold text-foreground text-lg">
-                        Pedido #{order.order_number || order.id?.slice(0, 6)}
+                        Pedido #{order.orderNumber || order.id?.slice(0, 6)}
                       </p>
                       <p
                         className={`text-xs font-semibold ${
@@ -351,22 +352,22 @@ export default function MyDeliveries() {
 
                 {/* Address */}
                 <div className="px-5 py-2 space-y-3">
-                  {order.address_snapshot && (
+                  {order.addressSnapshot && (
                     <div className="flex items-start gap-3 bg-muted rounded-xl p-3">
                       <MapPin className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
                       <div className="text-sm text-muted-foreground">
                         <p className="font-semibold text-foreground">
-                          {order.address_snapshot.street}, {order.address_snapshot.number}
+                          {order.addressSnapshot.street}, {order.addressSnapshot.number}
                         </p>
-                        {order.address_snapshot.complement && (
-                          <p className="text-xs text-muted-foreground">{order.address_snapshot.complement}</p>
+                        {order.addressSnapshot.complement && (
+                          <p className="text-xs text-muted-foreground">{order.addressSnapshot.complement}</p>
                         )}
                         <p className="text-xs text-muted-foreground">
-                          {order.address_snapshot.neighborhood} - {order.address_snapshot.city}
+                          {order.addressSnapshot.neighborhood} - {order.addressSnapshot.city}
                         </p>
-                        {order.address_snapshot.reference && (
+                        {order.addressSnapshot.reference && (
                           <p className="text-xs text-amber-600 dark:text-amber-400 font-medium mt-1">
-                            Ref: {order.address_snapshot.reference}
+                            Ref: {order.addressSnapshot.reference}
                           </p>
                         )}
                       </div>
@@ -381,7 +382,7 @@ export default function MyDeliveries() {
                         <div key={idx} className="flex items-center justify-between text-sm">
                           <span className="text-foreground">
                             <span className="font-bold text-foreground">{item.quantity}x</span>{' '}
-                            {item.product_name || item.product?.name}
+                            {item.productName || item.product?.name}
                           </span>
                         </div>
                       ))}
@@ -397,10 +398,10 @@ export default function MyDeliveries() {
                         {formatPrice(order.total || 0)}
                       </span>
                     </div>
-                    {order.payment_method && (
+                    {order.paymentMethod && (
                       <p className="text-xs text-muted-foreground mt-1">
-                        Pagamento: <span className="font-medium">{order.payment_method === 'cash' ? 'Dinheiro' : order.payment_method === 'card' ? 'Cartao' : order.payment_method === 'pix' ? 'PIX' : order.payment_method}</span>
-                        {order.payment_method === 'cash' && order.change_for ? ` (troco para ${formatPrice(order.change_for)})` : ''}
+                        Pagamento: <span className="font-medium">{order.paymentMethod === 'cash' ? 'Dinheiro' : order.paymentMethod === 'card' ? 'Cartao' : order.paymentMethod === 'pix' ? 'PIX' : order.paymentMethod}</span>
+                        {order.paymentMethod === 'cash' && order.changeFor ? ` (troco para ${formatPrice(order.changeFor)})` : ''}
                       </p>
                     )}
                   </div>
@@ -453,7 +454,7 @@ export default function MyDeliveries() {
                   </div>
                   <div>
                     <h3 className="font-bold text-foreground">Confirmar Entrega</h3>
-                    <p className="text-xs text-muted-foreground">Pedido #{order.order_number || order.id?.slice(0, 6)}</p>
+                    <p className="text-xs text-muted-foreground">Pedido #{order.orderNumber || order.id?.slice(0, 6)}</p>
                   </div>
                 </div>
                 <button
@@ -472,12 +473,12 @@ export default function MyDeliveries() {
                     <User className="w-4 h-4 text-muted-foreground" />
                     <span className="font-medium text-foreground">{order.customer?.name || 'Cliente'}</span>
                   </div>
-                  {order.address_snapshot && (
+                  {order.addressSnapshot && (
                     <div className="flex items-start gap-2 text-sm">
                       <MapPin className="w-4 h-4 text-muted-foreground mt-0.5" />
                       <span className="text-muted-foreground">
-                        {order.address_snapshot.street}, {order.address_snapshot.number}
-                        {order.address_snapshot.complement ? ` - ${order.address_snapshot.complement}` : ''}
+                        {order.addressSnapshot.street}, {order.addressSnapshot.number}
+                        {order.addressSnapshot.complement ? ` - ${order.addressSnapshot.complement}` : ''}
                       </span>
                     </div>
                   )}
@@ -513,7 +514,7 @@ export default function MyDeliveries() {
         // Filter by date
         const filtered = dateFilter
           ? completedDeliveries.filter((o: any) => {
-              const d = new Date(o.delivered_at || o.created_at);
+              const d = new Date(o.deliveredAt || o.createdAt);
               return d.toISOString().slice(0, 10) === dateFilter;
             })
           : completedDeliveries;
@@ -521,7 +522,7 @@ export default function MyDeliveries() {
         // Group by date
         const grouped: Record<string, any[]> = {};
         for (const order of filtered) {
-          const key = formatDateKey(order.delivered_at || order.created_at);
+          const key = formatDateKey(order.deliveredAt || order.createdAt);
           if (!grouped[key]) grouped[key] = [];
           grouped[key].push(order);
         }
@@ -562,7 +563,7 @@ export default function MyDeliveries() {
                   const dayOrders = grouped[dateKey];
                   const dayEarnings = dayOrders.reduce((sum: number, o: any) => sum + calcCommission(o, myDeliveryPerson), 0);
                   const firstOrder = dayOrders[0];
-                  const label = formatDateLabel(firstOrder.delivered_at || firstOrder.created_at);
+                  const label = formatDateLabel(firstOrder.deliveredAt || firstOrder.createdAt);
 
                   return (
                     <div key={dateKey}>
@@ -593,7 +594,7 @@ export default function MyDeliveries() {
                                   <CheckCircle2 className="w-3.5 h-3.5 text-green-500" />
                                 </div>
                                 <div>
-                                  <p className="text-sm font-semibold text-foreground">#{order.order_number}</p>
+                                  <p className="text-sm font-semibold text-foreground">#{order.orderNumber}</p>
                                   <p className="text-xs text-muted-foreground">{order.customer?.name || 'Cliente'}</p>
                                 </div>
                               </div>
@@ -602,9 +603,9 @@ export default function MyDeliveries() {
                                 {commission > 0 && (
                                   <p className="text-[10px] font-bold text-green-600 dark:text-green-400">+{formatPrice(commission)}</p>
                                 )}
-                                {order.delivered_at && (
+                                {order.deliveredAt && (
                                   <p className="text-[10px] text-muted-foreground">
-                                    {new Date(order.delivered_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}
+                                    {new Date(order.deliveredAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}
                                   </p>
                                 )}
                               </div>

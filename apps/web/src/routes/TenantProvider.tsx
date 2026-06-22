@@ -19,18 +19,18 @@ const DAY_LABELS: Record<string, string> = {
 };
 const DAYS_ORDER = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
-// Normalize business_hours entry - supports both old and new format
+// Normalize businessHours entry - supports both old and new format
 function getOpenTime(cfg: any): string | null {
   if (!cfg) return null;
   if (typeof cfg.openTime === 'string') return cfg.openTime;
-  if (typeof cfg.open_time === 'string') return cfg.open_time;
+  if (typeof cfg.openTime === 'string') return cfg.openTime;
   if (typeof cfg.open === 'string' && cfg.open.includes(':')) return cfg.open;
   return null;
 }
 function getCloseTime(cfg: any): string | null {
   if (!cfg) return null;
   if (typeof cfg.closeTime === 'string') return cfg.closeTime;
-  if (typeof cfg.close_time === 'string') return cfg.close_time;
+  if (typeof cfg.closeTime === 'string') return cfg.closeTime;
   if (typeof cfg.close === 'string' && cfg.close.includes(':')) return cfg.close;
   return null;
 }
@@ -43,8 +43,8 @@ function isDayOpen(cfg: any): boolean {
   return !!cfg.openTime;
 }
 
-function computeStoreStatus(businessHours: Record<string, any> | null): { is_open: boolean; next_open_label: string | null; hours_label: string | null } {
-  if (!businessHours || Object.keys(businessHours).length === 0) return { is_open: true, next_open_label: null, hours_label: null };
+function computeStoreStatus(businessHours: Record<string, any> | null): { isOpen: boolean; nextOpenLabel: string | null; hoursLabel: string | null } {
+  if (!businessHours || Object.keys(businessHours).length === 0) return { isOpen: true, nextOpenLabel: null, hoursLabel: null };
   const now = new Date();
   const dayKey = DAY_MAP[now.getDay()];
   const dayConfig = businessHours[dayKey];
@@ -54,7 +54,7 @@ function computeStoreStatus(businessHours: Record<string, any> | null): { is_ope
   // Build today's hours label
   const todayOpen = getOpenTime(dayConfig);
   const todayClose = getCloseTime(dayConfig);
-  const hours_label = (dayConfig && isDayOpen(dayConfig) && todayOpen && todayClose)
+  const hoursLabel = (dayConfig && isDayOpen(dayConfig) && todayOpen && todayClose)
     ? `Hoje: ${todayOpen} - ${todayClose}`
     : (dayConfig && isDayOpen(dayConfig))
       ? 'Aberto hoje'
@@ -66,7 +66,7 @@ function computeStoreStatus(businessHours: Record<string, any> | null): { is_ope
 
     // Day is marked as open but has no time constraints — open all day
     if (!openTimeStr || !closeTimeStr) {
-      return { is_open: true, next_open_label: null, hours_label: hours_label || 'Aberto hoje' };
+      return { isOpen: true, nextOpenLabel: null, hoursLabel: hoursLabel || 'Aberto hoje' };
     }
 
     const [openH, openM] = openTimeStr.split(':').map(Number);
@@ -77,12 +77,12 @@ function computeStoreStatus(businessHours: Record<string, any> | null): { is_ope
     const adjustedCurrent = currentMinutes < openMin ? currentMinutes + 24 * 60 : currentMinutes;
 
     if (adjustedCurrent >= openMin && adjustedCurrent < closeMin) {
-      return { is_open: true, next_open_label: null, hours_label };
+      return { isOpen: true, nextOpenLabel: null, hoursLabel };
     }
 
     // Store is closed but opens later today
     if (currentMinutes < openMin) {
-      return { is_open: false, next_open_label: `Abre hoje as ${openTimeStr}`, hours_label };
+      return { isOpen: false, nextOpenLabel: `Abre hoje as ${openTimeStr}`, hoursLabel };
     }
   }
 
@@ -96,13 +96,13 @@ function computeStoreStatus(businessHours: Record<string, any> | null): { is_ope
       const nextOpenTime = getOpenTime(nextDayConfig);
       if (!nextOpenTime) continue;
       if (offset === 1) {
-        return { is_open: false, next_open_label: `Abre amanha as ${nextOpenTime}`, hours_label };
+        return { isOpen: false, nextOpenLabel: `Abre amanha as ${nextOpenTime}`, hoursLabel };
       }
-      return { is_open: false, next_open_label: `Abre ${DAY_LABELS[nextDayKey]} as ${nextOpenTime}`, hours_label };
+      return { isOpen: false, nextOpenLabel: `Abre ${DAY_LABELS[nextDayKey]} as ${nextOpenTime}`, hoursLabel };
     }
   }
 
-  return { is_open: false, next_open_label: null, hours_label };
+  return { isOpen: false, nextOpenLabel: null, hoursLabel };
 }
 
 export function TenantProvider() {
@@ -126,18 +126,18 @@ export function TenantProvider() {
 
   useEffect(() => {
     if (data) {
-      const { is_open, next_open_label, hours_label } = computeStoreStatus(data.business_hours);
-      dispatch(setTenant({ ...data, is_open, next_open_label, hours_label }));
+      const { isOpen, nextOpenLabel, hoursLabel } = computeStoreStatus(data.businessHours);
+      dispatch(setTenant({ ...data, isOpen, nextOpenLabel, hoursLabel }));
     }
   }, [data, dispatch]);
 
-  // Override store status with unit-specific business_hours when a unit is selected
+  // Override store status with unit-specific businessHours when a unit is selected
   useEffect(() => {
     if (data && units && selectedUnitId) {
       const selectedUnit = units.find((u: any) => u.id === selectedUnitId);
-      if (selectedUnit?.business_hours && Object.keys(selectedUnit.business_hours).length > 0) {
-        const { is_open, next_open_label, hours_label } = computeStoreStatus(selectedUnit.business_hours);
-        dispatch(setTenant({ ...data, is_open, next_open_label, hours_label }));
+      if (selectedUnit?.businessHours && Object.keys(selectedUnit.businessHours).length > 0) {
+        const { isOpen, nextOpenLabel, hoursLabel } = computeStoreStatus(selectedUnit.businessHours);
+        dispatch(setTenant({ ...data, isOpen, nextOpenLabel, hoursLabel }));
       }
     }
   }, [selectedUnitId, units, data, dispatch]);

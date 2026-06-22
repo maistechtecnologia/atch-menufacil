@@ -17,15 +17,15 @@ import { Toggle } from '@/components/ui/Toggle';
 import { Tabs } from '@/components/ui/Tabs';
 
 const REWARD_TYPE_LABELS: Record<string, string> = {
-  discount_percent: 'Desconto %',
-  discount_fixed: 'Desconto Fixo',
-  free_product: 'Produto Gratis',
+  discountPercent: 'Desconto %',
+  discountFixed: 'Desconto Fixo',
+  freeProduct: 'Produto Gratis',
 };
 
 const REWARD_TYPE_VARIANTS: Record<string, 'info' | 'success' | 'warning'> = {
-  discount_percent: 'info',
-  discount_fixed: 'success',
-  free_product: 'warning',
+  discountPercent: 'info',
+  discountFixed: 'success',
+  freeProduct: 'warning',
 };
 
 const STATUS_LABELS: Record<string, { label: string; variant: 'warning' | 'success' | 'danger' }> = {
@@ -64,7 +64,7 @@ export default function LoyaltyList() {
   const handleToggleActive = async (reward: any) => {
     await updateLoyaltyReward({
       id: reward.id,
-      data: { is_active: !reward.is_active },
+      data: { isActive: !reward.isActive },
     });
   };
 
@@ -79,8 +79,8 @@ export default function LoyaltyList() {
   };
 
   const formatRewardValue = (reward: any) => {
-    if (reward.reward_type === 'discount_percent') return `${reward.reward_value}%`;
-    if (reward.reward_type === 'discount_fixed') return `R$ ${Number(reward.reward_value).toFixed(2)}`;
+    if (reward.rewardType === 'discountPercent') return `${reward.rewardValue}%`;
+    if (reward.rewardType === 'discountFixed') return `R$ ${Number(reward.rewardValue).toFixed(2)}`;
     return 'Produto';
   };
 
@@ -103,7 +103,7 @@ export default function LoyaltyList() {
         <div className="bg-card rounded-xl border border-border p-4">
           <p className="text-xs font-medium text-muted-foreground uppercase">Recompensas</p>
           <p className="text-2xl font-bold text-foreground mt-1">{rewards.length}</p>
-          <p className="text-xs text-muted-foreground">{rewards.filter((r: any) => r.is_active).length} ativas</p>
+          <p className="text-xs text-muted-foreground">{rewards.filter((r: any) => r.isActive).length} ativas</p>
         </div>
         <div className="bg-card rounded-xl border border-border p-4">
           <p className="text-xs font-medium text-muted-foreground uppercase">Total Resgates</p>
@@ -118,7 +118,7 @@ export default function LoyaltyList() {
         <div className="bg-card rounded-xl border border-border p-4">
           <p className="text-xs font-medium text-muted-foreground uppercase">Pontos Resgatados</p>
           <p className="text-2xl font-bold text-foreground mt-1">
-            {redemptions.reduce((sum: number, r: any) => sum + (r.points_spent || 0), 0).toLocaleString()}
+            {redemptions.reduce((sum: number, r: any) => sum + (r.pointsSpent || 0), 0).toLocaleString()}
           </p>
         </div>
       </div>
@@ -165,10 +165,10 @@ export default function LoyaltyList() {
                   </thead>
                   <tbody className="divide-y divide-border">
                     {rewards.map((reward: any) => (
-                      <tr key={reward.id} className={`hover:bg-muted/50 transition-colors ${!reward.is_active ? 'opacity-50' : ''}`}>
+                      <tr key={reward.id} className={`hover:bg-muted/50 transition-colors ${!reward.isActive ? 'opacity-50' : ''}`}>
                         <td className="px-6 py-4">
                           <Toggle
-                            checked={reward.is_active}
+                            checked={reward.isActive}
                             onChange={() => handleToggleActive(reward)}
                           />
                         </td>
@@ -186,11 +186,11 @@ export default function LoyaltyList() {
                           </div>
                         </td>
                         <td className="px-6 py-4 text-sm font-semibold text-foreground">
-                          {reward.points_required}
+                          {reward.pointsRequired}
                         </td>
                         <td className="px-6 py-4">
-                          <Badge variant={REWARD_TYPE_VARIANTS[reward.reward_type] ?? 'default'}>
-                            {REWARD_TYPE_LABELS[reward.reward_type] ?? reward.reward_type}
+                          <Badge variant={REWARD_TYPE_VARIANTS[reward.rewardType] ?? 'default'}>
+                            {REWARD_TYPE_LABELS[reward.rewardType] ?? reward.rewardType}
                           </Badge>
                         </td>
                         <td className="px-6 py-4 text-sm font-medium text-foreground">
@@ -200,12 +200,12 @@ export default function LoyaltyList() {
                           <div className="space-y-1 text-xs text-muted-foreground">
                             <div className="flex items-center gap-1">
                               <Clock className="w-3 h-3" />
-                              Intervalo: {reward.cooldown_hours || 0}h
+                              Intervalo: {reward.cooldownHours || 0}h
                             </div>
                             <div>
-                              Limite: {reward.max_redemptions_per_customer > 0 ? `${reward.max_redemptions_per_customer}x` : 'Ilimitado'}
+                              Limite: {reward.maxRedemptionsPerCustomer > 0 ? `${reward.maxRedemptionsPerCustomer}x` : 'Ilimitado'}
                             </div>
-                            <div>Validade: {reward.expiration_hours || 72}h</div>
+                            <div>Validade: {reward.expirationHours || 72}h</div>
                           </div>
                         </td>
                         <td className="px-6 py-4">
@@ -283,11 +283,11 @@ export default function LoyaltyList() {
                             </div>
                           </td>
                           <td className="px-6 py-4 text-sm font-medium text-foreground">
-                            {r.points_spent}
+                            {r.pointsSpent}
                           </td>
                           <td className="px-6 py-4">
                             <code className="text-xs bg-muted px-2 py-1 rounded font-mono text-foreground">
-                              {r.coupon_code}
+                              {r.couponCode}
                             </code>
                           </td>
                           <td className="px-6 py-4">
@@ -296,10 +296,10 @@ export default function LoyaltyList() {
                             </Badge>
                           </td>
                           <td className="px-6 py-4 text-sm text-muted-foreground">
-                            {formatDate(r.created_at)}
+                            {formatDate(r.createdAt)}
                           </td>
                           <td className="px-6 py-4 text-sm text-muted-foreground">
-                            {r.expires_at ? formatDate(r.expires_at) : '-'}
+                            {r.expiresAt ? formatDate(r.expiresAt) : '-'}
                           </td>
                         </tr>
                       );

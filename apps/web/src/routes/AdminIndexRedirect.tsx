@@ -12,7 +12,7 @@ const Dashboard = lazy(() => import('@/pages/admin/Dashboard'));
 const FALLBACK_ROUTES: { path: string; permission: string; module: string }[] = [
   { path: '/admin/orders', permission: 'order:read', module: 'orders' },
   { path: '/admin/kds', permission: 'kds:read', module: 'kds' },
-  { path: '/admin/my-deliveries', permission: 'delivery_driver:read', module: 'delivery_driver' },
+  { path: '/admin/my-deliveries', permission: 'deliveryDriver:read', module: 'deliveryDriver' },
   { path: '/admin/products', permission: 'product:read', module: 'products' },
   { path: '/admin/categories', permission: 'category:read', module: 'categories' },
   { path: '/admin/deliveries', permission: 'delivery:read', module: 'delivery' },

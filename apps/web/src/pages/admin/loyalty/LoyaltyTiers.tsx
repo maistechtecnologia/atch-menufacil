@@ -43,22 +43,22 @@ const COLOR_OPTIONS = [
 
 interface TierForm {
   name: string;
-  min_points: number;
+  minPoints: number;
   multiplier: number;
   benefits: string[];
   icon: string;
   color: string;
-  sort_order: number;
+  sortOrder: number;
 }
 
 const defaultForm: TierForm = {
   name: '',
-  min_points: 0,
+  minPoints: 0,
   multiplier: 1.0,
   benefits: [],
   icon: 'medal',
   color: '#CD7F32',
-  sort_order: 0,
+  sortOrder: 0,
 };
 
 export default function LoyaltyTiers() {
@@ -86,12 +86,12 @@ export default function LoyaltyTiers() {
     setEditId(tier.id);
     setForm({
       name: tier.name,
-      min_points: tier.min_points,
+      minPoints: tier.minPoints,
       multiplier: Number(tier.multiplier),
       benefits: tier.benefits || [],
       icon: tier.icon || 'medal',
       color: tier.color || '#CD7F32',
-      sort_order: tier.sort_order || 0,
+      sortOrder: tier.sortOrder || 0,
     });
     setBenefitInput('');
     setShowModal(true);
@@ -202,7 +202,7 @@ export default function LoyaltyTiers() {
                     </div>
                     <div>
                       <h3 className="font-bold text-gray-900">{tier.name}</h3>
-                      <p className="text-sm text-gray-500">{tier.min_points} pontos min.</p>
+                      <p className="text-sm text-gray-500">{tier.minPoints} pontos min.</p>
                     </div>
                   </div>
                   <div className="flex gap-1">
@@ -265,8 +265,8 @@ export default function LoyaltyTiers() {
               <input
                 type="number"
                 className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-sm"
-                value={form.min_points}
-                onChange={(e) => setForm((prev) => ({ ...prev, min_points: Number(e.target.value) }))}
+                value={form.minPoints}
+                onChange={(e) => setForm((prev) => ({ ...prev, minPoints: Number(e.target.value) }))}
                 min={0}
               />
             </div>
@@ -330,8 +330,8 @@ export default function LoyaltyTiers() {
             <input
               type="number"
               className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-sm"
-              value={form.sort_order}
-              onChange={(e) => setForm((prev) => ({ ...prev, sort_order: Number(e.target.value) }))}
+              value={form.sortOrder}
+              onChange={(e) => setForm((prev) => ({ ...prev, sortOrder: Number(e.target.value) }))}
               min={0}
             />
           </div>

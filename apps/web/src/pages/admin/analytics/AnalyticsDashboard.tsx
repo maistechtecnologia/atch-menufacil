@@ -56,7 +56,7 @@ const PIE_COLORS = ['#FF6B35', '#2D3436', '#00B894', '#FDCB6E', '#E17055', '#6C5
 const SEGMENT_COLORS: Record<string, string> = {
   champions: '#00B894',
   loyal: '#0984e3',
-  at_risk: '#FDCB6E',
+  atRisk: '#FDCB6E',
   lost: '#E17055',
   new: '#6C5CE7',
 };
@@ -64,7 +64,7 @@ const SEGMENT_COLORS: Record<string, string> = {
 const SEGMENT_LABELS: Record<string, string> = {
   champions: 'Campeoes',
   loyal: 'Fieis',
-  at_risk: 'Em Risco',
+  atRisk: 'Em Risco',
   lost: 'Perdidos',
   new: 'Novos',
 };

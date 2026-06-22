@@ -76,7 +76,7 @@ export default function ReviewOrder() {
     );
   }
 
-  if (canReviewData && !canReviewData.can_review) {
+  if (canReviewData && !canReviewData.canReview) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] p-6 text-center">
         <Star className="w-12 h-12 text-gray-300 mb-4" />
@@ -131,7 +131,7 @@ export default function ReviewOrder() {
         <div className="bg-white rounded-2xl border border-gray-100 p-4 mb-6">
           <div className="flex justify-between items-center mb-2">
             <span className="text-sm font-medium text-gray-700">
-              Pedido #{order.order_number}
+              Pedido #{order.orderNumber}
             </span>
             <span className="text-sm font-bold text-gray-900">
               {formatPrice(order.total)}
@@ -139,7 +139,7 @@ export default function ReviewOrder() {
           </div>
           {order.items && (
             <p className="text-xs text-gray-500">
-              {order.items.map((i: any) => i.product_name).join(', ')}
+              {order.items.map((i: any) => i.productName).join(', ')}
             </p>
           )}
         </div>

@@ -52,7 +52,7 @@ export default function Favorites() {
               const hasVariations = product.variations && product.variations.length > 0;
               const minPrice = hasVariations
                 ? Math.min(...product.variations.map((v: any) => v.price))
-                : product.base_price;
+                : product.basePrice;
 
               return (
                 <Link
@@ -95,9 +95,9 @@ export default function Favorites() {
                     </div>
                   </div>
                   <div className="w-28 h-28 flex-shrink-0 bg-gray-100 overflow-hidden">
-                    {(product.image_url || product.category?.image_url) ? (
+                    {(product.imageUrl || product.category?.imageUrl) ? (
                       <img
-                        src={product.image_url || product.category?.image_url}
+                        src={product.imageUrl || product.category?.imageUrl}
                         alt={product.name}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />

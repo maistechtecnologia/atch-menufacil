@@ -60,10 +60,10 @@ function serializeEdges(edges: Edge[]) {
 }
 
 const VALID_NODE_TYPES = new Set([
-  'trigger', 'send_message', 'send_media', 'send_menu_link',
-  'send_menu', 'send_payment', 'delay', 'wait_input', 'condition',
-  'check_hours', 'check_customer', 'check_payment_method',
-  'lookup_order', 'transfer_human',
+  'trigger', 'sendMessage', 'sendMedia', 'sendMenuLink',
+  'sendMenu', 'sendPayment', 'delay', 'waitInput', 'condition',
+  'checkHours', 'checkCustomer', 'checkPaymentMethod',
+  'lookupOrder', 'transferHuman',
 ]);
 
 /** Ensure every node loaded from API has a valid position and type */
@@ -127,7 +127,7 @@ export default function FlowEditor() {
       setNodes(sanitizeNodes(flow.nodes));
       setEdges(sanitizeEdges(flow.edges));
       setFlowName(flow.name || '');
-      setIsActive(flow.is_active || false);
+      setIsActive(flow.isActive || false);
       setReady(true);
     }
   }, [flow, setNodes, setEdges]);
@@ -212,17 +212,17 @@ export default function FlowEditor() {
     if (!id) return;
 
     const triggerNode = nodes.find((n) => n.type === 'trigger');
-    const triggerType = (triggerNode?.data?.trigger_type as string) || 'message_received';
-    const triggerConfig = (triggerNode?.data?.trigger_config as Record<string, unknown>) || {};
+    const triggerType = (triggerNode?.data?.triggerType as string) || 'messageReceived';
+    const triggerConfig = (triggerNode?.data?.triggerConfig as Record<string, unknown>) || {};
 
     try {
       await updateFlow({
         id,
         data: {
           name: flowName,
-          is_active: isActive,
-          trigger_type: triggerType,
-          trigger_config: triggerConfig,
+          isActive: isActive,
+          triggerType: triggerType,
+          triggerConfig: triggerConfig,
           nodes: serializeNodes(nodes),
           edges: serializeEdges(edges),
         },

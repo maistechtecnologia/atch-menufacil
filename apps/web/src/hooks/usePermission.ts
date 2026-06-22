@@ -1,6 +1,6 @@
 import { useAppSelector } from '@/store/hooks';
 
-const FULL_ACCESS_ROLES = ['super_admin', 'SUPER_ADMIN'];
+const FULL_ACCESS_ROLES = ['super_admin', 'SUPER_ADMIN', 'admin', 'ADMIN'];
 
 export function usePermission() {
   const { user, permissions, modules } = useAppSelector((s) => s.adminAuth);
@@ -23,6 +23,7 @@ export function usePermission() {
   };
 
   const hasModule = (moduleKey: string): boolean => {
+    if (hasFullAccess) return true;
     return modules.includes(moduleKey);
   };
 

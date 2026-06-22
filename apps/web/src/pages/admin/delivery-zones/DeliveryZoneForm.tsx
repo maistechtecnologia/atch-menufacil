@@ -35,8 +35,8 @@ export default function DeliveryZoneForm() {
     defaultValues: {
       name: '',
       fee: 0,
-      min_delivery_time: 0,
-      max_delivery_time: 0,
+      minDeliveryTime: 0,
+      maxDeliveryTime: 0,
       neighborhoods: [],
     },
   });
@@ -48,8 +48,8 @@ export default function DeliveryZoneForm() {
       reset({
         name: zone.name ?? '',
         fee: zone.fee ?? 0,
-        min_delivery_time: zone.min_delivery_time ?? 0,
-        max_delivery_time: zone.max_delivery_time ?? 0,
+        minDeliveryTime: zone.minDeliveryTime ?? 0,
+        maxDeliveryTime: zone.maxDeliveryTime ?? 0,
         neighborhoods: zone.neighborhoods ?? [],
       });
     }
@@ -147,7 +147,7 @@ export default function DeliveryZoneForm() {
           </FormField>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <FormField control={control} name="min_delivery_time" label="Tempo mínimo (min)" required>
+            <FormField control={control} name="minDeliveryTime" label="Tempo mínimo (min)" required>
               {(field) => (
                 <Input
                   {...field}
@@ -158,7 +158,7 @@ export default function DeliveryZoneForm() {
               )}
             </FormField>
 
-            <FormField control={control} name="max_delivery_time" label="Tempo máximo (min)" required>
+            <FormField control={control} name="maxDeliveryTime" label="Tempo máximo (min)" required>
               {(field) => (
                 <Input
                   {...field}

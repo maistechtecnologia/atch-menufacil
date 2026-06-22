@@ -3,16 +3,16 @@ import { z } from 'zod';
 export const couponSchema = z
   .object({
     code: z.string().min(1, 'Código obrigatório').toUpperCase(),
-    discount_type: z.enum(['percent', 'fixed']),
-    discount_value: z.coerce.number().min(0.01, 'Valor obrigatório'),
-    min_order: z.coerce.number().min(0).nullable().optional(),
-    max_uses: z.coerce.number().int().min(1).nullable().optional(),
-    valid_from: z.string().min(1, 'Data inicial obrigatória'),
-    valid_until: z.string().min(1, 'Data final obrigatória'),
+    discountType: z.enum(['percent', 'fixed']),
+    discountValue: z.coerce.number().min(0.01, 'Valor obrigatório'),
+    minOrder: z.coerce.number().min(0).nullable().optional(),
+    maxUses: z.coerce.number().int().min(1).nullable().optional(),
+    validFrom: z.string().min(1, 'Data inicial obrigatória'),
+    validUntil: z.string().min(1, 'Data final obrigatória'),
   })
-  .refine((data) => new Date(data.valid_until) > new Date(data.valid_from), {
+  .refine((data) => new Date(data.validUntil) > new Date(data.validFrom), {
     message: 'Data final deve ser posterior a data inicial',
-    path: ['valid_until'],
+    path: ['validUntil'],
   });
 
 export type CouponFormData = z.infer<typeof couponSchema>;

@@ -72,7 +72,7 @@ export default function ProductDetail() {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const tenant = useAppSelector((state) => state.tenant.tenant);
-  const isClosed = tenant && !tenant.is_open;
+  const isClosed = tenant && !tenant.isOpen;
 
   const { data: product, isLoading } = useGetStorefrontProductQuery(
     { slug: slug!, productId: productId! },
@@ -89,8 +89,8 @@ export default function ProductDetail() {
   const [errors, setErrors] = useState<string[]>([]);
   const [showErrors, setShowErrors] = useState(false);
 
-  const minVariations = product?.min_variations ?? 0;
-  const maxVariations = product?.max_variations ?? 0;
+  const minVariations = product?.minVariations ?? 0;
+  const maxVariations = product?.maxVariations ?? 0;
   const isMultiSelect = maxVariations > 1;
   const isSingleSelect = !isMultiSelect;
   const hasVariations = product?.variations && product.variations.length > 0;
@@ -168,10 +168,10 @@ export default function ProductDetail() {
 
   const getBasePrice = () => {
     if (!product) return 0;
-    if (selectedVariations.size === 0) return Number(product.base_price);
+    if (selectedVariations.size === 0) return Number(product.basePrice);
 
     if (isMultiSelect && totalSelectedParts > 0) {
-      const basePrice = Number(product.base_price);
+      const basePrice = Number(product.basePrice);
       let maxVarPrice = 0;
       for (const [varId] of selectedVariations) {
         const variation = product.variations?.find((v: any) => v.id === varId);
@@ -187,7 +187,7 @@ export default function ProductDetail() {
       ?.filter((v: any) => selectedVariations.has(v.id))
       .map((v: any) => Number(v.price)) || [];
 
-    if (selectedPrices.length === 0) return Number(product.base_price);
+    if (selectedPrices.length === 0) return Number(product.basePrice);
     return selectedPrices[0];
   };
 
@@ -233,12 +233,12 @@ export default function ProductDetail() {
       }
     }
 
-    if (product?.extra_groups) {
-      for (const group of product.extra_groups) {
-        if (group.is_required) {
+    if (product?.extraGroups) {
+      for (const group of product.extraGroups) {
+        if (group.isRequired) {
           const selectedInGroup = group.extras.filter((e: any) => selectedExtras.has(e.id)).length;
-          if (selectedInGroup < (group.min_select || 1)) {
-            errs.push(`Selecione pelo menos ${group.min_select || 1} item em "${group.name}"`);
+          if (selectedInGroup < (group.minSelect || 1)) {
+            errs.push(`Selecione pelo menos ${group.minSelect || 1} item em "${group.name}"`);
           }
         }
       }
@@ -282,14 +282,14 @@ export default function ProductDetail() {
 
     dispatch(
       addItem({
-        product_id: product.id,
-        product_name: product.name,
-        product_image: product.image_url || product.category?.image_url,
-        variation_id: variationId,
-        variation_ids: variationIds,
-        variation_name: variationName,
-        variation_quantities: variationQuantities,
-        unit_price: getBasePrice(),
+        productId: product.id,
+        productName: product.name,
+        productImage: product.imageUrl || product.category?.imageUrl,
+        variationId: variationId,
+        variationIds: variationIds,
+        variationName: variationName,
+        variationQuantities: variationQuantities,
+        unitPrice: getBasePrice(),
         quantity,
         extras,
         notes: notes.trim() || undefined,
@@ -348,9 +348,9 @@ export default function ProductDetail() {
             isClosed && 'grayscale',
           )}
         >
-          {product.image_url || product.category?.image_url ? (
+          {product.imageUrl || product.category?.imageUrl ? (
             <img
-              src={product.image_url || product.category?.image_url}
+              src={product.imageUrl || product.category?.imageUrl}
               alt={product.name}
               className="w-full h-full object-cover"
             />
@@ -387,8 +387,8 @@ export default function ProductDetail() {
               <Lock className="w-5 h-5 text-gray-400 shrink-0" />
               <div>
                 <p className="text-sm font-bold text-gray-800">Estabelecimento fechado</p>
-                {tenant?.next_open_label && (
-                  <p className="text-xs text-gray-500 mt-0.5">Abre {tenant.next_open_label}</p>
+                {tenant?.nextOpenLabel && (
+                  <p className="text-xs text-gray-500 mt-0.5">Abre {tenant.nextOpenLabel}</p>
                 )}
               </div>
             </div>
@@ -576,17 +576,17 @@ export default function ProductDetail() {
       )}
 
       {/* ── Extra groups ── */}
-      {product.extra_groups &&
-        product.extra_groups.length > 0 &&
-        product.extra_groups.map((group: any) => (
+      {product.extraGroups &&
+        product.extraGroups.length > 0 &&
+        product.extraGroups.map((group: any) => (
           <section key={group.id} className="px-4 pt-7">
             <SectionHeader
               title={group.name}
-              required={group.is_required}
+              required={group.isRequired}
               subtitle={
-                group.is_required
-                  ? `Selecione de ${group.min_select} a ${group.max_select}`
-                  : `Até ${group.max_select} ${group.max_select === 1 ? 'item' : 'itens'}`
+                group.isRequired
+                  ? `Selecione de ${group.minSelect} a ${group.maxSelect}`
+                  : `Até ${group.maxSelect} ${group.maxSelect === 1 ? 'item' : 'itens'}`
               }
             />
             <div className="space-y-2">
@@ -699,9 +699,9 @@ export default function ProductDetail() {
             /* Store closed state */
             <div className="w-full text-center px-6 py-3.5 rounded-xl bg-gray-100 text-gray-500 font-semibold text-sm">
               <p className="font-bold">Loja fechada</p>
-              {tenant?.next_open_label && (
+              {tenant?.nextOpenLabel && (
                 <p className="text-xs font-medium mt-0.5 text-gray-400">
-                  Abre {tenant.next_open_label}
+                  Abre {tenant.nextOpenLabel}
                 </p>
               )}
             </div>

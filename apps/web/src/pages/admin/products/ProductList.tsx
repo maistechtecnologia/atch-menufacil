@@ -122,9 +122,9 @@ function SortableRow({ product, onDelete, categoriesMap, selected, onToggleSelec
       {/* Product name + image */}
       <td className="px-4 py-3.5">
         <div className="flex items-center gap-3">
-          {product.image_url ? (
+          {product.imageUrl ? (
             <img
-              src={product.image_url}
+              src={product.imageUrl}
               alt={product.name}
               className="w-9 h-9 rounded-lg object-cover flex-shrink-0 ring-1 ring-border"
             />
@@ -141,19 +141,19 @@ function SortableRow({ product, onDelete, categoriesMap, selected, onToggleSelec
 
       {/* Category */}
       <td className="px-4 py-3.5 text-sm text-muted-foreground">
-        {categoriesMap[product.category_id] ?? (
+        {categoriesMap[product.categoryId] ?? (
           <span className="text-muted-foreground/40 italic text-xs">Sem categoria</span>
         )}
       </td>
 
       {/* Price */}
       <td className="px-4 py-3.5 text-sm font-semibold text-foreground tabular-nums">
-        {formatPrice(product.base_price)}
+        {formatPrice(product.basePrice)}
       </td>
 
       {/* Status badge */}
       <td className="px-4 py-3.5">
-        {product.is_active ? (
+        {product.isActive ? (
           <Badge variant="success">
             <Eye className="w-3 h-3" />
             Ativo
@@ -223,9 +223,9 @@ export default function ProductList() {
       result = result.filter((p: any) => p.name?.toLowerCase().includes(term));
     }
     if (categoryFilter) {
-      result = result.filter((p: any) => p.category_id === categoryFilter);
+      result = result.filter((p: any) => p.categoryId === categoryFilter);
     }
-    result.sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+    result.sort((a: any, b: any) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
     return result;
   }, [products, search, categoryFilter]);
 
@@ -246,7 +246,7 @@ export default function ProductList() {
       const reordered = arrayMove(filtered, oldIndex, newIndex);
       const items = reordered.map((p: any, index: number) => ({
         id: p.id,
-        sort_order: index,
+        sortOrder: index,
       }));
 
       reorderProducts({ items });
@@ -321,10 +321,10 @@ export default function ProductList() {
     }
     try {
       await bulkAction({
-        action: 'adjust_price',
+        action: 'adjustPrice',
         ids: selectedIds,
         value,
-        adjustment_type: adjustmentType,
+        adjustmentType: adjustmentType,
       }).unwrap();
       notify.success(`Preço de ${selectedIds.length} produto(s) atualizado!`);
       setSelectedIds([]);
@@ -341,7 +341,7 @@ export default function ProductList() {
     return products
       .filter((p: any) => selectedIds.includes(p.id))
       .map((p: any) => {
-        const currentPrice = Number(p.base_price);
+        const currentPrice = Number(p.basePrice);
         let newPrice: number;
         if (adjustmentType === 'percent') {
           newPrice = currentPrice * (1 + value / 100);

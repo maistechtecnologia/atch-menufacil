@@ -6,17 +6,17 @@ import { formatPhone } from './formatPhone';
 
 interface OrderItem {
   quantity: number;
-  product_name?: string;
+  productName?: string;
   product?: { name?: string };
   name?: string;
-  variation_name?: string;
+  variationName?: string;
   variation?: { name?: string };
-  unit_price?: number;
+  unitPrice?: number;
   price?: number;
   extras?: Array<{
-    extra_name?: string;
+    extraName?: string;
     name?: string;
-    extra_price?: number;
+    extraPrice?: number;
     price?: number;
   }>;
   notes?: string;
@@ -24,18 +24,18 @@ interface OrderItem {
 
 interface PrintableOrder {
   id: string;
-  order_number?: number;
-  order_type?: string;
-  created_at?: string;
+  orderNumber?: number;
+  orderType?: string;
+  createdAt?: string;
   customer?: { name?: string; phone?: string };
   items?: OrderItem[];
   subtotal?: number;
-  delivery_fee?: number;
+  deliveryFee?: number;
   discount?: number;
   total?: number;
-  payment_method?: string;
-  change_for?: number;
-  address_snapshot?: {
+  paymentMethod?: string;
+  changeFor?: number;
+  addressSnapshot?: {
     street?: string;
     number?: string;
     complement?: string;
@@ -99,8 +99,8 @@ export interface ReceiptSection {
 export const DEFAULT_RECEIPT_SECTIONS: ReceiptSection[] = [
   { id: 'header', label: 'Cabecalho (nome do estabelecimento)', enabled: true },
   { id: 'datetime', label: 'Data e hora', enabled: true },
-  { id: 'order_number', label: 'Número do pedido', enabled: true },
-  { id: 'order_type', label: 'Tipo do pedido (delivery/retirada/mesa)', enabled: true },
+  { id: 'orderNumber', label: 'Número do pedido', enabled: true },
+  { id: 'orderType', label: 'Tipo do pedido (delivery/retirada/mesa)', enabled: true },
   { id: 'table', label: 'Número da mesa', enabled: true },
   { id: 'customer', label: 'Dados do cliente (nome/telefone)', enabled: true },
   { id: 'items', label: 'Itens do pedido', enabled: true },
@@ -361,13 +361,13 @@ function buildReceipt(order: PrintableOrder, tenantName?: string): string {
 
   lines.push(CMD.INIT);
 
-  const orderNum = String(order.order_number || order.id.slice(0, 8));
-  const orderType = ORDER_TYPE_LABELS[order.order_type || ''] || '';
+  const orderNum = String(order.orderNumber || order.id.slice(0, 8));
+  const orderType = ORDER_TYPE_LABELS[order.orderType || ''] || '';
   const subtotal = Number(order.subtotal || 0);
-  const deliveryFee = Number(order.delivery_fee || 0);
+  const deliveryFee = Number(order.deliveryFee || 0);
   const discount = Number(order.discount || 0);
   const total = Number(order.total || 0);
-  const changeFor = Number(order.change_for || 0);
+  const changeFor = Number(order.changeFor || 0);
 
   // Build sections in configured order
   for (const section of sectionOrder) {
@@ -383,12 +383,12 @@ function buildReceipt(order: PrintableOrder, tenantName?: string): string {
 
       case 'datetime':
         lines.push(CMD.ALIGN_CENTER);
-        if (order.created_at) {
-          lines.push(new Date(order.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }));
+        if (order.createdAt) {
+          lines.push(new Date(order.createdAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }));
         }
         break;
 
-      case 'order_number':
+      case 'orderNumber':
         lines.push(CMD.ALIGN_CENTER);
         lines.push('');
         lines.push(CMD.DOUBLE_BOTH);
@@ -397,7 +397,7 @@ function buildReceipt(order: PrintableOrder, tenantName?: string): string {
         lines.push(CMD.NORMAL);
         break;
 
-      case 'order_type':
+      case 'orderType':
         if (orderType) {
           lines.push(CMD.ALIGN_CENTER);
           lines.push(CMD.BOLD_ON);
@@ -407,7 +407,7 @@ function buildReceipt(order: PrintableOrder, tenantName?: string): string {
         break;
 
       case 'table':
-        if (order.order_type === 'dine_in' && order.table?.number) {
+        if (order.orderType === 'dine_in' && order.table?.number) {
           lines.push(CMD.ALIGN_CENTER);
           lines.push(CMD.DOUBLE_BOTH);
           lines.push(`MESA #${order.table.number}`);
@@ -430,16 +430,16 @@ function buildReceipt(order: PrintableOrder, tenantName?: string): string {
         lines.push(CMD.BOLD_OFF);
         lines.push(CMD.DASH);
         for (const item of order.items || []) {
-          const name = item.product_name || item.product?.name || item.name || 'Produto';
-          const unitPrice = Number(item.unit_price || item.price || 0);
-          const extrasTotal = (item.extras || []).reduce((s, e) => s + Number(e.extra_price || e.price || 0), 0);
+          const name = item.productName || item.product?.name || item.name || 'Produto';
+          const unitPrice = Number(item.unitPrice || item.price || 0);
+          const extrasTotal = (item.extras || []).reduce((s, e) => s + Number(e.extraPrice || e.price || 0), 0);
           const lineTotal = (unitPrice + extrasTotal) * (item.quantity || 1);
           lines.push(CMD.BOLD_ON);
           lines.push(formatLine(`${item.quantity}x ${name}`, formatPrice(lineTotal), w));
           lines.push(CMD.BOLD_OFF);
-          const variation = item.variation_name || item.variation?.name;
+          const variation = item.variationName || item.variation?.name;
           if (variation) lines.push(`   ${variation}`);
-          if (item.extras?.length) { for (const e of item.extras) lines.push(`   + ${e.extra_name || e.name}`); }
+          if (item.extras?.length) { for (const e of item.extras) lines.push(`   + ${e.extraName || e.name}`); }
           if (item.notes) lines.push(`   OBS: ${item.notes}`);
         }
         break;
@@ -461,7 +461,7 @@ function buildReceipt(order: PrintableOrder, tenantName?: string): string {
       case 'payment':
         lines.push(CMD.ALIGN_LEFT);
         lines.push('');
-        lines.push(formatLine('Pagamento:', PAYMENT_LABELS[order.payment_method || ''] || order.payment_method || '-', w));
+        lines.push(formatLine('Pagamento:', PAYMENT_LABELS[order.paymentMethod || ''] || order.paymentMethod || '-', w));
         break;
 
       case 'change':
@@ -473,8 +473,8 @@ function buildReceipt(order: PrintableOrder, tenantName?: string): string {
         break;
 
       case 'address':
-        if (order.order_type === 'delivery' && order.address_snapshot) {
-          const a = order.address_snapshot;
+        if (order.orderType === 'delivery' && order.addressSnapshot) {
+          const a = order.addressSnapshot;
           lines.push('');
           lines.push(CMD.ALIGN_LEFT);
           lines.push(CMD.LINE);
@@ -571,10 +571,10 @@ export function printOrderBrowser(order: PrintableOrder, tenantName?: string) {
   const printWindow = window.open('', '_blank');
   if (!printWindow) return;
 
-  const orderNum = order.order_number || order.id.slice(0, 8);
-  const orderType = ORDER_TYPE_LABELS[order.order_type || ''] || '';
-  const date = order.created_at
-    ? new Date(order.created_at).toLocaleString('pt-BR', {
+  const orderNum = order.orderNumber || order.id.slice(0, 8);
+  const orderType = ORDER_TYPE_LABELS[order.orderType || ''] || '';
+  const date = order.createdAt
+    ? new Date(order.createdAt).toLocaleString('pt-BR', {
         day: '2-digit',
         month: '2-digit',
         year: '2-digit',
@@ -585,14 +585,14 @@ export function printOrderBrowser(order: PrintableOrder, tenantName?: string) {
 
   const itemsHtml = (order.items || [])
     .map((item) => {
-      const name = item.product_name || item.product?.name || item.name || 'Produto';
-      const unitPrice = Number(item.unit_price || item.price || 0);
+      const name = item.productName || item.product?.name || item.name || 'Produto';
+      const unitPrice = Number(item.unitPrice || item.price || 0);
       const extrasTotal = (item.extras || []).reduce(
-        (s, e) => s + Number(e.extra_price || e.price || 0),
+        (s, e) => s + Number(e.extraPrice || e.price || 0),
         0,
       );
       const lineTotal = (unitPrice + extrasTotal) * (item.quantity || 1);
-      const variation = item.variation_name || item.variation?.name;
+      const variation = item.variationName || item.variation?.name;
 
       let html = `<tr>
         <td style="text-align:left;padding:2px 0;"><strong>${item.quantity}x</strong> ${name}</td>
@@ -602,7 +602,7 @@ export function printOrderBrowser(order: PrintableOrder, tenantName?: string) {
         html += `<tr><td colspan="2" style="padding:0 0 0 16px;font-size:11px;color:#555;">  ${variation}</td></tr>`;
       }
       if (item.extras && item.extras.length > 0) {
-        html += `<tr><td colspan="2" style="padding:0 0 0 16px;font-size:11px;color:#555;">  ${item.extras.map((e) => `+ ${e.extra_name || e.name}`).join(', ')}</td></tr>`;
+        html += `<tr><td colspan="2" style="padding:0 0 0 16px;font-size:11px;color:#555;">  ${item.extras.map((e) => `+ ${e.extraName || e.name}`).join(', ')}</td></tr>`;
       }
       if (item.notes) {
         html += `<tr><td colspan="2" style="padding:0 0 2px 16px;font-size:11px;font-style:italic;color:#777;">  Obs: ${item.notes}</td></tr>`;
@@ -612,14 +612,14 @@ export function printOrderBrowser(order: PrintableOrder, tenantName?: string) {
     .join('');
 
   const subtotal = Number(order.subtotal || 0);
-  const deliveryFee = Number(order.delivery_fee || 0);
+  const deliveryFee = Number(order.deliveryFee || 0);
   const discount = Number(order.discount || 0);
   const total = Number(order.total || 0);
-  const changeFor = Number(order.change_for || 0);
+  const changeFor = Number(order.changeFor || 0);
 
   let addressHtml = '';
-  if (order.order_type === 'delivery' && order.address_snapshot) {
-    const a = order.address_snapshot;
+  if (order.orderType === 'delivery' && order.addressSnapshot) {
+    const a = order.addressSnapshot;
     addressHtml = `<div style="margin:8px 0;padding:6px 0;border-top:1px dashed #000;">
       <strong>Endereço:</strong><br/>
       ${a.street || ''}${a.number ? `, ${a.number}` : ''}<br/>
@@ -628,7 +628,7 @@ export function printOrderBrowser(order: PrintableOrder, tenantName?: string) {
   }
 
   let tableHtml = '';
-  if (order.order_type === 'dine_in' && order.table?.number) {
+  if (order.orderType === 'dine_in' && order.table?.number) {
     tableHtml = `<div style="text-align:center;font-size:16px;font-weight:bold;margin:4px 0;">MESA #${order.table.number}</div>`;
   }
 
@@ -656,7 +656,7 @@ export function printOrderBrowser(order: PrintableOrder, tenantName?: string) {
     ${discount > 0 ? `<tr><td>Desconto</td><td style="text-align:right;color:green;">-${formatPrice(discount)}</td></tr>` : ''}
     <tr class="total-row"><td style="border-top:1px dashed #000;padding-top:6px;">TOTAL</td><td style="text-align:right;border-top:1px dashed #000;padding-top:6px;">${formatPrice(total)}</td></tr>
   </table>
-  <div style="margin-top:6px;"><strong>Pagamento:</strong> ${PAYMENT_LABELS[order.payment_method || ''] || order.payment_method || '-'}</div>
+  <div style="margin-top:6px;"><strong>Pagamento:</strong> ${PAYMENT_LABELS[order.paymentMethod || ''] || order.paymentMethod || '-'}</div>
   ${changeFor > 0 ? `<div><strong>Troco para:</strong> ${formatPrice(changeFor)} (troco: ${formatPrice(changeFor - total)})</div>` : ''}
   ${addressHtml}
   ${order.notes ? `<div class="divider"></div><div><strong>Obs:</strong> ${order.notes}</div>` : ''}

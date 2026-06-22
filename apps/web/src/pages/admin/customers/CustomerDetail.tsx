@@ -104,7 +104,7 @@ export default function CustomerDetail() {
               <div className="flex items-center gap-3">
                 <Star className="w-4 h-4 text-amber-500" />
                 <span className="text-sm text-foreground">
-                  <span className="font-semibold">{customer.loyalty_points || 0}</span>{' '}
+                  <span className="font-semibold">{customer.loyaltyPoints || 0}</span>{' '}
                   pontos de fidelidade
                 </span>
               </div>
@@ -113,8 +113,8 @@ export default function CustomerDetail() {
                 <Calendar className="w-4 h-4 text-muted-foreground" />
                 <span className="text-sm text-muted-foreground">
                   Cliente desde{' '}
-                  {customer.created_at
-                    ? new Date(customer.created_at).toLocaleDateString('pt-BR', {
+                  {customer.createdAt
+                    ? new Date(customer.createdAt).toLocaleDateString('pt-BR', {
                         day: '2-digit',
                         month: 'long',
                         year: 'numeric',
@@ -210,7 +210,7 @@ export default function CustomerDetail() {
                       <div>
                         <p className="text-sm text-foreground">{tx.description}</p>
                         <p className="text-xs text-muted-foreground">
-                          {new Date(tx.created_at).toLocaleDateString('pt-BR')}
+                          {new Date(tx.createdAt).toLocaleDateString('pt-BR')}
                         </p>
                       </div>
                     </div>
@@ -258,8 +258,8 @@ export default function CustomerDetail() {
                       {addr.neighborhood}
                       {addr.city ? ` - ${addr.city}` : ''}
                     </p>
-                    {addr.zip_code && (
-                      <p className="text-muted-foreground text-xs mt-1">CEP: {addr.zip_code}</p>
+                    {addr.zipCode && (
+                      <p className="text-muted-foreground text-xs mt-1">CEP: {addr.zipCode}</p>
                     )}
                     {addr.label && (
                       <Badge variant="default" className="mt-2">
@@ -319,12 +319,12 @@ export default function CustomerDetail() {
                               to={`/admin/orders/${order.id}`}
                               className="font-medium text-primary hover:underline"
                             >
-                              #{order.order_number}
+                              #{order.orderNumber}
                             </Link>
                           </td>
                           <td className="px-4 py-3 text-sm text-muted-foreground">
-                            {order.created_at
-                              ? new Date(order.created_at).toLocaleDateString('pt-BR', {
+                            {order.createdAt
+                              ? new Date(order.createdAt).toLocaleDateString('pt-BR', {
                                   day: '2-digit',
                                   month: '2-digit',
                                   year: '2-digit',

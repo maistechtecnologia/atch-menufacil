@@ -106,7 +106,7 @@ const sidebarGroups: SidebarGroup[] = [
       { to: '/admin/delivery-zones', icon: MapPin, label: 'Zonas de Entrega', module: 'delivery', permission: 'delivery:read' },
       { to: '/admin/delivery-persons', icon: Truck, label: 'Entregadores', module: 'delivery', permission: 'delivery:read' },
       { to: '/admin/delivery-scoreboard', icon: Trophy, label: 'Ranking Entregas', module: 'delivery', permission: 'delivery:read' },
-      { to: '/admin/my-deliveries', icon: Bike, label: 'Minhas Entregas', module: 'delivery_driver', permission: 'delivery_driver:read' },
+      { to: '/admin/my-deliveries', icon: Bike, label: 'Minhas Entregas', module: 'deliveryDriver', permission: 'deliveryDriver:read' },
     ],
   },
   {
@@ -115,7 +115,7 @@ const sidebarGroups: SidebarGroup[] = [
     icon: UtensilsCrossed,
     items: [
       { to: '/admin/tables', icon: LayoutGrid, label: 'Mesas', module: 'dine_in', permission: 'table:read' },
-      { to: '/admin/floor-plan', icon: Map, label: 'Mapa do Salao', module: 'dine_in', permission: 'floor_plan:read' },
+      { to: '/admin/floor-plan', icon: Map, label: 'Mapa do Salao', module: 'dine_in', permission: 'floorPlan:read' },
       { to: '/admin/reservations', icon: CalendarCheck, label: 'Reservas', module: 'dine_in', permission: 'reservation:read' },
     ],
   },
@@ -157,7 +157,7 @@ const sidebarGroups: SidebarGroup[] = [
     label: 'Administracao',
     icon: Settings,
     items: [
-      { to: '/admin/units', icon: Building2, label: 'Unidades', module: 'multi_unit', permission: 'unit:read' },
+      { to: '/admin/units', icon: Building2, label: 'Unidades', module: 'multiUnit', permission: 'unit:read' },
       { to: '/admin/staff', icon: UsersRound, label: 'Equipe', module: null, permission: 'staff:read' },
       { to: '/admin/customization', icon: Palette, label: 'Personalizar', module: null, permission: 'customization:read' },
       { to: '/admin/settings', icon: Settings, label: 'Configuracoes', module: null, permission: 'settings:read' },

@@ -32,7 +32,7 @@ import { useNotify } from '@/hooks/useNotify';
 // ---------------------------------------------------------------------------
 
 interface FloorPlanItem {
-  table_id: string;
+  tableId: string;
   x: number;
   y: number;
   width: number;
@@ -45,8 +45,8 @@ interface FloorPlan {
   id: string;
   name: string;
   layout: FloorPlanItem[];
-  created_at: string;
-  updated_at: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 interface Table {
@@ -55,7 +55,7 @@ interface Table {
   label: string | null;
   capacity: number;
   status: 'available' | 'occupied' | 'reserved' | 'maintenance';
-  is_active: boolean;
+  isActive: boolean;
 }
 
 interface DragState {
@@ -132,8 +132,8 @@ export default function FloorPlanEditor() {
 
   // --- Derived data ---
   const selectedPlan = (floorPlans as FloorPlan[]).find((p) => p.id === selectedPlanId) ?? null;
-  const placedTableIds = new Set(layoutItems.map((item) => item.table_id));
-  const activeTables = (tables as Table[]).filter((t) => t.is_active);
+  const placedTableIds = new Set(layoutItems.map((item) => item.tableId));
+  const activeTables = (tables as Table[]).filter((t) => t.isActive);
   const unplacedTables = activeTables.filter((t) => !placedTableIds.has(t.id));
 
   const getTable = useCallback(
@@ -165,7 +165,7 @@ export default function FloorPlanEditor() {
       const canvas = canvasRef.current;
       if (!canvas) return;
 
-      const item = layoutItems.find((i) => i.table_id === tableId);
+      const item = layoutItems.find((i) => i.tableId === tableId);
       if (!item) return;
 
       const rect = canvas.getBoundingClientRect();
@@ -189,7 +189,7 @@ export default function FloorPlanEditor() {
 
       setLayoutItems((prev) =>
         prev.map((item) =>
-          item.table_id === dragState.tableId
+          item.tableId === dragState.tableId
             ? { ...item, x: Math.round(newX), y: Math.round(newY) }
             : item,
         ),
@@ -207,7 +207,7 @@ export default function FloorPlanEditor() {
   const handleAddToCanvas = useCallback(
     (tableId: string) => {
       const newItem: FloorPlanItem = {
-        table_id: tableId,
+        tableId: tableId,
         x: 40 + (layoutItems.length % 5) * 100,
         y: 40 + Math.floor(layoutItems.length / 5) * 100,
         width: DEFAULT_ITEM_SIZE,
@@ -223,7 +223,7 @@ export default function FloorPlanEditor() {
 
   const handleRemoveFromCanvas = useCallback(
     (tableId: string) => {
-      setLayoutItems((prev) => prev.filter((item) => item.table_id !== tableId));
+      setLayoutItems((prev) => prev.filter((item) => item.tableId !== tableId));
       if (selectedTableId === tableId) setSelectedTableId(null);
       setHasUnsavedChanges(true);
     },
@@ -234,7 +234,7 @@ export default function FloorPlanEditor() {
     (tableId: string) => {
       setLayoutItems((prev) =>
         prev.map((item) =>
-          item.table_id === tableId
+          item.tableId === tableId
             ? { ...item, shape: item.shape === 'rectangle' ? 'circle' : 'rectangle' }
             : item,
         ),
@@ -284,7 +284,7 @@ export default function FloorPlanEditor() {
   // --- Selected table info ---
   const selectedTable = selectedTableId ? getTable(selectedTableId) : null;
   const selectedItem = selectedTableId
-    ? layoutItems.find((i) => i.table_id === selectedTableId)
+    ? layoutItems.find((i) => i.tableId === selectedTableId)
     : null;
 
   return (
@@ -397,16 +397,16 @@ export default function FloorPlanEditor() {
 
               {/* Rendered table shapes */}
               {layoutItems.map((item) => {
-                const table = getTable(item.table_id);
+                const table = getTable(item.tableId);
                 if (!table) return null;
 
                 const colors = STATUS_COLORS[table.status];
-                const isSelected = selectedTableId === item.table_id;
-                const isDragging = dragState?.tableId === item.table_id;
+                const isSelected = selectedTableId === item.tableId;
+                const isDragging = dragState?.tableId === item.tableId;
 
                 return (
                   <div
-                    key={item.table_id}
+                    key={item.tableId}
                     className={cn(
                       'absolute flex flex-col items-center justify-center border-2 transition-shadow duration-150',
                       colors.bg,
@@ -422,10 +422,10 @@ export default function FloorPlanEditor() {
                       width: item.width,
                       height: item.height,
                     }}
-                    onMouseDown={(e) => handleMouseDown(e, item.table_id)}
+                    onMouseDown={(e) => handleMouseDown(e, item.tableId)}
                     onClick={(e) => {
                       e.stopPropagation();
-                      setSelectedTableId(item.table_id);
+                      setSelectedTableId(item.tableId);
                     }}
                   >
                     <span

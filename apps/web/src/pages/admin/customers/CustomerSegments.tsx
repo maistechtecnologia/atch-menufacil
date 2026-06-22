@@ -15,7 +15,7 @@ import { useGetCustomerSegmentsQuery } from '@/api/adminApi';
 import { cn } from '@/utils/cn';
 import { formatPrice } from '@/utils/formatPrice';
 
-type SegmentType = 'champions' | 'loyal' | 'promising' | 'at_risk' | 'lost';
+type SegmentType = 'champions' | 'loyal' | 'promising' | 'atRisk' | 'lost';
 
 const SEGMENT_CONFIG: Record<SegmentType, {
   label: string;
@@ -53,7 +53,7 @@ const SEGMENT_CONFIG: Record<SegmentType, {
     borderColor: 'border-green-200',
     dotColor: 'bg-green-500',
   },
-  at_risk: {
+  atRisk: {
     label: 'Em Risco',
     description: 'Diminuiram compras',
     icon: AlertTriangle,
@@ -86,9 +86,9 @@ export default function CustomerSegments() {
   }
 
   const segments = data?.segments;
-  const totalCustomers = data?.total_customers || 0;
+  const totalCustomers = data?.totalCustomers || 0;
 
-  const segmentKeys: SegmentType[] = ['champions', 'loyal', 'promising', 'at_risk', 'lost'];
+  const segmentKeys: SegmentType[] = ['champions', 'loyal', 'promising', 'atRisk', 'lost'];
 
   // Chart data
   const chartData = segmentKeys.map((key) => ({
@@ -238,9 +238,9 @@ export default function CustomerSegments() {
                     </td>
                     <td className="px-4 py-3 text-center">
                       <span className="text-sm text-gray-600">
-                        {customer.recency_days === 999
+                        {customer.recencyDays === 999
                           ? 'Nunca'
-                          : `${customer.recency_days}d atras`}
+                          : `${customer.recencyDays}d atras`}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-center">
@@ -269,7 +269,7 @@ export default function CustomerSegments() {
                 <p className="text-xs text-gray-400 mb-2">{customer.phone}</p>
                 <div className="flex gap-4 text-xs">
                   <span className="text-gray-500">
-                    Recencia: {customer.recency_days === 999 ? 'N/A' : `${customer.recency_days}d`}
+                    Recencia: {customer.recencyDays === 999 ? 'N/A' : `${customer.recencyDays}d`}
                   </span>
                   <span className="text-gray-500">
                     Freq: {customer.frequency}

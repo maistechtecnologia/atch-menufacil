@@ -36,11 +36,11 @@ export default function ReservationRequest() {
       await createReservation({
         slug: slug!,
         data: {
-          customer_name: name.trim(),
-          customer_phone: phone.replace(/\D/g, ''),
-          party_size: parseInt(partySize, 10),
+          customerName: name.trim(),
+          customerPhone: phone.replace(/\D/g, ''),
+          partySize: parseInt(partySize, 10),
           date,
-          time_start: timeStart,
+          timeStart: timeStart,
           notes: notes.trim() || undefined,
         },
       }).unwrap();

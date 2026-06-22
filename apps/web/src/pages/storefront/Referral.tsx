@@ -36,7 +36,7 @@ export default function Referral() {
 
   const referralCode = codeData?.code || '';
   const referralLink = `${window.location.origin}/${slug}/account?ref=${referralCode}`;
-  const totalPoints = referrals.reduce((sum: number, r: any) => sum + (r.points_awarded || 0), 0);
+  const totalPoints = referrals.reduce((sum: number, r: any) => sum + (r.pointsAwarded || 0), 0);
 
   const copyCode = async () => {
     try {
@@ -220,15 +220,15 @@ export default function Referral() {
               {referrals.map((ref: any) => (
                 <li key={ref.id} className="px-4 py-3 flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-gray-900">{ref.referred_name}</p>
+                    <p className="text-sm font-medium text-gray-900">{ref.referredName}</p>
                     <p className="text-xs text-gray-400">
-                      {new Date(ref.created_at).toLocaleDateString('pt-BR')}
+                      {new Date(ref.createdAt).toLocaleDateString('pt-BR')}
                     </p>
                   </div>
                   <div className="text-right">
-                    {ref.reward_given ? (
+                    {ref.rewardGiven ? (
                       <span className="text-xs font-medium text-green-600 bg-green-50 px-2 py-1 rounded-full">
-                        +{ref.points_awarded} pts
+                        +{ref.pointsAwarded} pts
                       </span>
                     ) : (
                       <span className="text-xs font-medium text-yellow-600 bg-yellow-50 px-2 py-1 rounded-full">

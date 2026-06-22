@@ -226,7 +226,7 @@ export default function OrderTracking() {
               Pedido #{order.id.slice(-6).toUpperCase()}
             </h1>
             <p className="text-[11px] text-gray-400 mt-px">
-              {formatDate(order.created_at)}
+              {formatDate(order.createdAt)}
             </p>
           </div>
         </div>
@@ -421,24 +421,24 @@ export default function OrderTracking() {
                     >
                       {item.quantity}x
                     </span>
-                    {item.product_name}
+                    {item.productName}
                   </p>
-                  {item.variation_name && (
+                  {item.variationName && (
                     <p className="text-xs text-gray-400 mt-0.5 ml-[calc(1.5em+0.375rem+0.25rem)]">
-                      {item.variation_name}
+                      {item.variationName}
                     </p>
                   )}
                   {item.extras && item.extras.length > 0 && (
                     <p className="text-xs text-gray-400 mt-0.5 ml-[calc(1.5em+0.375rem+0.25rem)]">
-                      + {item.extras.map((e: any) => e.extra_name || e.name).join(', ')}
+                      + {item.extras.map((e: any) => e.extraName || e.name).join(', ')}
                     </p>
                   )}
                 </div>
                 <span className="text-gray-700 font-semibold whitespace-nowrap tabular-nums">
                   {formatPrice(
-                    (item.unit_price +
+                    (item.unitPrice +
                       (item.extras?.reduce(
-                        (s: number, e: any) => s + (e.extra_price || e.price || 0),
+                        (s: number, e: any) => s + (e.extraPrice || e.price || 0),
                         0,
                       ) || 0)) *
                       item.quantity,
@@ -452,9 +452,9 @@ export default function OrderTracking() {
             <div className="flex justify-between text-sm text-gray-500">
               <span>Taxa de entrega</span>
               <span className="font-medium">
-                {order.delivery_fee === 0
+                {order.deliveryFee === 0
                   ? 'Gratis'
-                  : formatPrice(order.delivery_fee)}
+                  : formatPrice(order.deliveryFee)}
               </span>
             </div>
             <div className="flex justify-between items-center pt-2 border-t border-gray-100">
@@ -471,7 +471,7 @@ export default function OrderTracking() {
       </section>
 
       {/* ── Delivery address ─────────────────────────────────────────── */}
-      {order.address_snapshot && (
+      {order.addressSnapshot && (
         <section className="px-4 pt-4">
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
             <div className="flex items-center gap-2 mb-3">
@@ -479,16 +479,16 @@ export default function OrderTracking() {
               <h2 className="text-[15px] font-bold text-gray-900">Endereço de entrega</h2>
             </div>
             <p className="text-sm text-gray-600 leading-relaxed">
-              {order.address_snapshot.street}, {order.address_snapshot.number}
-              {order.address_snapshot.complement && ` — ${order.address_snapshot.complement}`}
+              {order.addressSnapshot.street}, {order.addressSnapshot.number}
+              {order.addressSnapshot.complement && ` — ${order.addressSnapshot.complement}`}
             </p>
             <p className="text-sm text-gray-600">
-              {order.address_snapshot.neighborhood} — {order.address_snapshot.city}
-              {order.address_snapshot.state && `/${order.address_snapshot.state}`}
+              {order.addressSnapshot.neighborhood} — {order.addressSnapshot.city}
+              {order.addressSnapshot.state && `/${order.addressSnapshot.state}`}
             </p>
-            {order.address_snapshot.zip_code && (
+            {order.addressSnapshot.zipCode && (
               <p className="text-xs text-gray-400 mt-1.5">
-                CEP: {order.address_snapshot.zip_code}
+                CEP: {order.addressSnapshot.zipCode}
               </p>
             )}
           </div>

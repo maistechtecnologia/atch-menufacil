@@ -14,14 +14,14 @@ interface NodeConfigPanelProps {
 }
 
 const CONDITION_FIELDS = [
-  { value: 'store_status', label: 'Status da loja' },
-  { value: 'last_input', label: 'Ultima resposta' },
-  { value: 'customer.is_registered', label: 'Cliente cadastrado' },
-  { value: 'customer.loyalty_points', label: 'Pontos de fidelidade' },
-  { value: 'last_order.total', label: 'Total do pedido' },
-  { value: 'last_order.status', label: 'Status do pedido' },
-  { value: 'current_hour', label: 'Hora atual' },
-  { value: 'current_day', label: 'Dia da semana' },
+  { value: 'storeStatus', label: 'Status da loja' },
+  { value: 'lastInput', label: 'Ultima resposta' },
+  { value: 'customer.isRegistered', label: 'Cliente cadastrado' },
+  { value: 'customer.loyaltyPoints', label: 'Pontos de fidelidade' },
+  { value: 'lastOrder.total', label: 'Total do pedido' },
+  { value: 'lastOrder.status', label: 'Status do pedido' },
+  { value: 'currentHour', label: 'Hora atual' },
+  { value: 'currentDay', label: 'Dia da semana' },
 ];
 
 const CONDITION_OPERATORS = [
@@ -30,30 +30,30 @@ const CONDITION_OPERATORS = [
   { value: 'gt', label: 'Maior que' },
   { value: 'lt', label: 'Menor que' },
   { value: 'contains', label: 'Contém' },
-  { value: 'not_contains', label: 'Não contém' },
+  { value: 'notContains', label: 'Não contém' },
 ];
 
 const CHECK_TYPES = [
-  { value: 'is_registered', label: 'Cadastrado' },
-  { value: 'has_recent_order', label: 'Pedido recente' },
-  { value: 'loyalty_points_gt', label: 'Pontos fidelidade maior que' },
+  { value: 'isRegistered', label: 'Cadastrado' },
+  { value: 'hasRecentOrder', label: 'Pedido recente' },
+  { value: 'loyaltyPointsGt', label: 'Pontos fidelidade maior que' },
 ];
 
 const NODE_TITLES: Record<string, string> = {
   trigger: 'Gatilho',
-  send_message: 'Enviar Mensagem',
-  send_media: 'Enviar Midia',
-  send_menu_link: 'Enviar Cardapio',
+  sendMessage: 'Enviar Mensagem',
+  sendMedia: 'Enviar Midia',
+  sendMenuLink: 'Enviar Cardapio',
   delay: 'Delay',
-  wait_input: 'Aguardar Resposta',
+  waitInput: 'Aguardar Resposta',
   condition: 'Condicao',
-  check_hours: 'Verificar Horario',
-  check_customer: 'Verificar Cliente',
-  lookup_order: 'Consultar Pedido',
-  transfer_human: 'Transferir p/ Atendente',
-  send_menu: 'Menu Interativo',
-  send_payment: 'Enviar Pagamento',
-  check_payment_method: 'Verificar Pagamento',
+  checkHours: 'Verificar Horario',
+  checkCustomer: 'Verificar Cliente',
+  lookupOrder: 'Consultar Pedido',
+  transferHuman: 'Transferir p/ Atendente',
+  sendMenu: 'Menu Interativo',
+  sendPayment: 'Enviar Pagamento',
+  checkPaymentMethod: 'Verificar Pagamento',
 };
 
 function SendMessageConfig({ data, updateData }: { data: Record<string, any>; updateData: (key: string, value: unknown) => void }) {
@@ -89,7 +89,7 @@ function SendMessageConfig({ data, updateData }: { data: Record<string, any>; up
           placeholder="Digite a mensagem ou selecione um template..."
         />
         <p className="text-xs text-muted-foreground mt-1">
-          Variaveis: {'{{customer_name}}'}, {'{{order_number}}'}, {'{{total}}'}, {'{{store_name}}'}, {'{{store_hours_today}}'}, {'{{items_list}}'}
+          Variaveis: {'{{customerName}}'}, {'{{orderNumber}}'}, {'{{total}}'}, {'{{storeName}}'}, {'{{storeHoursToday}}'}, {'{{itemsList}}'}
         </p>
       </div>
     </div>
@@ -147,8 +147,8 @@ function SendMenuConfig({ data, updateData }: { data: Record<string, any>; updat
       <div>
         <label className="text-sm font-medium text-foreground mb-1 block">Texto do botao</label>
         <Input
-          value={(data.button_text as string) || 'Ver opções'}
-          onChange={(e) => updateData('button_text', e.target.value)}
+          value={(data.buttonText as string) || 'Ver opções'}
+          onChange={(e) => updateData('buttonText', e.target.value)}
           placeholder="Ver opções"
         />
       </div>
@@ -157,8 +157,8 @@ function SendMenuConfig({ data, updateData }: { data: Record<string, any>; updat
         <Input
           type="number"
           min={1}
-          value={(data.timeout_minutes as number) || 5}
-          onChange={(e) => updateData('timeout_minutes', parseInt(e.target.value) || 5)}
+          value={(data.timeoutMinutes as number) || 5}
+          onChange={(e) => updateData('timeoutMinutes', parseInt(e.target.value) || 5)}
         />
       </div>
       <div>
@@ -202,7 +202,7 @@ function SendMenuConfig({ data, updateData }: { data: Record<string, any>; updat
           ))}
         </div>
         <p className="text-xs text-muted-foreground mt-2">
-          Apos o cliente selecionar, a resposta ficara disponível em {'{{last_input}}'}.
+          Apos o cliente selecionar, a resposta ficara disponível em {'{{lastInput}}'}.
         </p>
       </div>
     </div>
@@ -227,31 +227,31 @@ export function NodeConfigPanel({ selectedNode, onUpdateNode, onClose, className
   const renderConfig = () => {
     switch (nodeType) {
       case 'trigger': {
-        const triggerType = (data.trigger_type as string) || 'message_received';
+        const triggerType = (data.triggerType as string) || 'messageReceived';
         return (
           <div className="space-y-4">
             <div>
               <label className="text-sm font-medium text-foreground mb-1 block">Tipo de gatilho</label>
               <Select
                 value={triggerType}
-                onChange={(e) => updateData('trigger_type', e.target.value)}
+                onChange={(e) => updateData('triggerType', e.target.value)}
               >
-                <option value="message_received">Mensagem recebida</option>
-                <option value="order_status_changed">Status do pedido alterado</option>
+                <option value="messageReceived">Mensagem recebida</option>
+                <option value="orderStatusChanged">Status do pedido alterado</option>
                 <option value="scheduled">Agendado</option>
-                <option value="new_customer">Novo cliente</option>
+                <option value="newCustomer">Novo cliente</option>
               </Select>
             </div>
-            {triggerType === 'message_received' && (
+            {triggerType === 'messageReceived' && (
               <div>
                 <label className="text-sm font-medium text-foreground mb-1 block">
                   Palavras-chave (separadas por virgula)
                 </label>
                 <Input
-                  value={(data.trigger_config as any)?.keywords?.join(', ') || ''}
+                  value={(data.triggerConfig as any)?.keywords?.join(', ') || ''}
                   onChange={(e) =>
                     updateNestedData(
-                      'trigger_config',
+                      'triggerConfig',
                       'keywords',
                       e.target.value.split(',').map((k: string) => k.trim()).filter(Boolean),
                     )
@@ -264,20 +264,20 @@ export function NodeConfigPanel({ selectedNode, onUpdateNode, onClose, className
               <div>
                 <label className="text-sm font-medium text-foreground mb-1 block">Cron expression</label>
                 <Input
-                  value={(data.trigger_config as any)?.cron || ''}
-                  onChange={(e) => updateNestedData('trigger_config', 'cron', e.target.value)}
+                  value={(data.triggerConfig as any)?.cron || ''}
+                  onChange={(e) => updateNestedData('triggerConfig', 'cron', e.target.value)}
                   placeholder="0 9 * * *"
                 />
               </div>
             )}
-            {triggerType === 'order_status_changed' && (
+            {triggerType === 'orderStatusChanged' && (
               <div>
                 <label className="text-sm font-medium text-foreground mb-1 block">Status (separados por virgula)</label>
                 <Input
-                  value={(data.trigger_config as any)?.statuses?.join(', ') || ''}
+                  value={(data.triggerConfig as any)?.statuses?.join(', ') || ''}
                   onChange={(e) =>
                     updateNestedData(
-                      'trigger_config',
+                      'triggerConfig',
                       'statuses',
                       e.target.value.split(',').map((s: string) => s.trim()).filter(Boolean),
                     )
@@ -290,17 +290,17 @@ export function NodeConfigPanel({ selectedNode, onUpdateNode, onClose, className
         );
       }
 
-      case 'send_message':
+      case 'sendMessage':
         return <SendMessageConfig data={data} updateData={updateData} />;
 
-      case 'send_media':
+      case 'sendMedia':
         return (
           <div className="space-y-4">
             <div>
               <label className="text-sm font-medium text-foreground mb-1 block">URL da midia</label>
               <Input
-                value={(data.media_url as string) || ''}
-                onChange={(e) => updateData('media_url', e.target.value)}
+                value={(data.mediaUrl as string) || ''}
+                onChange={(e) => updateData('mediaUrl', e.target.value)}
                 placeholder="https://..."
               />
             </div>
@@ -331,7 +331,7 @@ export function NodeConfigPanel({ selectedNode, onUpdateNode, onClose, className
           </div>
         );
 
-      case 'wait_input':
+      case 'waitInput':
         return (
           <div className="space-y-4">
             <div>
@@ -339,8 +339,8 @@ export function NodeConfigPanel({ selectedNode, onUpdateNode, onClose, className
               <Input
                 type="number"
                 min={1}
-                value={(data.timeout_minutes as number) || 5}
-                onChange={(e) => updateData('timeout_minutes', parseInt(e.target.value) || 5)}
+                value={(data.timeoutMinutes as number) || 5}
+                onChange={(e) => updateData('timeoutMinutes', parseInt(e.target.value) || 5)}
               />
             </div>
           </div>
@@ -387,15 +387,15 @@ export function NodeConfigPanel({ selectedNode, onUpdateNode, onClose, className
           </div>
         );
 
-      case 'check_customer': {
-        const checkType = (data.check_type as string) || 'is_registered';
+      case 'checkCustomer': {
+        const checkType = (data.checkType as string) || 'isRegistered';
         return (
           <div className="space-y-4">
             <div>
               <label className="text-sm font-medium text-foreground mb-1 block">Tipo de verificacao</label>
               <Select
                 value={checkType}
-                onChange={(e) => updateData('check_type', e.target.value)}
+                onChange={(e) => updateData('checkType', e.target.value)}
               >
                 {CHECK_TYPES.map((ct) => (
                   <option key={ct.value} value={ct.value}>
@@ -404,7 +404,7 @@ export function NodeConfigPanel({ selectedNode, onUpdateNode, onClose, className
                 ))}
               </Select>
             </div>
-            {checkType === 'loyalty_points_gt' && (
+            {checkType === 'loyaltyPointsGt' && (
               <div>
                 <label className="text-sm font-medium text-foreground mb-1 block">Valor mínimo de pontos</label>
                 <Input
@@ -419,45 +419,45 @@ export function NodeConfigPanel({ selectedNode, onUpdateNode, onClose, className
         );
       }
 
-      case 'send_menu':
+      case 'sendMenu':
         return <SendMenuConfig data={data} updateData={updateData} />;
 
-      case 'send_payment': {
-        const paymentType = (data.payment_type as string) || 'pix_qrcode';
+      case 'sendPayment': {
+        const paymentType = (data.paymentType as string) || 'pixQrcode';
         return (
           <div className="space-y-4">
             <div>
               <label className="text-sm font-medium text-foreground mb-1 block">Tipo de pagamento</label>
               <Select
                 value={paymentType}
-                onChange={(e) => updateData('payment_type', e.target.value)}
+                onChange={(e) => updateData('paymentType', e.target.value)}
               >
-                <option value="pix_qrcode">PIX QR Code</option>
-                <option value="pix_copy_paste">PIX Copia e Cola</option>
-                <option value="payment_link">Link de Pagamento</option>
+                <option value="pixQrcode">PIX QR Code</option>
+                <option value="pixCopyPaste">PIX Copia e Cola</option>
+                <option value="paymentLink">Link de Pagamento</option>
                 <option value="boleto">Boleto</option>
               </Select>
             </div>
-            {(paymentType === 'pix_qrcode' || paymentType === 'pix_copy_paste') && (
+            {(paymentType === 'pixQrcode' || paymentType === 'pixCopyPaste') && (
               <div>
                 <label className="text-sm font-medium text-foreground mb-1 block">Chave PIX</label>
                 <Input
-                  value={(data.pix_key as string) || ''}
-                  onChange={(e) => updateData('pix_key', e.target.value)}
+                  value={(data.pixKey as string) || ''}
+                  onChange={(e) => updateData('pixKey', e.target.value)}
                   placeholder="CPF, CNPJ, email ou chave aleatoria"
                 />
               </div>
             )}
-            {paymentType === 'payment_link' && (
+            {paymentType === 'paymentLink' && (
               <div>
                 <label className="text-sm font-medium text-foreground mb-1 block">URL do pagamento</label>
                 <Input
-                  value={(data.payment_url as string) || ''}
-                  onChange={(e) => updateData('payment_url', e.target.value)}
+                  value={(data.paymentUrl as string) || ''}
+                  onChange={(e) => updateData('paymentUrl', e.target.value)}
                   placeholder="https://..."
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  Use {'{{order_number}}'} e {'{{total}}'} na URL se suportado pelo gateway.
+                  Use {'{{orderNumber}}'} e {'{{total}}'} na URL se suportado pelo gateway.
                 </p>
               </div>
             )}
@@ -465,8 +465,8 @@ export function NodeConfigPanel({ selectedNode, onUpdateNode, onClose, className
               <div>
                 <label className="text-sm font-medium text-foreground mb-1 block">URL do boleto</label>
                 <Input
-                  value={(data.payment_url as string) || ''}
-                  onChange={(e) => updateData('payment_url', e.target.value)}
+                  value={(data.paymentUrl as string) || ''}
+                  onChange={(e) => updateData('paymentUrl', e.target.value)}
                   placeholder="https://..."
                 />
               </div>
@@ -480,21 +480,21 @@ export function NodeConfigPanel({ selectedNode, onUpdateNode, onClose, className
                 placeholder="Mensagem enviada junto com os dados de pagamento..."
               />
               <p className="text-xs text-muted-foreground mt-1">
-                Variaveis: {'{{customer_name}}'}, {'{{order_number}}'}, {'{{total}}'}, {'{{pix_key}}'}, {'{{payment_url}}'}
+                Variaveis: {'{{customerName}}'}, {'{{orderNumber}}'}, {'{{total}}'}, {'{{pixKey}}'}, {'{{paymentUrl}}'}
               </p>
             </div>
           </div>
         );
       }
 
-      case 'check_payment_method':
+      case 'checkPaymentMethod':
         return (
           <div className="space-y-4">
             <div>
               <label className="text-sm font-medium text-foreground mb-1 block">Método de pagamento</label>
               <Select
-                value={(data.payment_method as string) || 'pix'}
-                onChange={(e) => updateData('payment_method', e.target.value)}
+                value={(data.paymentMethod as string) || 'pix'}
+                onChange={(e) => updateData('paymentMethod', e.target.value)}
               >
                 <option value="pix">PIX</option>
                 <option value="credit_card">Cartão de Crédito</option>
@@ -504,15 +504,15 @@ export function NodeConfigPanel({ selectedNode, onUpdateNode, onClose, className
             </div>
             <p className="text-xs text-muted-foreground">
               Se o pagamento for o método selecionado, segue pela saida &quot;Sim&quot;. Caso contrário, pela saida &quot;Nao&quot;.
-              {'\n'}Para PIX, a chave configurada nas configurações do tenant sera injetada em {'{{pix_key}}'}.
+              {'\n'}Para PIX, a chave configurada nas configurações do tenant sera injetada em {'{{pixKey}}'}.
             </p>
           </div>
         );
 
-      case 'check_hours':
-      case 'lookup_order':
-      case 'send_menu_link':
-      case 'transfer_human':
+      case 'checkHours':
+      case 'lookupOrder':
+      case 'sendMenuLink':
+      case 'transferHuman':
         return (
           <p className="text-sm text-muted-foreground">
             Este componente não possui configurações adicionais.

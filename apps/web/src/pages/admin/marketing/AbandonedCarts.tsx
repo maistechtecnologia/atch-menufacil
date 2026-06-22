@@ -48,7 +48,7 @@ export default function AbandonedCarts() {
               <span className="text-sm text-gray-500">Abandonados</span>
             </div>
             <p className="text-2xl font-bold text-gray-900">
-              {stats.total_abandoned}
+              {stats.totalAbandoned}
             </p>
           </div>
           <div className="bg-white rounded-2xl border border-gray-100 p-4">
@@ -57,7 +57,7 @@ export default function AbandonedCarts() {
               <span className="text-sm text-gray-500">Recuperados</span>
             </div>
             <p className="text-2xl font-bold text-green-600">
-              {stats.total_recovered}
+              {stats.totalRecovered}
             </p>
           </div>
           <div className="bg-white rounded-2xl border border-gray-100 p-4">
@@ -66,7 +66,7 @@ export default function AbandonedCarts() {
               <span className="text-sm text-gray-500">Taxa de Recuperacao</span>
             </div>
             <p className="text-2xl font-bold text-primary">
-              {stats.recovery_rate}%
+              {stats.recoveryRate}%
             </p>
           </div>
           <div className="bg-white rounded-2xl border border-gray-100 p-4">
@@ -75,7 +75,7 @@ export default function AbandonedCarts() {
               <span className="text-sm text-gray-500">Receita Perdida</span>
             </div>
             <p className="text-2xl font-bold text-orange-600">
-              {formatPrice(stats.lost_revenue)}
+              {formatPrice(stats.lostRevenue)}
             </p>
           </div>
         </div>
@@ -120,13 +120,13 @@ export default function AbandonedCarts() {
                   <tr key={cart.id} className="hover:bg-gray-50">
                     <td className="px-4 py-3">
                       <p className="text-sm font-medium text-gray-900">
-                        {cart.customer_name}
+                        {cart.customerName}
                       </p>
-                      <p className="text-xs text-gray-400">{cart.customer_phone}</p>
+                      <p className="text-xs text-gray-400">{cart.customerPhone}</p>
                     </td>
                     <td className="px-4 py-3">
                       <p className="text-sm text-gray-600 max-w-[200px] truncate">
-                        {cart.items_summary}
+                        {cart.itemsSummary}
                       </p>
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -137,11 +137,11 @@ export default function AbandonedCarts() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1 text-sm text-gray-500">
                         <Clock className="w-3.5 h-3.5" />
-                        {timeAgo(cart.created_at)}
+                        {timeAgo(cart.createdAt)}
                       </div>
                     </td>
                     <td className="px-4 py-3 text-center">
-                      {cart.notification_sent ? (
+                      {cart.notificationSent ? (
                         <CheckCircle2 className="w-4 h-4 text-green-500 mx-auto" />
                       ) : (
                         <AlertTriangle className="w-4 h-4 text-yellow-500 mx-auto" />
@@ -159,21 +159,21 @@ export default function AbandonedCarts() {
               <div key={cart.id} className="p-4">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-medium text-gray-900">
-                    {cart.customer_name}
+                    {cart.customerName}
                   </span>
                   <span className="text-sm font-bold text-gray-900">
                     {formatPrice(cart.total)}
                   </span>
                 </div>
                 <p className="text-xs text-gray-500 mb-1 truncate">
-                  {cart.items_summary}
+                  {cart.itemsSummary}
                 </p>
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-gray-400 flex items-center gap-1">
                     <Clock className="w-3 h-3" />
-                    {timeAgo(cart.created_at)}
+                    {timeAgo(cart.createdAt)}
                   </span>
-                  {cart.notification_sent ? (
+                  {cart.notificationSent ? (
                     <span className="text-xs text-green-600 flex items-center gap-1">
                       <CheckCircle2 className="w-3 h-3" />
                       Notificado

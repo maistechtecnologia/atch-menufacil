@@ -44,21 +44,21 @@ export default function Customization() {
     defaultValues: {
       name: '',
       slug: '',
-      primary_color: '#FF6B35',
-      secondary_color: null,
-      accent_color: null,
-      logo_url: null,
-      banner_url: null,
+      primaryColor: '#FF6B35',
+      secondaryColor: null,
+      accentColor: null,
+      logoUrl: null,
+      bannerUrl: null,
     },
   });
 
   const watchedName = watch('name');
   const watchedSlug = watch('slug');
-  const watchedPrimary = watch('primary_color');
-  const watchedSecondary = watch('secondary_color');
-  const watchedAccent = watch('accent_color');
-  const watchedLogo = watch('logo_url');
-  const watchedBanner = watch('banner_url');
+  const watchedPrimary = watch('primaryColor');
+  const watchedSecondary = watch('secondaryColor');
+  const watchedAccent = watch('accentColor');
+  const watchedLogo = watch('logoUrl');
+  const watchedBanner = watch('bannerUrl');
 
   const allColors = [watchedPrimary, watchedSecondary, watchedAccent];
   const activeColors = allColors.filter(Boolean) as string[];
@@ -70,11 +70,11 @@ export default function Customization() {
       reset({
         name: tenant.name ?? '',
         slug: tenant.slug ?? '',
-        primary_color: tenant.primary_color ?? '#FF6B35',
-        secondary_color: tenant.secondary_color ?? null,
-        accent_color: tenant.accent_color ?? null,
-        logo_url: tenant.logo_url ?? null,
-        banner_url: tenant.banner_url ?? null,
+        primaryColor: tenant.primaryColor ?? '#FF6B35',
+        secondaryColor: tenant.secondaryColor ?? null,
+        accentColor: tenant.accentColor ?? null,
+        logoUrl: tenant.logoUrl ?? null,
+        bannerUrl: tenant.bannerUrl ?? null,
       });
     }
   }, [tenant, reset]);
@@ -105,11 +105,11 @@ export default function Customization() {
         data: {
           name: data.name,
           slug: data.slug,
-          primary_color: data.primary_color,
-          secondary_color: data.secondary_color || null,
-          accent_color: data.accent_color || null,
-          logo_url: data.logo_url || null,
-          banner_url: data.banner_url || null,
+          primaryColor: data.primaryColor,
+          secondaryColor: data.secondaryColor || null,
+          accentColor: data.accentColor || null,
+          logoUrl: data.logoUrl || null,
+          bannerUrl: data.bannerUrl || null,
         },
       }).unwrap();
 
@@ -130,9 +130,9 @@ export default function Customization() {
   };
 
   const handleSetColor = (color: string) => {
-    if (activeColorPicker === 'primary') setValue('primary_color', color);
-    else if (activeColorPicker === 'secondary') setValue('secondary_color', color);
-    else if (activeColorPicker === 'accent') setValue('accent_color', color);
+    if (activeColorPicker === 'primary') setValue('primaryColor', color);
+    else if (activeColorPicker === 'secondary') setValue('secondaryColor', color);
+    else if (activeColorPicker === 'accent') setValue('accentColor', color);
   };
 
   const getActivePickerValue = () => {
@@ -271,8 +271,8 @@ export default function Customization() {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          setValue('secondary_color', null);
-                          if (!watchedSecondary) setValue('accent_color', null);
+                          setValue('secondaryColor', null);
+                          if (!watchedSecondary) setValue('accentColor', null);
                           setActiveColorPicker('primary');
                         }}
                         className="ml-1 p-0.5 rounded-full hover:bg-muted transition-colors"
@@ -284,7 +284,7 @@ export default function Customization() {
                     <button
                       type="button"
                       onClick={() => {
-                        setValue('secondary_color', '#006600');
+                        setValue('secondaryColor', '#006600');
                         setActiveColorPicker('secondary');
                       }}
                       className="flex items-center gap-2 px-3 py-2 rounded-xl border-2 border-dashed border-border hover:border-primary hover:bg-primary/5 transition-all"
@@ -315,7 +315,7 @@ export default function Customization() {
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setValue('accent_color', null);
+                            setValue('accentColor', null);
                             setActiveColorPicker('primary');
                           }}
                           className="ml-1 p-0.5 rounded-full hover:bg-muted transition-colors"
@@ -327,7 +327,7 @@ export default function Customization() {
                       <button
                         type="button"
                         onClick={() => {
-                          setValue('accent_color', '#FF0000');
+                          setValue('accentColor', '#FF0000');
                           setActiveColorPicker('accent');
                         }}
                         className="flex items-center gap-2 px-3 py-2 rounded-xl border-2 border-dashed border-border hover:border-primary hover:bg-primary/5 transition-all"
@@ -390,7 +390,7 @@ export default function Customization() {
               </div>
             </div>
             <div className="p-5 space-y-6">
-              <FormField control={control} name="logo_url" label="Logo">
+              <FormField control={control} name="logoUrl" label="Logo">
                 {(field) => (
                   <ImageUpload
                     value={field.value}
@@ -400,7 +400,7 @@ export default function Customization() {
                 )}
               </FormField>
 
-              <FormField control={control} name="banner_url" label="Banner">
+              <FormField control={control} name="bannerUrl" label="Banner">
                 {(field) => (
                   <ImageUpload
                     value={field.value}

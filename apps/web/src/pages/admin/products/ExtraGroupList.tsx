@@ -38,17 +38,17 @@ import { PriceInput } from '@/components/ui/PriceInput';
 
 interface ExtraFormData {
   name: string;
-  min_select: number;
-  max_select: number;
-  is_required: boolean;
+  minSelect: number;
+  maxSelect: number;
+  isRequired: boolean;
   extras: { name: string; price: number }[];
 }
 
 const emptyForm: ExtraFormData = {
   name: '',
-  min_select: 0,
-  max_select: 1,
-  is_required: false,
+  minSelect: 0,
+  maxSelect: 1,
+  isRequired: false,
   extras: [{ name: '', price: 0 }],
 };
 
@@ -81,9 +81,9 @@ export default function ExtraGroupList() {
     setEditingId(group.id);
     setForm({
       name: group.name,
-      min_select: group.min_select ?? 0,
-      max_select: group.max_select ?? 1,
-      is_required: group.is_required ?? false,
+      minSelect: group.minSelect ?? 0,
+      maxSelect: group.maxSelect ?? 1,
+      isRequired: group.isRequired ?? false,
       extras: group.extras?.length
         ? group.extras.map((e: any) => ({ name: e.name, price: Number(e.price) }))
         : [{ name: '', price: 0 }],
@@ -172,10 +172,10 @@ export default function ExtraGroupList() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="font-medium text-foreground">{group.name}</span>
-                      {group.is_required && <Badge variant="warning">Obrigatorio</Badge>}
+                      {group.isRequired && <Badge variant="warning">Obrigatorio</Badge>}
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      {group.extras?.length || 0} extra(s) · Min: {group.min_select} · Max: {group.max_select}
+                      {group.extras?.length || 0} extra(s) · Min: {group.minSelect} · Max: {group.maxSelect}
                     </p>
                     {group.extras?.length > 0 && (
                       <p className="text-xs text-muted-foreground mt-0.5">
@@ -220,8 +220,8 @@ export default function ExtraGroupList() {
               <Input
                 type="number"
                 min={0}
-                value={form.min_select}
-                onChange={(e) => setForm({ ...form, min_select: Number(e.target.value) })}
+                value={form.minSelect}
+                onChange={(e) => setForm({ ...form, minSelect: Number(e.target.value) })}
               />
             </div>
             <div>
@@ -229,16 +229,16 @@ export default function ExtraGroupList() {
               <Input
                 type="number"
                 min={1}
-                value={form.max_select}
-                onChange={(e) => setForm({ ...form, max_select: Number(e.target.value) })}
+                value={form.maxSelect}
+                onChange={(e) => setForm({ ...form, maxSelect: Number(e.target.value) })}
               />
             </div>
           </div>
 
           <div className="flex items-center gap-3">
             <Toggle
-              checked={form.is_required}
-              onChange={(val) => setForm({ ...form, is_required: val, min_select: val ? Math.max(form.min_select, 1) : form.min_select })}
+              checked={form.isRequired}
+              onChange={(val) => setForm({ ...form, isRequired: val, minSelect: val ? Math.max(form.minSelect, 1) : form.minSelect })}
             />
             <span className="text-sm text-foreground">Obrigatorio</span>
           </div>

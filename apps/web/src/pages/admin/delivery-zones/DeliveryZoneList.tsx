@@ -121,7 +121,7 @@ export default function DeliveryZoneList() {
                       {zone.neighborhoods?.length ?? 0} bairro{(zone.neighborhoods?.length ?? 0) !== 1 ? 's' : ''}
                     </td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">
-                      {zone.min_delivery_time}-{zone.max_delivery_time} min
+                      {zone.minDeliveryTime}-{zone.maxDeliveryTime} min
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center justify-end gap-1">

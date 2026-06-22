@@ -18,17 +18,17 @@ import {
 } from '@/api/adminApi';
 
 const TRIGGER_LABELS: Record<string, string> = {
-  message_received: 'Mensagem Recebida',
-  order_status_changed: 'Status do Pedido',
+  messageReceived: 'Mensagem Recebida',
+  orderStatusChanged: 'Status do Pedido',
   scheduled: 'Agendado',
-  new_customer: 'Novo Cliente',
+  newCustomer: 'Novo Cliente',
 };
 
 const TRIGGER_VARIANTS: Record<string, 'default' | 'success' | 'warning' | 'info'> = {
-  message_received: 'info',
-  order_status_changed: 'success',
+  messageReceived: 'info',
+  orderStatusChanged: 'success',
   scheduled: 'warning',
-  new_customer: 'default',
+  newCustomer: 'default',
 };
 
 export default function FlowsTab() {
@@ -45,8 +45,8 @@ export default function FlowsTab() {
     try {
       const result = await createFlow({
         name: 'Novo Fluxo',
-        trigger_type: 'message_received',
-        trigger_config: {},
+        triggerType: 'messageReceived',
+        triggerConfig: {},
         nodes: [
           {
             id: 'trigger-1',
@@ -54,8 +54,8 @@ export default function FlowsTab() {
             position: { x: 250, y: 50 },
             data: {
               label: 'Mensagem Recebida',
-              trigger_type: 'message_received',
-              trigger_config: {},
+              triggerType: 'messageReceived',
+              triggerConfig: {},
             },
           },
         ],
@@ -118,8 +118,8 @@ export default function FlowsTab() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
                     <h3 className="font-medium text-foreground text-sm">{flow.name}</h3>
-                    <Badge variant={TRIGGER_VARIANTS[flow.trigger_type] || 'default'}>
-                      {TRIGGER_LABELS[flow.trigger_type] || flow.trigger_type}
+                    <Badge variant={TRIGGER_VARIANTS[flow.triggerType] || 'default'}>
+                      {TRIGGER_LABELS[flow.triggerType] || flow.triggerType}
                     </Badge>
                   </div>
                   <p className="text-sm text-muted-foreground">
@@ -128,9 +128,9 @@ export default function FlowsTab() {
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <Toggle
-                    checked={flow.is_active}
+                    checked={flow.isActive}
                     onChange={(checked) =>
-                      updateFlow({ id: flow.id, data: { is_active: checked } })
+                      updateFlow({ id: flow.id, data: { isActive: checked } })
                     }
                   />
                   <button

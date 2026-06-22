@@ -39,7 +39,7 @@ export default function StockMovements() {
                 return (
                   <tr key={mov.id} className="border-b border-border/50 hover:bg-muted/30">
                     <td className="px-4 py-3 text-xs text-muted-foreground">
-                      {new Date(mov.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}
+                      {new Date(mov.createdAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}
                     </td>
                     <td className="px-4 py-3 font-medium text-foreground">{mov.item?.name || '-'}</td>
                     <td className="px-4 py-3">
@@ -51,7 +51,7 @@ export default function StockMovements() {
                     <td className={cn('px-4 py-3 text-right font-bold', config.color)}>
                       {mov.type === 'entry' ? '+' : mov.type === 'adjustment' ? '=' : '-'}{Number(mov.quantity).toFixed(1)} {mov.item?.unit || ''}
                     </td>
-                    <td className="px-4 py-3 text-right text-muted-foreground">{formatPrice(mov.unit_cost)}</td>
+                    <td className="px-4 py-3 text-right text-muted-foreground">{formatPrice(mov.unitCost)}</td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">{mov.reason || mov.reference || '-'}</td>
                   </tr>
                 );

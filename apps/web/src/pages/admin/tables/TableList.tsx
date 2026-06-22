@@ -181,7 +181,7 @@ export default function TableList() {
               <tbody className="divide-y divide-border">
                 {filtered.map((table: any) => {
                   const status = statusConfig[table.status] ?? statusConfig.available;
-                  const isActive = table.is_active !== false;
+                  const isActive = table.isActive !== false;
 
                   return (
                     <tr

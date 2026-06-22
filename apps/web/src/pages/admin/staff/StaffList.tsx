@@ -90,7 +90,7 @@ export default function StaffList() {
                     <div>
                       <div className="flex items-center gap-2">
                         <h3 className="font-semibold text-foreground">{member.name}</h3>
-                        {!member.is_active && (
+                        {!member.isActive && (
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-600">
                             Inativo
                           </span>

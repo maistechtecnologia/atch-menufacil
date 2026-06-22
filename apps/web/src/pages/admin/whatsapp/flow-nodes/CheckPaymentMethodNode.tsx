@@ -10,7 +10,7 @@ const METHOD_LABELS: Record<string, string> = {
 };
 
 export function CheckPaymentMethodNode({ data, selected }: NodeProps) {
-  const method = (data.payment_method as string) || 'pix';
+  const method = (data.paymentMethod as string) || 'pix';
 
   return (
     <div

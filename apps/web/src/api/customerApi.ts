@@ -2,15 +2,15 @@ import { baseApi } from './baseApi';
 
 /**
  * Java API returns the customer payload in camelCase ({ loyaltyPoints, birthDate, ... }).
- * The storefront UI (Account, Checkout, ...) already consumes snake_case fields coming
+ * The storefront UI (Account, Checkout, ...) already consumes snakeCase fields coming
  * from /customers/me. Normalize the login/register payload so both sources match.
  */
 function normalizeCustomer(c: any) {
   if (!c) return c;
   return {
     ...c,
-    loyalty_points: c.loyalty_points ?? c.loyaltyPoints ?? 0,
-    birth_date: c.birth_date ?? c.birthDate ?? null,
+    loyaltyPoints: c.loyaltyPoints ?? c.loyaltyPoints ?? 0,
+    birthDate: c.birthDate ?? c.birthDate ?? null,
   };
 }
 
@@ -24,7 +24,7 @@ export const customerApi = baseApi.injectEndpoints({
     checkSlugAvailability: builder.query<{ available: boolean }, string>({
       query: (slug) => ({ url: `/tenants/check-slug/${slug}`, meta: { authContext: 'public' as const } }),
     }),
-    registerTenant: builder.mutation<any, { name: string; slug: string; email: string; password: string; phone: string; plan_id: string }>({
+    registerTenant: builder.mutation<any, { name: string; slug: string; email: string; password: string; phone: string; planId: string }>({
       query: (body) => ({ url: '/auth/register-tenant', method: 'POST', data: body, meta: { authContext: 'public' as const } }),
     }),
 
@@ -40,7 +40,7 @@ export const customerApi = baseApi.injectEndpoints({
     getStorefrontProducts: builder.query<any[], { slug: string; categoryId?: string }>({
       query: ({ slug, categoryId }) => ({
         url: '/products',
-        params: categoryId ? { category_id: categoryId } : undefined,
+        params: categoryId ? { categoryId: categoryId } : undefined,
         meta: { authContext: 'customer' as const, tenantSlug: slug },
       }),
     }),
@@ -52,7 +52,7 @@ export const customerApi = baseApi.injectEndpoints({
     }),
 
     // Customer auth — new Java API returns camelCase { accessToken, refreshToken, customer }
-    // Normalize customer to snake_case shape consumed by the storefront UI.
+    // Normalize customer to snakeCase shape consumed by the storefront UI.
     customerLogin: builder.mutation<
       { accessToken: string; refreshToken: string | null; customer: any },
       { slug: string; phone?: string; name?: string; email?: string; password?: string }
@@ -101,7 +101,7 @@ export const customerApi = baseApi.injectEndpoints({
       query: ({ slug }) => ({ url: '/customers/me', meta: { authContext: 'customer' as const, tenantSlug: slug } }),
       providesTags: ['CustomerProfile'],
     }),
-    updateCustomerProfile: builder.mutation<any, { slug: string; data: { name?: string; email?: string; password?: string; birth_date?: string; gender?: string; cpf?: string } }>({
+    updateCustomerProfile: builder.mutation<any, { slug: string; data: { name?: string; email?: string; password?: string; birthDate?: string; gender?: string; cpf?: string } }>({
       query: ({ slug, data }) => ({
         url: '/customers/me',
         method: 'PUT',
@@ -272,7 +272,7 @@ export const customerApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Reviews'],
     }),
-    canReviewOrder: builder.query<{ can_review: boolean; reason?: string }, { slug: string; orderId: string }>({
+    canReviewOrder: builder.query<{ canReview: boolean; reason?: string }, { slug: string; orderId: string }>({
       query: ({ slug, orderId }) => ({
         url: `/reviews/can-review/${orderId}`,
         meta: { authContext: 'customer' as const, tenantSlug: slug },

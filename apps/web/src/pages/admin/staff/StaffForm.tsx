@@ -26,7 +26,7 @@ const staffSchema = z.object({
   name: z.string().min(2, 'Nome obrigatório'),
   email: z.string().email('Email inválido'),
   password: z.string().min(6, 'Mínimo 6 caracteres').optional().or(z.literal('')),
-  is_active: z.boolean().default(true),
+  isActive: z.boolean().default(true),
 });
 
 type StaffFormData = z.infer<typeof staffSchema>;
@@ -40,7 +40,7 @@ export default function StaffForm() {
   const { data: member, isLoading: isLoadingMember } = useGetStaffMemberQuery(id!, { skip: !isEditing });
   const { data: customRoles = [] } = useGetRolesQuery();
   const { hasModule } = usePermission();
-  const { data: units = [] } = useGetUnitsQuery(undefined, { skip: !hasModule('multi_unit') });
+  const { data: units = [] } = useGetUnitsQuery(undefined, { skip: !hasModule('multiUnit') });
   const [createStaff, { isLoading: isCreating, error: createError }] = useCreateStaffMutation();
   const [updateStaff, { isLoading: isUpdating, error: updateError }] = useUpdateStaffMutation();
 
@@ -53,7 +53,7 @@ export default function StaffForm() {
       name: '',
       email: '',
       password: '',
-      is_active: true,
+      isActive: true,
     },
   });
 
@@ -66,10 +66,10 @@ export default function StaffForm() {
         name: member.name ?? '',
         email: member.email ?? '',
         password: '',
-        is_active: member.is_active ?? true,
+        isActive: member.isActive ?? true,
       });
-      setSelectedRoleId(member.role_id || null);
-      setSelectedUnitId(member.unit_id || null);
+      setSelectedRoleId(member.roleId || null);
+      setSelectedUnitId(member.unitId || null);
     }
   }, [member, reset]);
 
@@ -80,9 +80,9 @@ export default function StaffForm() {
       if (isEditing) {
         const updateData: any = {
           name: data.name,
-          is_active: data.is_active,
-          role_id: selectedRoleId,
-          unit_id: selectedUnitId,
+          isActive: data.isActive,
+          roleId: selectedRoleId,
+          unitId: selectedUnitId,
         };
         if (data.password) {
           updateData.password = data.password;
@@ -94,8 +94,8 @@ export default function StaffForm() {
           name: data.name,
           email: data.email,
           password: data.password!,
-          role_id: selectedRoleId,
-          unit_id: selectedUnitId || undefined,
+          roleId: selectedRoleId,
+          unitId: selectedUnitId || undefined,
         }).unwrap();
         notify.success('Membro criado com sucesso');
       }
@@ -156,7 +156,7 @@ export default function StaffForm() {
           </FormField>
 
           {isEditing && (
-            <FormField control={control} name="is_active" label="Membro ativo">
+            <FormField control={control} name="isActive" label="Membro ativo">
               {(field) => (
                 <Toggle checked={field.value} onChange={field.onChange} />
               )}
@@ -297,7 +297,7 @@ export default function StaffForm() {
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-sm">
                         {unit.name}
-                        {unit.is_headquarters && (
+                        {unit.isHeadquarters && (
                           <span className="ml-1.5 text-xs text-muted-foreground font-normal">(Matriz)</span>
                         )}
                       </p>

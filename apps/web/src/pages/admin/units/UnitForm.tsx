@@ -27,7 +27,7 @@ const schema = z.object({
   slug: z.string().min(1, 'Slug obrigatório').regex(/^[a-z0-9-]+$/, 'Apenas letras minúsculas, números e hifens'),
   address: z.string().optional(),
   phone: z.string().optional(),
-  is_active: z.boolean(),
+  isActive: z.boolean(),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -70,7 +70,7 @@ export default function UnitForm() {
 
   const { control, handleSubmit, reset, setValue, watch } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { name: '', slug: '', address: '', phone: '', is_active: true },
+    defaultValues: { name: '', slug: '', address: '', phone: '', isActive: true },
   });
 
   const [businessHours, setBusinessHours] = useState<BusinessHours>(DEFAULT_HOURS);
@@ -80,9 +80,9 @@ export default function UnitForm() {
 
   useEffect(() => {
     if (unit) {
-      reset({ name: unit.name, slug: unit.slug, address: unit.address || '', phone: unit.phone || '', is_active: unit.is_active });
-      if (unit.business_hours && Object.keys(unit.business_hours).length > 0) {
-        setBusinessHours({ ...DEFAULT_HOURS, ...unit.business_hours });
+      reset({ name: unit.name, slug: unit.slug, address: unit.address || '', phone: unit.phone || '', isActive: unit.isActive });
+      if (unit.businessHours && Object.keys(unit.businessHours).length > 0) {
+        setBusinessHours({ ...DEFAULT_HOURS, ...unit.businessHours });
         setUseCustomHours(true);
       }
     }
@@ -105,8 +105,8 @@ export default function UnitForm() {
     : null;
 
   const copyFromTenant = () => {
-    if (tenant?.business_hours) {
-      setBusinessHours({ ...DEFAULT_HOURS, ...tenant.business_hours });
+    if (tenant?.businessHours) {
+      setBusinessHours({ ...DEFAULT_HOURS, ...tenant.businessHours });
       setUseCustomHours(true);
     }
   };
@@ -115,7 +115,7 @@ export default function UnitForm() {
     try {
       const payload = {
         ...data,
-        business_hours: useCustomHours ? businessHours : null,
+        businessHours: useCustomHours ? businessHours : null,
       };
       if (isEditing) {
         await updateUnit({ id: id!, data: payload }).unwrap();
@@ -151,7 +151,7 @@ export default function UnitForm() {
             <FormField control={control} name="phone" label="Telefone">
               {(field) => <Input {...field} placeholder="(11) 99999-0000" />}
             </FormField>
-            <FormField control={control} name="is_active" label="Ativa">
+            <FormField control={control} name="isActive" label="Ativa">
               {(field) => <Toggle checked={field.value} onChange={field.onChange} />}
             </FormField>
 

@@ -25,7 +25,7 @@ const MODULE_LABELS: Record<string, { name: string; color: string }> = {
   loyalty: { name: 'Fidelidade', color: 'bg-amber-500' },
   kds: { name: 'KDS', color: 'bg-indigo-500' },
   reports: { name: 'Relatórios', color: 'bg-gray-500' },
-  delivery_driver: { name: 'Painel Entregador', color: 'bg-cyan-500' },
+  deliveryDriver: { name: 'Painel Entregador', color: 'bg-cyan-500' },
 };
 
 const ACTION_LABELS: Record<string, string> = {
@@ -114,7 +114,7 @@ export default function RoleForm() {
       const payload = {
         name: name.trim(),
         description: description.trim() || undefined,
-        permission_ids: Array.from(selectedPermissions),
+        permissionIds: Array.from(selectedPermissions),
       };
 
       if (isEditing) {

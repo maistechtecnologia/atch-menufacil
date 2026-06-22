@@ -25,27 +25,27 @@ function buildGradient(colors: string[]): string {
 
 export function applyBranding(tenant: Tenant) {
   const root = document.documentElement;
-  const primary = tenant.primary_color || '#FF6B35';
+  const primary = tenant.primaryColor || '#FF6B35';
 
   root.style.setProperty('--tenant-primary', primary);
   root.style.setProperty('--tenant-primary-dark', darken(primary, 20));
   root.style.setProperty('--tenant-primary-light', lighten(primary, 40));
 
   const colors = [primary];
-  if (tenant.secondary_color) colors.push(tenant.secondary_color);
-  if (tenant.accent_color) colors.push(tenant.accent_color);
+  if (tenant.secondaryColor) colors.push(tenant.secondaryColor);
+  if (tenant.accentColor) colors.push(tenant.accentColor);
 
   root.style.setProperty('--tenant-gradient', buildGradient(colors));
   root.style.setProperty('--tenant-color-count', String(colors.length));
 
-  if (tenant.secondary_color) {
-    root.style.setProperty('--tenant-secondary', tenant.secondary_color);
+  if (tenant.secondaryColor) {
+    root.style.setProperty('--tenant-secondary', tenant.secondaryColor);
   } else {
     root.style.removeProperty('--tenant-secondary');
   }
 
-  if (tenant.accent_color) {
-    root.style.setProperty('--tenant-accent', tenant.accent_color);
+  if (tenant.accentColor) {
+    root.style.setProperty('--tenant-accent', tenant.accentColor);
   } else {
     root.style.removeProperty('--tenant-accent');
   }

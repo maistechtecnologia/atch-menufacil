@@ -5,8 +5,8 @@ export interface Customer {
   name: string;
   email: string | null;
   phone: string;
-  loyalty_points: number;
-  birth_date?: string | null;
+  loyaltyPoints: number;
+  birthDate?: string | null;
   gender?: string | null;
   cpf?: string | null;
   addresses?: CustomerAddress[];
@@ -22,7 +22,7 @@ export interface CustomerAddress {
   city: string;
   state: string;
   zipcode: string;
-  is_default: boolean;
+  isDefault: boolean;
 }
 
 interface CustomerAuthState {

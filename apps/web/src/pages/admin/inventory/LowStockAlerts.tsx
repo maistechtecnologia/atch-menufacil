@@ -47,7 +47,7 @@ export default function LowStockAlerts() {
                 <div>
                   <p className="text-xs text-gray-500">Itens Criticos</p>
                   <p className="text-lg font-bold text-gray-900">
-                    {suggestions.filter((s) => s.current_stock === 0).length}
+                    {suggestions.filter((s) => s.currentStock === 0).length}
                   </p>
                 </div>
               </CardContent>
@@ -71,7 +71,7 @@ export default function LowStockAlerts() {
                 <div>
                   <p className="text-xs text-gray-500">Custo Reposicao</p>
                   <p className="text-lg font-bold text-gray-900">
-                    {formatPrice(suggestions.reduce((sum, s) => sum + s.estimated_cost, 0))}
+                    {formatPrice(suggestions.reduce((sum, s) => sum + s.estimatedCost, 0))}
                   </p>
                 </div>
               </CardContent>
@@ -109,7 +109,7 @@ export default function LowStockAlerts() {
                             <div
                               className={cn(
                                 'w-2 h-2 rounded-full',
-                                item.current_stock === 0 ? 'bg-red-500' : 'bg-orange-400',
+                                item.currentStock === 0 ? 'bg-red-500' : 'bg-orange-400',
                               )}
                             />
                             <div>
@@ -122,12 +122,12 @@ export default function LowStockAlerts() {
                           </div>
                         </td>
                         <td className="py-3 text-center">
-                          <Badge variant={item.current_stock === 0 ? 'danger' : 'warning'}>
-                            {item.current_stock} {item.unit}
+                          <Badge variant={item.currentStock === 0 ? 'danger' : 'warning'}>
+                            {item.currentStock} {item.unit}
                           </Badge>
                         </td>
                         <td className="py-3 text-center text-gray-600">
-                          {item.min_stock} {item.unit}
+                          {item.minStock} {item.unit}
                         </td>
                         <td className="py-3 text-center">
                           <span className="font-medium text-red-600">
@@ -135,15 +135,15 @@ export default function LowStockAlerts() {
                           </span>
                         </td>
                         <td className="py-3 text-center text-gray-600">
-                          {item.avg_daily_consumption} {item.unit}
+                          {item.avgDailyConsumption} {item.unit}
                         </td>
                         <td className="py-3 text-center">
                           <span className="font-semibold text-primary">
-                            {item.suggested_reorder} {item.unit}
+                            {item.suggestedReorder} {item.unit}
                           </span>
                         </td>
                         <td className="py-3 text-right text-gray-700">
-                          {formatPrice(item.estimated_cost)}
+                          {formatPrice(item.estimatedCost)}
                         </td>
                       </tr>
                     ))}

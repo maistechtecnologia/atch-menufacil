@@ -16,24 +16,24 @@ import TemplateFormModal from './TemplateFormModal';
 
 const TYPE_LABELS: Record<string, string> = {
   welcome: 'Boas-vindas',
-  order_confirmed: 'Pedido Confirmado',
-  order_preparing: 'Em Preparo',
-  order_ready: 'Pronto',
-  order_out_for_delivery: 'Saiu p/ Entrega',
-  order_delivered: 'Entregue',
-  order_cancelled: 'Cancelado',
+  orderConfirmed: 'Pedido Confirmado',
+  orderPreparing: 'Em Preparo',
+  orderReady: 'Pronto',
+  orderOutForDelivery: 'Saiu p/ Entrega',
+  orderDelivered: 'Entregue',
+  orderCancelled: 'Cancelado',
   marketing: 'Marketing',
   custom: 'Personalizado',
 };
 
 const TYPE_VARIANTS: Record<string, 'default' | 'success' | 'warning' | 'danger' | 'info'> = {
   welcome: 'info',
-  order_confirmed: 'success',
-  order_preparing: 'warning',
-  order_ready: 'success',
-  order_out_for_delivery: 'info',
-  order_delivered: 'success',
-  order_cancelled: 'danger',
+  orderConfirmed: 'success',
+  orderPreparing: 'warning',
+  orderReady: 'success',
+  orderOutForDelivery: 'info',
+  orderDelivered: 'success',
+  orderCancelled: 'danger',
   marketing: 'default',
   custom: 'default',
 };
@@ -75,8 +75,8 @@ export default function TemplatesTab() {
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <Toggle
-                    checked={t.is_active}
-                    onChange={(checked) => updateTemplate({ id: t.id, data: { is_active: checked } })}
+                    checked={t.isActive}
+                    onChange={(checked) => updateTemplate({ id: t.id, data: { isActive: checked } })}
                   />
                   <button
                     onClick={() => { setEditingTemplate(t); setFormOpen(true); }}

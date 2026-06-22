@@ -79,12 +79,12 @@ function ConversationList({ selectedPhone, onSelect }: { selectedPhone: string |
               </span>
             </div>
             <span className="text-xs text-muted-foreground shrink-0 ml-2">
-              {new Date(conv.last_message_at).toLocaleDateString('pt-BR')}
+              {new Date(conv.lastMessageAt).toLocaleDateString('pt-BR')}
             </span>
           </div>
           <p className="text-xs text-muted-foreground truncate">
-            {conv.last_direction === 'outbound' && 'Voce: '}
-            {conv.last_message}
+            {conv.lastDirection === 'outbound' && 'Voce: '}
+            {conv.lastMessage}
           </p>
         </button>
       ))}
@@ -97,7 +97,7 @@ function ChatArea({ phone, customerName, onBack }: { phone: string; customerName
   const [sendMessage, { isLoading: sending }] = useSendWhatsappMessageMutation();
   const [inputValue, setInputValue] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const tenantId = useAppSelector((state) => state.adminAuth.user?.tenant_id);
+  const tenantId = useAppSelector((state) => state.adminAuth.user?.tenantId);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -109,7 +109,7 @@ function ChatArea({ phone, customerName, onBack }: { phone: string; customerName
     const socket = io(apiUrl, { transports: ['websocket'] });
     socket.emit('join:tenant-whatsapp', { tenantId });
     socket.on(WHATSAPP_MESSAGE_NEW, (msg: any) => {
-      if (msg.customer_phone === phone) refetch();
+      if (msg.customerPhone === phone) refetch();
     });
     return () => { socket.disconnect(); };
   }, [tenantId, phone, refetch]);
@@ -159,7 +159,7 @@ function ChatArea({ phone, customerName, onBack }: { phone: string; customerName
               'text-xs mt-1',
               msg.direction === 'outbound' ? 'text-primary-foreground/70' : 'text-muted-foreground'
             )}>
-              {new Date(msg.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+              {new Date(msg.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
             </p>
           </div>
         ))}

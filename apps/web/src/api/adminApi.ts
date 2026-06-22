@@ -4,7 +4,7 @@ export const adminApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     // Auth
     adminLogin: builder.mutation<
-      { user: any; access_token: string; refresh_token: string; modules: string[]; permissions: string[]; plan: any; tenant_slug: string },
+      { user: any; accessToken: string; refreshToken: string; modules: string[]; permissions: string[]; plan: any; tenantSlug: string },
       { email: string; password: string }
     >({
       query: (body) => ({ url: '/auth/admin/login', method: 'POST', data: body, meta: { authContext: 'public' as const } }),
@@ -19,7 +19,7 @@ export const adminApi = baseApi.injectEndpoints({
       query: ({ id, ...body }) => ({ url: `/users/${id}`, method: 'PUT', data: body, meta: { authContext: 'admin' as const } }),
       invalidatesTags: ['Profile'],
     }),
-    changePassword: builder.mutation<void, { current_password: string; new_password: string }>({
+    changePassword: builder.mutation<void, { currentPassword: string; newPassword: string }>({
       query: (body) => ({ url: '/users/me/password', method: 'PUT', data: body, meta: { authContext: 'admin' as const } }),
     }),
 
@@ -74,11 +74,11 @@ export const adminApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/products/${id}`, method: 'DELETE', meta: { authContext: 'admin' as const } }),
       invalidatesTags: ['Products'],
     }),
-    reorderProducts: builder.mutation<void, { items: { id: string; sort_order: number }[] }>({
+    reorderProducts: builder.mutation<void, { items: { id: string; sortOrder: number }[] }>({
       query: (body) => ({ url: '/products/reorder', method: 'PUT', data: body, meta: { authContext: 'admin' as const } }),
       invalidatesTags: ['Products'],
     }),
-    bulkProductAction: builder.mutation<{ affected: number }, { action: string; ids: string[]; value?: number; adjustment_type?: string }>({
+    bulkProductAction: builder.mutation<{ affected: number }, { action: string; ids: string[]; value?: number; adjustmentType?: string }>({
       query: (body) => ({ url: '/products/bulk', method: 'PUT', data: body, meta: { authContext: 'admin' as const } }),
       invalidatesTags: ['Products'],
     }),
@@ -108,7 +108,7 @@ export const adminApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/orders/${id}`, meta: { authContext: 'admin' as const } }),
       providesTags: (_result, _err, id) => [{ type: 'Orders', id }],
     }),
-    updateOrderStatus: builder.mutation<void, { id: string; status: string; delivery_person_id?: string }>({
+    updateOrderStatus: builder.mutation<void, { id: string; status: string; deliveryPersonId?: string }>({
       query: ({ id, ...body }) => ({ url: `/orders/${id}/status`, method: 'PUT', data: body, meta: { authContext: 'admin' as const } }),
       invalidatesTags: ['Orders', 'Dashboard'],
     }),
@@ -116,10 +116,10 @@ export const adminApi = baseApi.injectEndpoints({
       query: (body) => ({ url: '/orders/bulk-status', method: 'PUT', data: body, meta: { authContext: 'admin' as const } }),
       invalidatesTags: ['Orders', 'Dashboard'],
     }),
-    getDashboardData: builder.query<any, { since: string; until: string; status?: string; payment_method?: string; delivery_person_id?: string }>({
-      query: ({ since, until, status, payment_method, delivery_person_id }) => ({
+    getDashboardData: builder.query<any, { since: string; until: string; status?: string; paymentMethod?: string; deliveryPersonId?: string }>({
+      query: ({ since, until, status, paymentMethod, deliveryPersonId }) => ({
         url: '/orders/stats/dashboard',
-        params: { since, until, ...(status && { status }), ...(payment_method && { payment_method }), ...(delivery_person_id && { delivery_person_id }) },
+        params: { since, until, ...(status && { status }), ...(paymentMethod && { payment_method: paymentMethod }), ...(deliveryPersonId && { delivery_person_id: deliveryPersonId }) },
         meta: { authContext: 'admin' as const },
       }),
       providesTags: ['Dashboard'],
@@ -268,7 +268,7 @@ export const adminApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/delivery-persons/${id}`, meta: { authContext: 'admin' as const } }),
       providesTags: (_result, _err, id) => [{ type: 'DeliveryPersons', id }],
     }),
-    createDeliveryPerson: builder.mutation<void, { name: string; phone: string; vehicle?: string; user_id?: string }>({
+    createDeliveryPerson: builder.mutation<void, { name: string; phone: string; vehicle?: string; userId?: string }>({
       query: (body) => ({ url: '/delivery-persons', method: 'POST', data: body, meta: { authContext: 'admin' as const } }),
       invalidatesTags: ['DeliveryPersons'],
     }),
@@ -280,7 +280,7 @@ export const adminApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/delivery-persons/${id}`, method: 'DELETE', meta: { authContext: 'admin' as const } }),
       invalidatesTags: ['DeliveryPersons'],
     }),
-    assignDeliveryPerson: builder.mutation<void, { orderId: string; delivery_person_id: string | null }>({
+    assignDeliveryPerson: builder.mutation<void, { orderId: string; deliveryPersonId: string | null }>({
       query: ({ orderId, ...body }) => ({ url: `/orders/${orderId}/delivery-person`, method: 'PUT', data: body, meta: { authContext: 'admin' as const } }),
       invalidatesTags: ['Orders', 'DeliveryPersons', 'Dashboard'],
     }),
@@ -296,11 +296,11 @@ export const adminApi = baseApi.injectEndpoints({
       query: () => ({ url: '/orders/cash-register/current', meta: { authContext: 'admin' as const } }),
       providesTags: ['CashRegister'],
     }),
-    openCashRegister: builder.mutation<any, { opening_balance: number }>({
+    openCashRegister: builder.mutation<any, { openingBalance: number }>({
       query: (data) => ({ url: '/orders/cash-register/open', method: 'POST', data, meta: { authContext: 'admin' as const } }),
       invalidatesTags: ['CashRegister'],
     }),
-    closeCashRegister: builder.mutation<any, { closing_balance: number; notes?: string }>({
+    closeCashRegister: builder.mutation<any, { closingBalance: number; notes?: string }>({
       query: (data) => ({ url: '/orders/cash-register/close', method: 'POST', data, meta: { authContext: 'admin' as const } }),
       invalidatesTags: ['CashRegister'],
     }),
@@ -335,7 +335,7 @@ export const adminApi = baseApi.injectEndpoints({
       invalidatesTags: ['Inventory'],
     }),
     getStockMovements: builder.query<any[], string | void>({
-      query: (itemId) => ({ url: `/inventory/movements${itemId ? `?item_id=${itemId}` : ''}`, meta: { authContext: 'admin' as const } }),
+      query: (itemId) => ({ url: `/inventory/movements${itemId ? `?itemId=${itemId}` : ''}`, meta: { authContext: 'admin' as const } }),
       providesTags: ['Inventory'],
     }),
     createStockMovement: builder.mutation<any, any>({
@@ -389,7 +389,7 @@ export const adminApi = baseApi.injectEndpoints({
     getPermissions: builder.query<any[], void>({
       query: () => ({ url: '/roles/permissions', meta: { authContext: 'admin' as const } }),
     }),
-    createRole: builder.mutation<any, { name: string; description?: string; permission_ids: string[] }>({
+    createRole: builder.mutation<any, { name: string; description?: string; permissionIds: string[] }>({
       query: (body) => ({ url: '/roles', method: 'POST', data: body, meta: { authContext: 'admin' as const } }),
       invalidatesTags: ['Roles'],
     }),
@@ -411,7 +411,7 @@ export const adminApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/users/${id}`, meta: { authContext: 'admin' as const } }),
       providesTags: (_result, _err, id) => [{ type: 'Staff', id }],
     }),
-    createStaff: builder.mutation<void, { name: string; email: string; password: string; role_id: string; unit_id?: string }>({
+    createStaff: builder.mutation<void, { name: string; email: string; password: string; roleId: string; unitId?: string }>({
       query: (body) => ({ url: '/users', method: 'POST', data: body, meta: { authContext: 'admin' as const } }),
       invalidatesTags: ['Staff'],
     }),
@@ -450,7 +450,7 @@ export const adminApi = baseApi.injectEndpoints({
     }),
 
     // Table Sessions
-    openTableSession: builder.mutation<any, { table_id: string; opened_by?: string }>({
+    openTableSession: builder.mutation<any, { tableId: string; openedBy?: string }>({
       query: (body) => ({ url: '/table-sessions/open', method: 'POST', data: body, meta: { authContext: 'admin' as const } }),
       invalidatesTags: ['Tables', 'TableSessions'],
     }),
@@ -466,16 +466,16 @@ export const adminApi = baseApi.injectEndpoints({
       query: (tableId) => ({ url: `/table-sessions/active/${tableId}`, meta: { authContext: 'admin' as const } }),
       providesTags: ['TableSessions'],
     }),
-    transferTableSession: builder.mutation<any, { id: string; table_id: string }>({
-      query: ({ id, table_id }) => ({ url: `/table-sessions/${id}/transfer`, method: 'POST', data: { table_id }, meta: { authContext: 'admin' as const } }),
+    transferTableSession: builder.mutation<any, { id: string; tableId: string }>({
+      query: ({ id, tableId }) => ({ url: `/table-sessions/${id}/transfer`, method: 'POST', data: { tableId }, meta: { authContext: 'admin' as const } }),
       invalidatesTags: ['Tables', 'TableSessions'],
     }),
     getSessionBill: builder.query<any, string>({
       query: (id) => ({ url: `/table-sessions/${id}/bill`, meta: { authContext: 'admin' as const } }),
       providesTags: ['TableSessions'],
     }),
-    splitBillEqual: builder.mutation<any, { id: string; number_of_people: number }>({
-      query: ({ id, number_of_people }) => ({ url: `/table-sessions/${id}/split-equal`, method: 'POST', data: { number_of_people }, meta: { authContext: 'admin' as const } }),
+    splitBillEqual: builder.mutation<any, { id: string; numberOfPeople: number }>({
+      query: ({ id, numberOfPeople }) => ({ url: `/table-sessions/${id}/split-equal`, method: 'POST', data: { numberOfPeople }, meta: { authContext: 'admin' as const } }),
     }),
     splitBillByConsumption: builder.query<any, string>({
       query: (id) => ({ url: `/table-sessions/${id}/split-consumption`, meta: { authContext: 'admin' as const } }),
@@ -522,7 +522,7 @@ export const adminApi = baseApi.injectEndpoints({
       query: () => ({ url: '/whatsapp/instance/disconnect', method: 'POST', meta: { authContext: 'admin' as const } }),
       invalidatesTags: ['WhatsappStatus'],
     }),
-    getWhatsappStatus: builder.query<{ status: string; phone_number: string | null }, void>({
+    getWhatsappStatus: builder.query<{ status: string; phoneNumber: string | null }, void>({
       query: () => ({ url: '/whatsapp/instance/status', meta: { authContext: 'admin' as const } }),
       providesTags: ['WhatsappStatus'],
     }),
@@ -530,7 +530,7 @@ export const adminApi = baseApi.injectEndpoints({
       query: () => ({ url: '/whatsapp/templates', meta: { authContext: 'admin' as const } }),
       providesTags: ['WhatsappTemplates'],
     }),
-    createWhatsappTemplate: builder.mutation<any, { name: string; type: string; content: string; is_active?: boolean }>({
+    createWhatsappTemplate: builder.mutation<any, { name: string; type: string; content: string; isActive?: boolean }>({
       query: (body) => ({ url: '/whatsapp/templates', method: 'POST', data: body, meta: { authContext: 'admin' as const } }),
       invalidatesTags: ['WhatsappTemplates'],
     }),
@@ -583,7 +583,7 @@ export const adminApi = baseApi.injectEndpoints({
     validateWhatsappFlow: builder.mutation<{ valid: boolean; errors: string[] }, string>({
       query: (id) => ({ url: `/whatsapp/flows/${id}/validate`, method: 'POST', meta: { authContext: 'admin' as const } }),
     }),
-    testWhatsappFlow: builder.mutation<{ success: boolean; execution_id?: string; error?: string; errors?: string[] }, { id: string; phone: string }>({
+    testWhatsappFlow: builder.mutation<{ success: boolean; executionId?: string; error?: string; errors?: string[] }, { id: string; phone: string }>({
       query: ({ id, phone }) => ({ url: `/whatsapp/flows/${id}/test`, method: 'POST', data: { phone }, meta: { authContext: 'admin' as const } }),
     }),
 

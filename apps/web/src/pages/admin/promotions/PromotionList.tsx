@@ -28,17 +28,17 @@ import PromotionFormModal from './PromotionFormModal';
 
 const TYPE_LABELS: Record<string, string> = {
   combo: 'Combo',
-  happy_hour: 'Happy Hour',
+  happyHour: 'Happy Hour',
   weekday: 'Dia da Semana',
-  buy_x_get_y: 'Compre X Leve Y',
+  buyXGetY: 'Compre X Leve Y',
   discount: 'Desconto',
 };
 
 const TYPE_COLORS: Record<string, 'default' | 'success' | 'warning' | 'danger' | 'info'> = {
   combo: 'info',
-  happy_hour: 'warning',
+  happyHour: 'warning',
   weekday: 'success',
-  buy_x_get_y: 'danger',
+  buyXGetY: 'danger',
   discount: 'default',
 };
 
@@ -54,7 +54,7 @@ export default function PromotionList() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const handleToggleActive = async (promo: any) => {
-    await updatePromotion({ id: promo.id, data: { is_active: !promo.is_active } });
+    await updatePromotion({ id: promo.id, data: { isActive: !promo.isActive } });
   };
 
   const handleDelete = async () => {
@@ -101,7 +101,7 @@ export default function PromotionList() {
               key={promo.id}
               className={cn(
                 'bg-white dark:bg-card rounded-2xl border border-gray-100 dark:border-border p-5 transition-all hover:shadow-md',
-                !promo.is_active && 'opacity-60',
+                !promo.isActive && 'opacity-60',
               )}
             >
               <div className="flex items-start justify-between gap-4">
@@ -113,7 +113,7 @@ export default function PromotionList() {
                     <Badge variant={TYPE_COLORS[promo.type] || 'default'}>
                       {TYPE_LABELS[promo.type] || promo.type}
                     </Badge>
-                    {!promo.is_active && (
+                    {!promo.isActive && (
                       <Badge variant="danger">Inativa</Badge>
                     )}
                   </div>
@@ -127,9 +127,9 @@ export default function PromotionList() {
                   <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500 dark:text-muted-foreground">
                     <span className="flex items-center gap-1">
                       <Percent className="w-3.5 h-3.5" />
-                      {promo.discount_type === 'percent'
-                        ? `${promo.discount_value}%`
-                        : formatPrice(promo.discount_value)}
+                      {promo.discountType === 'percent'
+                        ? `${promo.discountValue}%`
+                        : formatPrice(promo.discountValue)}
                     </span>
 
                     {promo.schedule?.days && promo.schedule.days.length > 0 && (
@@ -139,25 +139,25 @@ export default function PromotionList() {
                       </span>
                     )}
 
-                    {promo.schedule?.start_time && (
+                    {promo.schedule?.startTime && (
                       <span className="flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5" />
-                        {promo.schedule.start_time} - {promo.schedule.end_time || '23:59'}
+                        {promo.schedule.startTime} - {promo.schedule.endTime || '23:59'}
                       </span>
                     )}
 
-                    {promo.valid_from && (
+                    {promo.validFrom && (
                       <span className="flex items-center gap-1">
                         <Calendar className="w-3.5 h-3.5" />
-                        {new Date(promo.valid_from).toLocaleDateString('pt-BR')}
-                        {promo.valid_to && ` - ${new Date(promo.valid_to).toLocaleDateString('pt-BR')}`}
+                        {new Date(promo.validFrom).toLocaleDateString('pt-BR')}
+                        {promo.validTo && ` - ${new Date(promo.validTo).toLocaleDateString('pt-BR')}`}
                       </span>
                     )}
 
-                    {promo.type === 'buy_x_get_y' && promo.rules && (
+                    {promo.type === 'buyXGetY' && promo.rules && (
                       <span className="flex items-center gap-1">
                         <Gift className="w-3.5 h-3.5" />
-                        Compre {promo.rules.buy_quantity} Leve {(promo.rules.buy_quantity || 0) + (promo.rules.get_quantity || 0)}
+                        Compre {promo.rules.buyQuantity} Leve {(promo.rules.buyQuantity || 0) + (promo.rules.getQuantity || 0)}
                       </span>
                     )}
                   </div>
@@ -168,13 +168,13 @@ export default function PromotionList() {
                     onClick={() => handleToggleActive(promo)}
                     className={cn(
                       'p-2 rounded-lg transition-colors',
-                      promo.is_active
+                      promo.isActive
                         ? 'text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20'
                         : 'text-gray-400 hover:bg-gray-100 dark:hover:bg-muted',
                     )}
-                    title={promo.is_active ? 'Desativar' : 'Ativar'}
+                    title={promo.isActive ? 'Desativar' : 'Ativar'}
                   >
-                    {promo.is_active ? (
+                    {promo.isActive ? (
                       <ToggleRight className="w-5 h-5" />
                     ) : (
                       <ToggleLeft className="w-5 h-5" />

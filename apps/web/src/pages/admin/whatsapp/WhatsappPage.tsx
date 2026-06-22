@@ -15,7 +15,7 @@ export default function WhatsappPage() {
       { key: 'conversas', label: 'Conversas' },
       { key: 'templates', label: 'Templates' },
     ];
-    if (hasModule('whatsapp_flows')) {
+    if (hasModule('whatsappFlows')) {
       base.push({ key: 'fluxos', label: 'Fluxos' });
     }
     return base;

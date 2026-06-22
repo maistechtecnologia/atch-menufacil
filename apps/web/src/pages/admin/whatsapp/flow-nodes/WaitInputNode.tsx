@@ -3,7 +3,7 @@ import { MessageCircle } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
 export function WaitInputNode({ data, selected }: NodeProps) {
-  const timeout = (data.timeout_minutes as number) || 5;
+  const timeout = (data.timeoutMinutes as number) || 5;
 
   return (
     <div

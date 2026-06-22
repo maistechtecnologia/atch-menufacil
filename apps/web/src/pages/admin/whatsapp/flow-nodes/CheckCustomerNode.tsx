@@ -3,13 +3,13 @@ import { UserCheck } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
 const CHECK_TYPE_LABELS: Record<string, string> = {
-  is_registered: 'Cadastrado?',
-  has_recent_order: 'Pedido recente?',
-  loyalty_points_gt: 'Pontos fidelidade >',
+  isRegistered: 'Cadastrado?',
+  hasRecentOrder: 'Pedido recente?',
+  loyaltyPointsGt: 'Pontos fidelidade >',
 };
 
 export function CheckCustomerNode({ data, selected }: NodeProps) {
-  const checkType = (data.check_type as string) || 'is_registered';
+  const checkType = (data.checkType as string) || 'isRegistered';
   const label = CHECK_TYPE_LABELS[checkType] || checkType;
 
   return (

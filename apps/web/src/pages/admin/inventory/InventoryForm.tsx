@@ -17,9 +17,9 @@ const schema = z.object({
   description: z.string().optional(),
   sku: z.string().optional(),
   unit: z.string().min(1),
-  current_stock: z.coerce.number().min(0).optional(),
-  min_stock: z.coerce.number().min(0).optional(),
-  cost_price: z.coerce.number().min(0).optional(),
+  currentStock: z.coerce.number().min(0).optional(),
+  minStock: z.coerce.number().min(0).optional(),
+  costPrice: z.coerce.number().min(0).optional(),
   category: z.string().optional(),
   supplier: z.string().optional(),
 });
@@ -37,15 +37,15 @@ export default function InventoryForm() {
 
   const { control, handleSubmit, reset } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { name: '', description: '', sku: '', unit: 'un', current_stock: 0, min_stock: 0, cost_price: 0, category: '', supplier: '' },
+    defaultValues: { name: '', description: '', sku: '', unit: 'un', currentStock: 0, minStock: 0, costPrice: 0, category: '', supplier: '' },
   });
 
   useEffect(() => {
     if (item) {
       reset({
         name: item.name, description: item.description || '', sku: item.sku || '',
-        unit: item.unit, current_stock: Number(item.current_stock), min_stock: Number(item.min_stock),
-        cost_price: Number(item.cost_price), category: item.category || '', supplier: item.supplier || '',
+        unit: item.unit, currentStock: Number(item.currentStock), minStock: Number(item.minStock),
+        costPrice: Number(item.costPrice), category: item.category || '', supplier: item.supplier || '',
       });
     }
   }, [item, reset]);
@@ -92,16 +92,16 @@ export default function InventoryForm() {
                 </Select>
               )}
             </FormField>
-            <FormField control={control} name="current_stock" label="Estoque atual">
+            <FormField control={control} name="currentStock" label="Estoque atual">
               {(field) => <Input {...field} type="number" step="0.1" min="0" />}
             </FormField>
-            <FormField control={control} name="min_stock" label="Estoque mínimo">
+            <FormField control={control} name="minStock" label="Estoque mínimo">
               {(field) => <Input {...field} type="number" step="0.1" min="0" />}
             </FormField>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <FormField control={control} name="cost_price" label="Custo unitario (R$)">
+            <FormField control={control} name="costPrice" label="Custo unitario (R$)">
               {(field) => <Input {...field} type="number" step="0.01" min="0" />}
             </FormField>
             <FormField control={control} name="category" label="Categoria">

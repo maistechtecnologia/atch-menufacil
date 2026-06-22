@@ -130,7 +130,7 @@ export default function Reports() {
   const dispatch = useAppDispatch();
   const selectedUnitId = useAppSelector(selectSelectedUnitId);
   const { hasModule } = usePermission();
-  const showUnitFilter = hasModule('multi_unit');
+  const showUnitFilter = hasModule('multiUnit');
   const { data: units } = useGetUnitsQuery(undefined, { skip: !showUnitFilter });
   const originalUnitRef = useRef(selectedUnitId);
 
@@ -161,8 +161,8 @@ export default function Reports() {
   const queryParams = useMemo(() => ({
     ...range,
     ...(statusFilter && { status: statusFilter }),
-    ...(paymentFilter && { payment_method: paymentFilter }),
-    ...(deliveryPersonFilter && { delivery_person_id: deliveryPersonFilter }),
+    ...(paymentFilter && { paymentMethod: paymentFilter }),
+    ...(deliveryPersonFilter && { deliveryPersonId: deliveryPersonFilter }),
   }), [range, statusFilter, paymentFilter, deliveryPersonFilter]);
 
   const { data: dashboard, isLoading, isFetching } = useGetDashboardDataQuery(queryParams, { refetchOnMountOrArgChange: true });
@@ -179,12 +179,12 @@ export default function Reports() {
 
   if (isLoading) return <SettingsPageSkeleton />;
 
-  const totalRevenue = Number(dashboard?.totals?.total_revenue || 0);
-  const totalOrders = Number(dashboard?.totals?.total_orders || 0);
-  const cancelledOrders = Number(dashboard?.totals?.cancelled_orders || 0);
-  const deliveredOrders = Number(dashboard?.totals?.delivered_orders || 0);
-  const totalDeliveryFee = Number(dashboard?.totals?.total_delivery_fee || 0);
-  const totalDiscount = Number(dashboard?.totals?.total_discount || 0);
+  const totalRevenue = Number(dashboard?.totals?.totalRevenue || 0);
+  const totalOrders = Number(dashboard?.totals?.totalOrders || 0);
+  const cancelledOrders = Number(dashboard?.totals?.cancelledOrders || 0);
+  const deliveredOrders = Number(dashboard?.totals?.deliveredOrders || 0);
+  const totalDeliveryFee = Number(dashboard?.totals?.totalDeliveryFee || 0);
+  const totalDiscount = Number(dashboard?.totals?.totalDiscount || 0);
   const validOrders = totalOrders - cancelledOrders;
   const avgTicket = validOrders > 0 ? totalRevenue / validOrders : 0;
   const cancellationRate = totalOrders > 0 ? ((cancelledOrders / totalOrders) * 100).toFixed(1) : '0.0';
@@ -199,13 +199,13 @@ export default function Reports() {
     pedidos: Number(d.orders),
   }));
 
-  const byStatus = (dashboard?.by_status || []).map((s: any) => ({
+  const byStatus = (dashboard?.byStatus || []).map((s: any) => ({
     name: STATUS_LABELS[s.status] || s.status,
     count: Number(s.count),
     revenue: Number(s.revenue),
   }));
 
-  const byPayment = (dashboard?.by_payment_method || []).map((p: any) => ({
+  const byPayment = (dashboard?.byPaymentMethod || []).map((p: any) => ({
     name: PAYMENT_LABELS[p.method] || p.method,
     count: Number(p.count),
     revenue: Number(p.revenue),
@@ -213,7 +213,7 @@ export default function Reports() {
 
   const totalPaymentCount = byPayment.reduce((s: number, p: any) => s + p.count, 0);
 
-  const topProducts = (dashboard?.top_products || []).map((p: any) => ({
+  const topProducts = (dashboard?.topProducts || []).map((p: any) => ({
     name: p.name,
     quantity: Number(p.quantity),
     revenue: Number(p.revenue),
@@ -221,17 +221,17 @@ export default function Reports() {
 
   const totalProductQty = topProducts.reduce((s: number, p: any) => s + p.quantity, 0);
 
-  const deliveryPersons = (dashboard?.delivery_persons || []).map((dp: any) => ({
+  const deliveryPersons = (dashboard?.deliveryPersons || []).map((dp: any) => ({
     id: dp.id,
     name: dp.name,
     phone: dp.phone,
     vehicle: dp.vehicle,
-    total_deliveries: Number(dp.total_deliveries),
-    total_value: Number(dp.total_value),
-    avg_delivery_minutes: Number(dp.avg_delivery_minutes) || 0,
+    totalDeliveries: Number(dp.totalDeliveries),
+    totalValue: Number(dp.totalValue),
+    avgDeliveryMinutes: Number(dp.avgDeliveryMinutes) || 0,
   }));
 
-  const totalDPDeliveries = deliveryPersons.reduce((s: number, d: any) => s + d.total_deliveries, 0);
+  const totalDPDeliveries = deliveryPersons.reduce((s: number, d: any) => s + d.totalDeliveries, 0);
 
   const stats = [
     { label: 'Receita Total', value: formatPrice(totalRevenue), icon: TrendingUp, bgColor: 'bg-green-50 dark:bg-green-900/20', iconColor: 'text-green-600' },
@@ -311,7 +311,7 @@ export default function Reports() {
 
             <select value={deliveryPersonFilter} onChange={(e) => setDeliveryPersonFilter(e.target.value)} className={selectClass}>
               <option value="">Todos os entregadores</option>
-              {allDeliveryPersons.filter((dp: any) => dp.is_active).map((dp: any) => (
+              {allDeliveryPersons.filter((dp: any) => dp.isActive).map((dp: any) => (
                 <option key={dp.id} value={dp.id}>{dp.name}</option>
               ))}
             </select>
@@ -555,7 +555,7 @@ export default function Reports() {
               </thead>
               <tbody className="divide-y divide-border">
                 {deliveryPersons.map((dp: any) => {
-                  const pct = totalDPDeliveries > 0 ? ((dp.total_deliveries / totalDPDeliveries) * 100).toFixed(1) : '0';
+                  const pct = totalDPDeliveries > 0 ? ((dp.totalDeliveries / totalDPDeliveries) * 100).toFixed(1) : '0';
                   return (
                     <tr key={dp.id} className="hover:bg-accent transition-colors">
                       <td className="px-5 py-3">
@@ -564,7 +564,7 @@ export default function Reports() {
                       </td>
                       <td className="px-5 py-3 text-sm text-muted-foreground">{dp.vehicle || '-'}</td>
                       <td className="px-5 py-3 text-center">
-                        <span className="text-sm font-bold text-foreground">{dp.total_deliveries}</span>
+                        <span className="text-sm font-bold text-foreground">{dp.totalDeliveries}</span>
                       </td>
                       <td className="px-5 py-3 text-center">
                         <div className="flex items-center justify-center gap-2">
@@ -575,12 +575,12 @@ export default function Reports() {
                         </div>
                       </td>
                       <td className="px-5 py-3 text-right">
-                        <span className="text-sm font-semibold text-foreground">{formatPrice(dp.total_value)}</span>
+                        <span className="text-sm font-semibold text-foreground">{formatPrice(dp.totalValue)}</span>
                       </td>
                       <td className="px-5 py-3 text-center">
                         <span className="inline-flex items-center gap-1 text-sm font-medium text-foreground">
                           <Timer className="w-3.5 h-3.5 text-muted-foreground" />
-                          {dp.avg_delivery_minutes > 0 ? `${dp.avg_delivery_minutes}min` : '-'}
+                          {dp.avgDeliveryMinutes > 0 ? `${dp.avgDeliveryMinutes}min` : '-'}
                         </span>
                       </td>
                     </tr>
@@ -592,7 +592,7 @@ export default function Reports() {
                   <td className="px-5 py-3 text-center text-sm text-foreground">{totalDPDeliveries}</td>
                   <td className="px-5 py-3 text-center text-sm text-foreground">100%</td>
                   <td className="px-5 py-3 text-right text-sm text-foreground">
-                    {formatPrice(deliveryPersons.reduce((s: number, d: any) => s + d.total_value, 0))}
+                    {formatPrice(deliveryPersons.reduce((s: number, d: any) => s + d.totalValue, 0))}
                   </td>
                   <td className="px-5 py-3" />
                 </tr>
@@ -703,19 +703,19 @@ export default function Reports() {
               </thead>
               <tbody>
                 {cashHistory.map((reg: any) => {
-                  const grandTotal = Number(reg.total_cash) + Number(reg.total_credit) + Number(reg.total_debit) + Number(reg.total_pix);
+                  const grandTotal = Number(reg.totalCash) + Number(reg.totalCredit) + Number(reg.totalDebit) + Number(reg.totalPix);
                   return (
                     <tr key={reg.id} className="border-b border-border/50 hover:bg-muted/30">
-                      <td className="py-2 text-xs">{new Date(reg.opened_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td>
-                      <td className="py-2 text-xs">{reg.closed_at ? new Date(reg.closed_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '-'}</td>
-                      <td className="py-2 text-xs">{reg.opened_by_user?.name || '-'}</td>
-                      <td className="py-2 text-right text-xs">{formatPrice(reg.opening_balance)}</td>
-                      <td className="py-2 text-right text-xs">{formatPrice(reg.closing_balance)}</td>
-                      <td className="py-2 text-right text-xs text-green-600">{formatPrice(reg.total_cash)}</td>
-                      <td className="py-2 text-right text-xs text-blue-600">{formatPrice(reg.total_credit)}</td>
-                      <td className="py-2 text-right text-xs text-indigo-600">{formatPrice(reg.total_debit)}</td>
-                      <td className="py-2 text-right text-xs text-teal-600">{formatPrice(reg.total_pix)}</td>
-                      <td className="py-2 text-right text-xs font-medium">{reg.orders_count}</td>
+                      <td className="py-2 text-xs">{new Date(reg.openedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td>
+                      <td className="py-2 text-xs">{reg.closedAt ? new Date(reg.closedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '-'}</td>
+                      <td className="py-2 text-xs">{reg.openedByUser?.name || '-'}</td>
+                      <td className="py-2 text-right text-xs">{formatPrice(reg.openingBalance)}</td>
+                      <td className="py-2 text-right text-xs">{formatPrice(reg.closingBalance)}</td>
+                      <td className="py-2 text-right text-xs text-green-600">{formatPrice(reg.totalCash)}</td>
+                      <td className="py-2 text-right text-xs text-blue-600">{formatPrice(reg.totalCredit)}</td>
+                      <td className="py-2 text-right text-xs text-indigo-600">{formatPrice(reg.totalDebit)}</td>
+                      <td className="py-2 text-right text-xs text-teal-600">{formatPrice(reg.totalPix)}</td>
+                      <td className="py-2 text-right text-xs font-medium">{reg.ordersCount}</td>
                       <td className="py-2 text-right text-xs font-bold text-primary">{formatPrice(grandTotal)}</td>
                     </tr>
                   );

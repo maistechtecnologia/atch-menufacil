@@ -39,10 +39,10 @@ export default function InventoryList() {
   const handleMovement = async () => {
     if (!movementModal || !movQty) return;
     await createMovement({
-      item_id: movementModal.item.id,
+      itemId: movementModal.item.id,
       type: movementModal.type,
       quantity: parseFloat(movQty),
-      unit_cost: movCost ? parseFloat(movCost) : undefined,
+      unitCost: movCost ? parseFloat(movCost) : undefined,
       reason: movReason || undefined,
     }).unwrap();
     setMovementModal(null);
@@ -79,7 +79,7 @@ export default function InventoryList() {
           <div className="flex flex-wrap gap-2">
             {lowStock.map((item: any) => (
               <Badge key={item.id} variant="warning" className="text-xs">
-                {item.name}: {Number(item.current_stock).toFixed(1)} {item.unit} (min: {Number(item.min_stock).toFixed(1)})
+                {item.name}: {Number(item.currentStock).toFixed(1)} {item.unit} (min: {Number(item.minStock).toFixed(1)})
               </Badge>
             ))}
           </div>
@@ -133,10 +133,10 @@ export default function InventoryList() {
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{item.category || '-'}</td>
                     <td className={cn('px-4 py-3 text-right font-bold', isLow ? 'text-amber-600' : 'text-foreground')}>
-                      {Number(item.current_stock).toFixed(1)} {item.unit}
+                      {Number(item.currentStock).toFixed(1)} {item.unit}
                     </td>
-                    <td className="px-4 py-3 text-right text-muted-foreground">{Number(item.min_stock).toFixed(1)} {item.unit}</td>
-                    <td className="px-4 py-3 text-right text-muted-foreground">{formatPrice(item.cost_price)}</td>
+                    <td className="px-4 py-3 text-right text-muted-foreground">{Number(item.minStock).toFixed(1)} {item.unit}</td>
+                    <td className="px-4 py-3 text-right text-muted-foreground">{formatPrice(item.costPrice)}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
                         <button onClick={() => setMovementModal({ item, type: 'entry' })} className="p-1.5 rounded-lg text-green-600 hover:bg-green-50 dark:hover:bg-green-950" title="Entrada">
@@ -174,12 +174,12 @@ export default function InventoryList() {
             <div>
               <label className="text-sm font-medium text-foreground mb-1 block">Quantidade ({movementModal.item.unit})</label>
               <Input type="number" value={movQty} onChange={(e) => setMovQty(e.target.value)} placeholder="0" autoFocus />
-              <p className="text-xs text-muted-foreground mt-1">Estoque atual: {Number(movementModal.item.current_stock).toFixed(1)} {movementModal.item.unit}</p>
+              <p className="text-xs text-muted-foreground mt-1">Estoque atual: {Number(movementModal.item.currentStock).toFixed(1)} {movementModal.item.unit}</p>
             </div>
             {movementModal.type === 'entry' && (
               <div>
                 <label className="text-sm font-medium text-foreground mb-1 block">Custo unitario (R$)</label>
-                <Input type="number" value={movCost} onChange={(e) => setMovCost(e.target.value)} placeholder={String(movementModal.item.cost_price)} />
+                <Input type="number" value={movCost} onChange={(e) => setMovCost(e.target.value)} placeholder={String(movementModal.item.costPrice)} />
               </div>
             )}
             <div>

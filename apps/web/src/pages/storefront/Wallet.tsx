@@ -113,7 +113,7 @@ export default function WalletPage() {
                   <div>
                     <p className="text-sm font-medium text-gray-900">{tx.description}</p>
                     <p className="text-xs text-gray-500">
-                      {new Date(tx.created_at).toLocaleDateString('pt-BR', {
+                      {new Date(tx.createdAt).toLocaleDateString('pt-BR', {
                         day: '2-digit',
                         month: 'short',
                         year: 'numeric',

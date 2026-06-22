@@ -45,8 +45,8 @@ import { useNotify } from '@/hooks/useNotify';
 const DIETARY_TAG_OPTIONS = [
   { key: 'vegetariano', label: 'Vegetariano' },
   { key: 'vegano', label: 'Vegano' },
-  { key: 'sem_gluten', label: 'Sem Glúten' },
-  { key: 'sem_lactose', label: 'Sem Lactose' },
+  { key: 'semGluten', label: 'Sem Glúten' },
+  { key: 'semLactose', label: 'Sem Lactose' },
 ];
 
 export default function ProductForm() {
@@ -69,16 +69,16 @@ export default function ProductForm() {
     defaultValues: {
       name: '',
       description: '',
-      base_price: 0,
-      category_id: '',
-      image_url: null,
-      is_active: true,
-      sort_order: 0,
-      min_variations: 0,
-      max_variations: 0,
-      dietary_tags: [],
+      basePrice: 0,
+      categoryId: '',
+      imageUrl: null,
+      isActive: true,
+      sortOrder: 0,
+      minVariations: 0,
+      maxVariations: 0,
+      dietaryTags: [],
       variations: [],
-      extra_group_ids: [],
+      extraGroupIds: [],
     },
   });
 
@@ -101,15 +101,15 @@ export default function ProductForm() {
     }
   };
 
-  const watchedExtraGroupIds = watch('extra_group_ids');
-  const watchedDietaryTags = watch('dietary_tags');
+  const watchedExtraGroupIds = watch('extraGroupIds');
+  const watchedDietaryTags = watch('dietaryTags');
 
   const handleToggleDietaryTag = (tag: string) => {
     const current = watchedDietaryTags ?? [];
     if (current.includes(tag)) {
-      setValue('dietary_tags', current.filter((t: string) => t !== tag));
+      setValue('dietaryTags', current.filter((t: string) => t !== tag));
     } else {
-      setValue('dietary_tags', [...current, tag]);
+      setValue('dietaryTags', [...current, tag]);
     }
   };
 
@@ -118,20 +118,20 @@ export default function ProductForm() {
       reset({
         name: product.name ?? '',
         description: product.description ?? '',
-        base_price: product.base_price ?? 0,
-        category_id: product.category_id ?? '',
-        image_url: product.image_url ?? null,
-        is_active: product.is_active ?? true,
-        sort_order: product.sort_order ?? 0,
-        min_variations: product.min_variations ?? 0,
-        max_variations: product.max_variations ?? 0,
-        dietary_tags: product.dietary_tags ?? [],
+        basePrice: product.basePrice ?? 0,
+        categoryId: product.categoryId ?? '',
+        imageUrl: product.imageUrl ?? null,
+        isActive: product.isActive ?? true,
+        sortOrder: product.sortOrder ?? 0,
+        minVariations: product.minVariations ?? 0,
+        maxVariations: product.maxVariations ?? 0,
+        dietaryTags: product.dietaryTags ?? [],
         variations: product.variations?.map((v: any) => ({
           name: v.name,
           description: v.description ?? '',
           price: Number(v.price),
         })) ?? [],
-        extra_group_ids: product.extra_groups?.map((g: any) => g.id) ?? [],
+        extraGroupIds: product.extraGroups?.map((g: any) => g.id) ?? [],
       });
     }
   }, [product, reset]);
@@ -155,11 +155,11 @@ export default function ProductForm() {
     const current = watchedExtraGroupIds ?? [];
     if (current.includes(groupId)) {
       setValue(
-        'extra_group_ids',
+        'extraGroupIds',
         current.filter((id: string) => id !== groupId),
       );
     } else {
-      setValue('extra_group_ids', [...current, groupId]);
+      setValue('extraGroupIds', [...current, groupId]);
     }
   };
 
@@ -205,7 +205,7 @@ export default function ProductForm() {
               </FormField>
             </div>
 
-            <FormField control={control} name="category_id" label="Categoria" required>
+            <FormField control={control} name="categoryId" label="Categoria" required>
               {(field) => (
                 <Select {...field}>
                   <option value="">Selecione uma categoria</option>
@@ -218,7 +218,7 @@ export default function ProductForm() {
               )}
             </FormField>
 
-            <FormField control={control} name="base_price" label="Preço base" required>
+            <FormField control={control} name="basePrice" label="Preço base" required>
               {(field) => (
                 <PriceInput {...field} placeholder="0,00" />
               )}
@@ -243,14 +243,14 @@ export default function ProductForm() {
             <div className="flex items-center justify-between sm:flex-col sm:items-start sm:justify-start gap-1.5">
               <label className="text-sm font-medium text-foreground">Produto ativo</label>
               <p className="text-xs text-muted-foreground hidden sm:block">Visível no cardápio</p>
-              <FormField control={control} name="is_active" label="">
+              <FormField control={control} name="isActive" label="">
                 {(field) => (
                   <Toggle checked={field.value} onChange={field.onChange} />
                 )}
               </FormField>
             </div>
             <div className="flex-1 max-w-[180px]">
-              <FormField control={control} name="sort_order" label="Ordem de exibição">
+              <FormField control={control} name="sortOrder" label="Ordem de exibição">
                 {(field) => (
                   <Input
                     {...field}
@@ -281,7 +281,7 @@ export default function ProductForm() {
             </div>
           </div>
 
-          <FormField control={control} name="image_url" label="">
+          <FormField control={control} name="imageUrl" label="">
             {(field) => (
               <ImageUpload value={field.value} onChange={field.onChange} />
             )}
@@ -375,12 +375,12 @@ export default function ProductForm() {
             <>
               {/* Min/max controls */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <FormField control={control} name="min_variations" label="Seleções mínimas">
+                <FormField control={control} name="minVariations" label="Seleções mínimas">
                   {(field) => (
                     <Input {...field} type="number" min={0} placeholder="0 = opcional" />
                   )}
                 </FormField>
-                <FormField control={control} name="max_variations" label="Seleções máximas">
+                <FormField control={control} name="maxVariations" label="Seleções máximas">
                   {(field) => (
                     <Input {...field} type="number" min={0} placeholder="0 = sem limite" />
                   )}

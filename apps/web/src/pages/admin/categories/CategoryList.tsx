@@ -64,7 +64,7 @@ export default function CategoryList() {
     try {
       await Promise.all(
         reordered.map((cat: any, index: number) =>
-          updateCategory({ id: cat.id, data: { sort_order: index } }).unwrap(),
+          updateCategory({ id: cat.id, data: { sortOrder: index } }).unwrap(),
         ),
       );
       notify.success('Ordem atualizada!');
@@ -184,9 +184,9 @@ function SortableCategoryRow({ category, disableDrag, onDelete }: {
         </button>
       )}
       <div className="flex items-center gap-3 flex-1 min-w-0">
-        {category.image_url ? (
+        {category.imageUrl ? (
           <img
-            src={category.image_url}
+            src={category.imageUrl}
             alt={category.name}
             className="w-10 h-10 rounded-lg object-cover shrink-0"
           />
@@ -198,7 +198,7 @@ function SortableCategoryRow({ category, disableDrag, onDelete }: {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="font-medium text-foreground">{category.name}</span>
-            {category.is_active ? (
+            {category.isActive ? (
               <Badge variant="success">
                 <Eye className="w-3 h-3 mr-1" />
                 Ativa
