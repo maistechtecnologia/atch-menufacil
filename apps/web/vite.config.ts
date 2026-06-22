@@ -13,6 +13,9 @@ export default defineConfig({
     host: true,
   },
   resolve: {
+    // Forca uma unica copia de React no monorepo (evita "Invalid hook call /
+    // multiple copies of React" quando o cache do optimizeDeps se desalinha).
+    dedupe: ['react', 'react-dom'],
     alias: {
       '@': '/src',
     },
