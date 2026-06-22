@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Pencil, Trash2, MapPin } from 'lucide-react';
+import { Plus, Pencil, Trash2, MapPin, Clock } from 'lucide-react';
 import { useNotify } from '@/hooks/useNotify';
 import { useGetDeliveryZonesQuery, useDeleteDeliveryZoneMutation } from '@/api/adminApi';
 import { SearchInput } from '@/components/ui/SearchInput';
@@ -8,6 +8,8 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Button } from '@/components/ui/Button';
 import { ListPageSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { Badge } from '@/components/ui/Badge';
 import { formatPrice } from '@/utils/formatPrice';
 
 export default function DeliveryZoneList() {
@@ -40,101 +42,128 @@ export default function DeliveryZoneList() {
 
   if (isLoading) return <ListPageSkeleton />;
 
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-foreground">Zonas de Entrega</h1>
-        <Link to="/admin/delivery-zones/new">
-          <Button>
-            <Plus className="w-4 h-4" />
-            Nova Zona
-          </Button>
-        </Link>
-      </div>
+  const isFiltering = !!search.trim();
 
-      <div className="mb-6">
+  return (
+    <div className="space-y-5 animate-fade-in">
+      <PageHeader
+        title="Zonas de Entrega"
+        description={
+          zones.length > 0
+            ? `${zones.length} zona${zones.length !== 1 ? 's' : ''} cadastrada${zones.length !== 1 ? 's' : ''}`
+            : undefined
+        }
+        actions={
+          <Link to="/admin/delivery-zones/new">
+            <Button>
+              <Plus className="w-4 h-4" />
+              Nova Zona
+            </Button>
+          </Link>
+        }
+      />
+
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
         <SearchInput
           value={search}
           onChange={setSearch}
           placeholder="Buscar por nome..."
+          className="flex-1"
         />
       </div>
 
       {filtered.length === 0 ? (
-        <EmptyState
-          icon={<MapPin className="w-12 h-12" />}
-          title="Nenhuma zona de entrega encontrada"
-          description={
-            search
-              ? 'Tente buscar com outros termos.'
-              : 'Crie sua primeira zona de entrega para definir areas de cobertura.'
-          }
-          action={
-            !search ? (
-              <Link to="/admin/delivery-zones/new">
-                <Button>
-                  <Plus className="w-4 h-4" />
-                  Nova Zona
+        <div className="rounded-2xl border border-border bg-card">
+          <EmptyState
+            icon={<MapPin className="w-6 h-6" />}
+            title={isFiltering ? 'Nenhuma zona encontrada' : 'Nenhuma zona de entrega cadastrada'}
+            description={
+              isFiltering
+                ? 'Tente outros termos ou limpe a busca.'
+                : 'Crie sua primeira zona de entrega para definir areas de cobertura e taxas.'
+            }
+            action={
+              !isFiltering ? (
+                <Link to="/admin/delivery-zones/new">
+                  <Button>
+                    <Plus className="w-4 h-4" />
+                    Criar primeira zona
+                  </Button>
+                </Link>
+              ) : (
+                <Button variant="outline" onClick={() => setSearch('')}>
+                  Limpar busca
                 </Button>
-              </Link>
-            ) : undefined
-          }
-        />
+              )
+            }
+          />
+        </div>
       ) : (
-        <div className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden">
+        <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-border">
-                  <th className="text-left px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                    Nome
+                <tr className="border-b border-border bg-muted/30">
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    Zona
                   </th>
-                  <th className="text-left px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Taxa
                   </th>
-                  <th className="text-left px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Bairros
                   </th>
-                  <th className="text-left px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                    Tempo Estimado
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    Tempo
                   </th>
-                  <th className="text-right px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Ações
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="divide-y divide-border/60">
                 {filtered.map((zone: any) => (
-                  <tr key={zone.id} className="hover:bg-muted/50 transition-colors">
-                    <td className="px-6 py-4">
+                  <tr key={zone.id} className="group hover:bg-muted/40 transition-colors duration-100">
+                    <td className="px-4 py-3.5">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center">
-                          <MapPin className="w-5 h-5 text-blue-500" />
+                        <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 ring-1 ring-border">
+                          <MapPin className="w-4 h-4 text-primary" />
                         </div>
-                        <span className="font-medium text-foreground">{zone.name}</span>
+                        <span className="font-medium text-foreground leading-snug">
+                          {zone.name}
+                        </span>
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-sm text-foreground">
+                    <td className="px-4 py-3.5 font-semibold text-foreground tabular-nums">
                       {formatPrice(zone.fee)}
                     </td>
-                    <td className="px-6 py-4 text-sm text-muted-foreground">
-                      {zone.neighborhoods?.length ?? 0} bairro{(zone.neighborhoods?.length ?? 0) !== 1 ? 's' : ''}
+                    <td className="px-4 py-3.5">
+                      <Badge variant="secondary">
+                        {zone.neighborhoods?.length ?? 0} bairro{(zone.neighborhoods?.length ?? 0) !== 1 ? 's' : ''}
+                      </Badge>
                     </td>
-                    <td className="px-6 py-4 text-sm text-muted-foreground">
-                      {zone.minDeliveryTime}-{zone.maxDeliveryTime} min
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-center gap-1.5 text-muted-foreground">
+                        <Clock className="w-3.5 h-3.5 flex-shrink-0" />
+                        <span>{zone.minDeliveryTime}–{zone.maxDeliveryTime} min</span>
+                      </div>
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center justify-end gap-1">
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-center justify-end gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-100">
                         <Link to={`/admin/delivery-zones/${zone.id}/edit`}>
-                          <button className="p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-primary transition-colors">
-                            <Pencil className="w-4 h-4" />
+                          <button
+                            className="p-2 rounded-lg text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors"
+                            title="Editar"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
                           </button>
                         </Link>
                         <button
                           onClick={() => setDeleteTarget({ id: zone.id, name: zone.name })}
-                          className="p-2 rounded-lg text-muted-foreground hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 transition-colors"
+                          className="p-2 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
+                          title="Excluir"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </td>
@@ -142,6 +171,15 @@ export default function DeliveryZoneList() {
                 ))}
               </tbody>
             </table>
+          </div>
+
+          <div className="px-4 py-2.5 border-t border-border/60 bg-muted/20">
+            <span className="text-xs text-muted-foreground">
+              {filtered.length} zona{filtered.length !== 1 ? 's' : ''}
+              {isFiltering && zones.length !== filtered.length && (
+                <> de {zones.length} total</>
+              )}
+            </span>
           </div>
         </div>
       )}
