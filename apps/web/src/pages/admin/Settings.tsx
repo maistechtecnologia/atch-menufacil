@@ -17,6 +17,7 @@ import { Tabs } from '@/components/ui/Tabs';
 import { FormCard } from '@/components/ui/FormCard';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { SettingsPageSkeleton } from '@/components/ui/Skeleton';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { selectNotificationSettings, updateSettings } from '@/store/slices/notificationSlice';
 import { playTestSound } from '@/utils/notificationSounds';
 import { isQzAvailable, listPrinters, getSelectedPrinter, selectPrinter, printOrder, getReceiptLayout, saveReceiptLayout, getFooterMessage, setFooterMessage, type ReceiptSection } from '@/utils/printService';
@@ -99,7 +100,10 @@ function WhatsappSettingsTab() {
           <p className="text-sm text-muted-foreground">Conecte seu numero de WhatsApp para enviar mensagens automaticas aos clientes.</p>
         </div>
         <div className="flex items-center gap-3">
-          <div className={cn('w-3 h-3 rounded-full', isConnected ? 'bg-success' : isConnecting ? 'bg-warning animate-pulse' : 'bg-gray-300')} />
+          <div className={cn(
+            'w-3 h-3 rounded-full',
+            isConnected ? 'bg-primary' : isConnecting ? 'bg-amber-400 animate-pulse' : 'bg-muted-foreground/40'
+          )} />
           <span className="text-sm font-medium text-foreground">
             {isConnected ? 'Conectado' : isConnecting ? 'Conectando...' : 'Desconectado'}
           </span>
@@ -398,13 +402,13 @@ export default function Settings() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Configuracoes</h1>
-        <p className="text-muted-foreground mt-1">Gerencie as configurações do seu restaurante</p>
-      </div>
+      <PageHeader
+        title="Configuracoes"
+        description="Gerencie as configurações do seu restaurante"
+      />
 
       {successMessage && (
-        <div className="p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl text-green-700 dark:text-green-400 text-sm">
+        <div className="p-4 bg-primary-50 border border-primary-200 rounded-xl text-primary-700 text-sm">
           {successMessage}
         </div>
       )}
@@ -413,7 +417,7 @@ export default function Settings() {
         <ErrorAlert message="Erro ao salvar configurações. Tente novamente." className="mb-2" />
       )}
 
-      <div className="bg-card rounded-xl border border-border">
+      <div className="bg-card rounded-2xl border border-border overflow-hidden">
         <Tabs
           tabs={SETTINGS_TABS}
           activeTab={activeTab}
@@ -500,7 +504,7 @@ export default function Settings() {
               {/* Master Sound Toggle */}
               <FormCard>
                 <div>
-                  <h3 className="text-base font-bold text-foreground">Sons de Notificacao</h3>
+                  <h3 className="text-sm font-semibold text-foreground">Sons de Notificacao</h3>
                   <p className="text-xs text-muted-foreground mt-0.5">Toque sons quando eventos importantes acontecerem</p>
                 </div>
                 <div className="space-y-4">
@@ -533,7 +537,7 @@ export default function Settings() {
                           <button
                             type="button"
                             onClick={() => playTestSound('new_order')}
-                            className="text-xs text-primary hover:text-primary-dark font-medium"
+                            className="text-xs font-medium text-primary hover:text-primary-dark transition-colors"
                           >
                             Testar
                           </button>
@@ -553,7 +557,7 @@ export default function Settings() {
                           <button
                             type="button"
                             onClick={() => playTestSound('out_for_delivery')}
-                            className="text-xs text-primary hover:text-primary-dark font-medium"
+                            className="text-xs font-medium text-primary hover:text-primary-dark transition-colors"
                           >
                             Testar
                           </button>
@@ -573,7 +577,7 @@ export default function Settings() {
                           <button
                             type="button"
                             onClick={() => playTestSound('delivered')}
-                            className="text-xs text-primary hover:text-primary-dark font-medium"
+                            className="text-xs font-medium text-primary hover:text-primary-dark transition-colors"
                           >
                             Testar
                           </button>
@@ -591,7 +595,7 @@ export default function Settings() {
               {/* Push Notifications */}
               <FormCard>
                 <div>
-                  <h3 className="text-base font-bold text-foreground">Notificacoes Push</h3>
+                  <h3 className="text-sm font-semibold text-foreground">Notificacoes Push</h3>
                   <p className="text-xs text-muted-foreground mt-0.5">Receba notificações mesmo quando o navegador esta em segundo plano</p>
                 </div>
                 <div className="flex items-center justify-between py-2">
@@ -628,7 +632,7 @@ export default function Settings() {
                   {/* Delivery */}
                   <div className="flex items-center justify-between py-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex items-center justify-center w-9 h-9 bg-primary/10 rounded-xl">
+                      <div className="flex items-center justify-center w-9 h-9 bg-primary-50 rounded-xl">
                         <Truck className="w-5 h-5 text-primary" />
                       </div>
                       <div>
@@ -648,7 +652,7 @@ export default function Settings() {
                   {/* Pickup */}
                   <div className="flex items-center justify-between py-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex items-center justify-center w-9 h-9 bg-primary/10 rounded-xl">
+                      <div className="flex items-center justify-center w-9 h-9 bg-primary-50 rounded-xl">
                         <Store className="w-5 h-5 text-primary" />
                       </div>
                       <div>
@@ -670,7 +674,7 @@ export default function Settings() {
                     <div className="flex items-center gap-3">
                       <div className={cn(
                         'flex items-center justify-center w-9 h-9 rounded-xl',
-                        hasDineInModule ? 'bg-primary/10' : 'bg-muted'
+                        hasDineInModule ? 'bg-primary-50' : 'bg-muted'
                       )}>
                         <UtensilsCrossed className={cn(
                           'w-5 h-5',
@@ -749,7 +753,7 @@ export default function Settings() {
                     <select
                       value={paymentConfig.pixKeyType || ''}
                       onChange={(e) => setPaymentConfig((prev: Record<string, any>) => ({ ...prev, pixKeyType: e.target.value }))}
-                      className="w-full px-4 py-3 rounded-xl border border-border bg-background text-foreground text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                      className="w-full px-4 py-3 rounded-xl border border-border bg-card text-foreground text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
                     >
                       <option value="">Selecionar...</option>
                       <option value="cpf">CPF</option>
@@ -808,8 +812,8 @@ export default function Settings() {
 
               <FormCard>
                 <div className="flex items-center gap-4">
-                  <div className="flex items-center justify-center w-12 h-12 bg-primary/10 rounded-xl">
-                    <Crown className="w-6 h-6 text-primary" />
+                  <div className="flex items-center justify-center w-12 h-12 bg-amber-100 rounded-xl">
+                    <Crown className="w-6 h-6 text-amber-500" />
                   </div>
                   <div>
                     <h3 className="text-lg font-bold text-foreground">
@@ -826,7 +830,7 @@ export default function Settings() {
 
               <FormCard>
                 <div>
-                  <h3 className="text-base font-bold text-foreground mb-1">Módulos Inclusos</h3>
+                  <h3 className="text-sm font-semibold text-foreground mb-1">Módulos Inclusos</h3>
                   <p className="text-xs text-muted-foreground">
                     Funcionalidades disponiveis no seu plano atual
                   </p>
@@ -836,10 +840,10 @@ export default function Settings() {
                     {modules.map((mod) => (
                       <div
                         key={mod}
-                        className="flex items-center gap-2 px-3 py-2.5 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl"
+                        className="flex items-center gap-2 px-3 py-2.5 bg-primary-50 border border-primary-200 rounded-xl"
                       >
-                        <Package className="w-4 h-4 text-green-600 dark:text-green-400" />
-                        <span className="text-sm font-medium text-green-700 dark:text-green-300">
+                        <Package className="w-4 h-4 text-primary-700" />
+                        <span className="text-sm font-medium text-primary-700">
                           {MODULE_LABELS[mod] || mod}
                         </span>
                       </div>
@@ -874,11 +878,11 @@ export default function Settings() {
                   <div className="flex items-center gap-3">
                     <div className={cn(
                       'w-10 h-10 rounded-xl flex items-center justify-center',
-                      printerAvailable === true ? 'bg-green-100 dark:bg-green-900/20' : 'bg-muted',
+                      printerAvailable === true ? 'bg-primary-100' : 'bg-muted',
                     )}>
                       <Printer className={cn(
                         'w-5 h-5',
-                        printerAvailable === true ? 'text-green-600 dark:text-green-400' : 'text-muted-foreground',
+                        printerAvailable === true ? 'text-primary-700' : 'text-muted-foreground',
                       )} />
                     </div>
                     <div>
@@ -925,7 +929,7 @@ export default function Settings() {
               {printerAvailable && (
                 <FormCard>
                   <div>
-                    <h3 className="text-sm font-bold text-foreground mb-1">Impressora do Caixa</h3>
+                    <h3 className="text-sm font-semibold text-foreground mb-1">Impressora do Caixa</h3>
                     <p className="text-xs text-muted-foreground mb-3">
                       Impressora principal usada para imprimir cupons e recibos dos pedidos.
                     </p>
@@ -939,7 +943,7 @@ export default function Settings() {
                           className={cn(
                             'flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all',
                             currentPrinter === name
-                              ? 'border-primary bg-primary/5'
+                              ? 'border-primary bg-primary-50'
                               : 'border-border hover:border-border/80',
                           )}
                         >
@@ -1005,7 +1009,7 @@ export default function Settings() {
                         Imprimir Teste
                       </Button>
                       {printerTestOk === true && (
-                        <span className="text-xs font-medium text-green-600 flex items-center gap-1">
+                        <span className="text-xs font-medium text-primary-700 flex items-center gap-1">
                           <Check className="w-3.5 h-3.5" /> Impresso com sucesso!
                         </span>
                       )}
@@ -1026,7 +1030,7 @@ export default function Settings() {
                     <div className="flex items-center gap-3">
                       <div className={cn(
                         'w-9 h-9 rounded-xl flex items-center justify-center',
-                        printKitchen ? 'bg-primary/10' : 'bg-muted',
+                        printKitchen ? 'bg-primary-50' : 'bg-muted',
                       )}>
                         <ChefHat className={cn(
                           'w-5 h-5',
@@ -1055,7 +1059,7 @@ export default function Settings() {
                           className={cn(
                             'flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all',
                             kitchenPrinter === name
-                              ? 'border-primary bg-primary/5'
+                              ? 'border-primary bg-primary-50'
                               : 'border-border hover:border-border/80',
                           )}
                         >
@@ -1093,7 +1097,7 @@ export default function Settings() {
               {/* Print Options */}
               <FormCard>
                 <div>
-                  <h3 className="text-sm font-bold text-foreground mb-1">Opcoes de Impressao</h3>
+                  <h3 className="text-sm font-semibold text-foreground mb-1">Opcoes de Impressao</h3>
                   <p className="text-xs text-muted-foreground mb-3">
                     Configure o comportamento da impressao de pedidos.
                   </p>
@@ -1105,7 +1109,7 @@ export default function Settings() {
                     <div className="flex items-center gap-3">
                       <div className={cn(
                         'w-9 h-9 rounded-xl flex items-center justify-center',
-                        autoPrint ? 'bg-primary/10' : 'bg-muted',
+                        autoPrint ? 'bg-primary-50' : 'bg-muted',
                       )}>
                         <Printer className={cn(
                           'w-5 h-5',
@@ -1187,7 +1191,7 @@ export default function Settings() {
               <FormCard>
                 <div className="flex items-center gap-2 mb-1">
                   <Printer className="w-5 h-5 text-primary" />
-                  <h3 className="text-sm font-bold text-foreground">Layout do Recibo</h3>
+                  <h3 className="text-sm font-semibold text-foreground">Layout do Recibo</h3>
                 </div>
                 <p className="text-xs text-muted-foreground mb-3">Ative/desative e reordene as secoes do recibo impresso.</p>
 
@@ -1252,27 +1256,27 @@ export default function Settings() {
               {/* Setup Instructions */}
               <FormCard>
                 <div>
-                  <h3 className="text-sm font-bold text-foreground mb-1">Como configurar</h3>
+                  <h3 className="text-sm font-semibold text-foreground mb-1">Como configurar</h3>
                 </div>
                 <div className="space-y-3 text-sm text-muted-foreground">
                   <div className="flex gap-3">
-                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary/10 text-primary text-xs font-bold shrink-0">1</span>
+                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary-100 text-primary-700 text-xs font-bold shrink-0">1</span>
                     <div>
                       <p>Baixe e instale o <a href="https://qz.io/download/" target="_blank" rel="noopener noreferrer" className="text-primary font-medium hover:underline">QZ Tray</a> no computador</p>
                     </div>
                   </div>
                   <div className="flex gap-3">
-                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary/10 text-primary text-xs font-bold shrink-0">2</span>
+                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary-100 text-primary-700 text-xs font-bold shrink-0">2</span>
                     <div>
                       <p>Execute o script de configuração automática:</p>
                       <div className="flex flex-wrap gap-2 mt-2">
-                        <a href="/api/qz-tray/setup-script?os=windows" download className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 text-primary rounded-lg text-xs font-medium hover:bg-primary/20 transition-colors">
+                        <a href="/api/qz-tray/setup-script?os=windows" download className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-50 text-primary rounded-lg text-xs font-medium hover:bg-primary-100 transition-colors">
                           <Download className="w-3.5 h-3.5" />Windows (.bat)
                         </a>
-                        <a href="/api/qz-tray/setup-script?os=linux" download className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 text-primary rounded-lg text-xs font-medium hover:bg-primary/20 transition-colors">
+                        <a href="/api/qz-tray/setup-script?os=linux" download className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-50 text-primary rounded-lg text-xs font-medium hover:bg-primary-100 transition-colors">
                           <Download className="w-3.5 h-3.5" />Linux (.sh)
                         </a>
-                        <a href="/api/qz-tray/setup-script?os=macos" download className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 text-primary rounded-lg text-xs font-medium hover:bg-primary/20 transition-colors">
+                        <a href="/api/qz-tray/setup-script?os=macos" download className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-50 text-primary rounded-lg text-xs font-medium hover:bg-primary-100 transition-colors">
                           <Download className="w-3.5 h-3.5" />macOS (.sh)
                         </a>
                       </div>
@@ -1291,11 +1295,11 @@ export default function Settings() {
                     </div>
                   </div>
                   <div className="flex gap-3">
-                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary/10 text-primary text-xs font-bold shrink-0">3</span>
+                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary-100 text-primary-700 text-xs font-bold shrink-0">3</span>
                     <p>Conecte a impressora termica (USB ou rede) e clique em <strong>Detectar</strong></p>
                   </div>
                   <div className="flex gap-3">
-                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary/10 text-primary text-xs font-bold shrink-0">4</span>
+                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary-100 text-primary-700 text-xs font-bold shrink-0">4</span>
                     <p>Selecione a impressora e faca um teste de impressao</p>
                   </div>
                 </div>
@@ -1326,11 +1330,12 @@ export default function Settings() {
                   return (
                     <div
                       key={day.key}
-                      className={`flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-xl border transition-colors ${
+                      className={cn(
+                        'flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-xl border transition-colors',
                         hours.open
-                          ? 'border-border bg-card'
+                          ? 'border-primary-200 bg-primary-50'
                           : 'border-border bg-muted'
-                      }`}
+                      )}
                     >
                       <div className="flex items-center gap-3 sm:w-48 shrink-0">
                         <Toggle
@@ -1338,9 +1343,10 @@ export default function Settings() {
                           onChange={(checked) => updateBusinessHour(day.key, 'open', checked)}
                         />
                         <span
-                          className={`text-sm font-medium ${
+                          className={cn(
+                            'text-sm font-medium',
                             hours.open ? 'text-foreground' : 'text-muted-foreground'
-                          }`}
+                          )}
                         >
                           {day.label}
                         </span>
