@@ -19,6 +19,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.context.jdbc.SqlConfig;
 
 import java.math.BigDecimal;
 import java.util.HashSet;
@@ -39,7 +40,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * </ul>
  */
 @Sql(scripts = "/integration-bootstrap.sql",
-        executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
+        executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD,
+        config = @SqlConfig(separator = "@@"))
 class PermissionsAspectIT extends BaseIntegrationTest {
 
     @Autowired private JwtService jwtService;
