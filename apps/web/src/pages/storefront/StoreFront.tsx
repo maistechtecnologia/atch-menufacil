@@ -74,7 +74,7 @@ export default function StoreFront() {
   );
 
   const isLoading = productsLoading || categoriesLoading;
-  const featuredProducts = products.filter((p: any) => p.isActive).slice(0, 6);
+  const featuredProducts = products.filter((p: any) => p.active).slice(0, 6);
   const isClosed = tenant ? !tenant.isOpen : false;
 
   return (
