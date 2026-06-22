@@ -83,7 +83,7 @@ const PAYMENT_METHODS: {
   },
 ];
 
-// --- Checkout Step Indicator ---
+// ── Step indicator ────────────────────────────────────────────────────────────
 const CHECKOUT_STEPS = [
   { label: 'Entrega', icon: MapPin },
   { label: 'Pagamento', icon: CreditCard },
@@ -145,7 +145,7 @@ function CheckoutSteps({ currentStep }: { currentStep: number }) {
   );
 }
 
-// --- Order Summary Sidebar / Section ---
+// ── Order summary sidebar / bottom-section ────────────────────────────────────
 function OrderSummary({
   cartItems,
   subtotal,
@@ -188,82 +188,94 @@ function OrderSummary({
 
   return (
     <div className={cn(sticky && 'lg:sticky lg:top-4')}>
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-        <h3 className="font-bold text-gray-900 mb-4">Resumo do pedido</h3>
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        {/* Summary header */}
+        <div className="px-5 pt-5 pb-4 border-b border-gray-100">
+          <h3 className="font-bold text-gray-900 text-base">Resumo do pedido</h3>
+        </div>
 
-        <div className="space-y-3 max-h-64 overflow-y-auto">
+        {/* Items list */}
+        <div className="px-5 py-4 space-y-3 max-h-64 overflow-y-auto">
           {cartItems.map((item, index) => (
-            <div key={index} className="flex justify-between text-sm">
-              <div className="flex-1 min-w-0 mr-4">
-                <p className="text-gray-800 font-medium">
-                  {item.quantity}x {item.product_name}
+            <div key={index} className="flex justify-between text-sm gap-4">
+              <div className="flex-1 min-w-0">
+                <p className="text-gray-900 font-medium leading-snug">
+                  <span className="text-[var(--tenant-primary)] font-bold">{item.quantity}×</span>{' '}
+                  {item.product_name}
                 </p>
                 {item.variation_name && (
-                  <p className="text-xs text-gray-400">{item.variation_name}</p>
+                  <p className="text-xs text-gray-400 mt-0.5">{item.variation_name}</p>
                 )}
                 {item.extras.length > 0 && (
-                  <p className="text-xs text-gray-400">
+                  <p className="text-xs text-gray-400 mt-0.5">
                     + {item.extras.map((e: any) => e.name).join(', ')}
                   </p>
                 )}
               </div>
-              <span className="text-gray-700 font-medium whitespace-nowrap">
+              <span className="text-gray-700 font-semibold whitespace-nowrap tabular-nums">
                 {formatPrice(getItemTotal(item))}
               </span>
             </div>
           ))}
         </div>
 
-        <div className="mt-4 pt-4 border-t border-gray-100 space-y-2">
-          <div className="flex justify-between text-sm text-gray-600">
+        {/* Totals */}
+        <div className="px-5 pb-5 pt-3 border-t border-gray-100 space-y-2">
+          <div className="flex justify-between text-sm text-gray-500">
             <span>Subtotal</span>
-            <span>{formatPrice(subtotal)}</span>
+            <span className="tabular-nums">{formatPrice(subtotal)}</span>
           </div>
+
           {isDelivery && (
-            <div className="flex justify-between text-sm text-gray-600">
+            <div className="flex justify-between text-sm text-gray-500">
               <span>Taxa de entrega</span>
               <span>
                 {lookingUpFee ? (
-                  <Loader2 className="w-4 h-4 animate-spin inline" />
+                  <Loader2 className="w-4 h-4 animate-spin inline text-gray-400" />
                 ) : zoneNotFound && neighborhood.trim() ? (
                   <span className="text-red-500 font-medium text-xs">Bairro nao atendido</span>
                 ) : deliveryFee === 0 ? (
-                  <span className="text-green-600 font-medium">Gratis</span>
+                  <span className="text-[var(--tenant-primary)] font-semibold">Gratis</span>
                 ) : (
-                  formatPrice(deliveryFee)
+                  <span className="tabular-nums">{formatPrice(deliveryFee)}</span>
                 )}
               </span>
             </div>
           )}
+
           {!isDelivery && (
-            <div className="flex justify-between text-sm text-gray-600">
+            <div className="flex justify-between text-sm text-gray-500">
               <span>{effectiveOrderType === 'pickup' ? 'Retirada' : 'Mesa'}</span>
-              <span className="text-green-600 font-medium">Sem taxa</span>
+              <span className="text-[var(--tenant-primary)] font-semibold">Sem taxa</span>
             </div>
           )}
+
           {couponDiscount > 0 && (
-            <div className="flex justify-between text-sm text-green-600">
-              <span>Desconto ({appliedCoupon})</span>
-              <span>-{formatPrice(couponDiscount)}</span>
+            <div className="flex justify-between text-sm">
+              <span className="text-[var(--tenant-primary)]">Desconto ({appliedCoupon})</span>
+              <span className="text-[var(--tenant-primary)] font-semibold tabular-nums">-{formatPrice(couponDiscount)}</span>
             </div>
           )}
+
           {deliveryTime && !lookingUpFee && !zoneNotFound && (
             <div className="flex justify-between text-xs text-gray-400">
               <span>Tempo estimado</span>
-              <span className="flex items-center gap-1">
+              <span className="flex items-center gap-1 tabular-nums">
                 <Clock className="w-3 h-3" />
                 {deliveryTime}
               </span>
             </div>
           )}
-          <div className="flex justify-between text-lg font-bold text-gray-900 pt-2 border-t border-gray-100">
+
+          <div className="flex justify-between font-bold text-gray-900 pt-3 border-t border-gray-100 text-base">
             <span>Total</span>
-            <span>{formatPrice(total)}</span>
+            <span className="tabular-nums" style={{ color: 'var(--tenant-primary)' }}>{formatPrice(total)}</span>
           </div>
+
           {paymentMethod === 'cash' && needsChange && parseFloat(changeAmount) > total && (
             <div className="flex justify-between text-sm pt-1">
-              <span className="text-gray-500">Troco para {formatPrice(parseFloat(changeAmount))}</span>
-              <span className="font-semibold" style={{ color: 'var(--tenant-primary)' }}>
+              <span className="text-gray-400">Troco para {formatPrice(parseFloat(changeAmount))}</span>
+              <span className="font-semibold tabular-nums" style={{ color: 'var(--tenant-primary)' }}>
                 {formatPrice(parseFloat(changeAmount) - total)}
               </span>
             </div>
@@ -274,7 +286,7 @@ function OrderSummary({
   );
 }
 
-// --- Estimated Delivery Time Card ---
+// ── Estimated time pill ───────────────────────────────────────────────────────
 function EstimatedTimeCard({ deliveryTime, isPickup }: { deliveryTime: string; isPickup: boolean }) {
   if (isPickup) {
     return (
@@ -303,6 +315,54 @@ function EstimatedTimeCard({ deliveryTime, isPickup }: { deliveryTime: string; i
   );
 }
 
+// ── Section wrapper ───────────────────────────────────────────────────────────
+function Section({
+  title,
+  icon: Icon,
+  children,
+  action,
+}: {
+  title: string;
+  icon?: typeof MapPin;
+  children: React.ReactNode;
+  action?: React.ReactNode;
+}) {
+  return (
+    <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+        <div className="flex items-center gap-2.5">
+          {Icon && <Icon className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--tenant-primary)' }} />}
+          <h3 className="font-bold text-gray-900 text-sm">{title}</h3>
+        </div>
+        {action && <div>{action}</div>}
+      </div>
+      <div className="p-5">{children}</div>
+    </section>
+  );
+}
+
+// ── Input field ───────────────────────────────────────────────────────────────
+function Field({
+  label,
+  required,
+  children,
+}: {
+  label: string;
+  required?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">
+        {label}
+        {required && <span className="text-red-500 ml-0.5">*</span>}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+// ── Main checkout ─────────────────────────────────────────────────────────────
 export default function Checkout() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
@@ -706,50 +766,59 @@ export default function Checkout() {
     }
   };
 
-  // Block checkout if store is closed
+  // ── Guard: store closed ────────────────────────────────────────────────────
   if (tenant && !tenant.is_open) {
     return (
-      <div className="px-4 pt-8 pb-6">
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
-          <Clock className="w-12 h-12 text-red-400 mx-auto mb-4" />
-          <h2 className="text-lg font-bold text-gray-900 mb-2">Estamos fechados</h2>
-          <p className="text-sm text-gray-500 mb-2">
-            No momento nao estamos recebendo pedidos.
-          </p>
-          {tenant.next_open_label && (
-            <p className="text-sm font-semibold mb-6" style={{ color: 'var(--tenant-primary)' }}>
-              {tenant.next_open_label}
+      <div className="min-h-screen flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-sm">
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-gray-50 flex items-center justify-center mx-auto mb-5">
+              <Clock className="w-7 h-7 text-gray-400" />
+            </div>
+            <h2 className="text-lg font-bold text-gray-900 mb-2">Estamos fechados</h2>
+            <p className="text-sm text-gray-500 mb-2">
+              No momento nao estamos recebendo pedidos.
             </p>
-          )}
-          {!tenant.next_open_label && <div className="mb-6" />}
+            {tenant.next_open_label && (
+              <p className="text-sm font-semibold mb-6" style={{ color: 'var(--tenant-primary)' }}>
+                {tenant.next_open_label}
+              </p>
+            )}
+            {!tenant.next_open_label && <div className="mb-6" />}
+            <button
+              onClick={() => navigate(`/${slug}`)}
+              className="btn-primary w-full"
+            >
+              Voltar ao inicio
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Guard: empty cart ──────────────────────────────────────────────────────
+  if (cartItems.length === 0) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-4 py-12">
+        <div className="text-center">
+          <div className="w-16 h-16 rounded-2xl bg-gray-50 flex items-center justify-center mx-auto mb-5">
+            <ShoppingBag className="w-8 h-8 text-gray-300" />
+          </div>
+          <p className="text-gray-700 font-semibold text-base mb-1">Sua sacola esta vazia</p>
+          <p className="text-sm text-gray-400 mb-6">Adicione itens para continuar</p>
           <button
-            onClick={() => navigate(`/${slug}`)}
-            className="px-6 py-2.5 rounded-xl text-white font-semibold text-sm"
-            style={{ background: 'var(--tenant-gradient)' }}
+            onClick={() => navigate(`/${slug}/menu`)}
+            className="btn-primary"
           >
-            Voltar ao inicio
+            Ver cardapio
           </button>
         </div>
       </div>
     );
   }
 
-  if (cartItems.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center py-32 px-4 text-center">
-        <p className="text-gray-500 text-lg mb-4">Seu carrinho esta vazio</p>
-        <button
-          onClick={() => navigate(`/${slug}/menu`)}
-          className="px-6 py-3 rounded-xl text-white font-semibold transition-colors"
-          style={{ background: 'var(--tenant-gradient)' }}
-        >
-          Ver cardapio
-        </button>
-      </div>
-    );
-  }
-
-  // Redirect to Account page for auth, preserving cart
+  // ── Guard: not authenticated ───────────────────────────────────────────────
   if (!customerAuth.isAuthenticated) {
     navigate(`/${slug}/account?redirect=checkout`, { replace: true });
     return null;
@@ -757,14 +826,13 @@ export default function Checkout() {
 
   const customer = customerProfile || customerAuth.customer;
 
-  // --- Step content renderers ---
+  // ── Step renderers ─────────────────────────────────────────────────────────
   const renderStep0Delivery = () => (
-    <>
-      {/* Order Mode Selection */}
+    <div className="space-y-4">
+      {/* Order mode selector */}
       {availableModes.length > 1 && (
-        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-          <h3 className="font-bold text-gray-900 mb-3">Como deseja receber?</h3>
-          <div className="grid grid-cols-2 gap-3">
+        <Section title="Como deseja receber?">
+          <div className={cn('grid gap-3', availableModes.length === 2 ? 'grid-cols-2' : 'grid-cols-3')}>
             {availableModes.map((mode) => {
               const Icon = mode.icon;
               const isSelected = effectiveOrderType === mode.key;
@@ -774,10 +842,10 @@ export default function Checkout() {
                   type="button"
                   onClick={() => dispatch(setOrderType(mode.key))}
                   className={cn(
-                    'flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all',
+                    'flex flex-col items-center gap-2.5 p-4 rounded-xl border-2 transition-all duration-200 active:scale-[0.97]',
                     isSelected
                       ? 'border-[var(--tenant-primary)] bg-[var(--tenant-primary)]/5'
-                      : 'border-gray-100 hover:border-gray-200',
+                      : 'border-gray-100 hover:border-gray-200 bg-white',
                   )}
                 >
                   <Icon
@@ -786,7 +854,7 @@ export default function Checkout() {
                   />
                   <span
                     className={cn(
-                      'text-sm font-medium',
+                      'text-sm font-semibold',
                       isSelected ? 'text-gray-900' : 'text-gray-500',
                     )}
                   >
@@ -796,117 +864,103 @@ export default function Checkout() {
               );
             })}
           </div>
-        </section>
+        </Section>
       )}
 
       {/* Pickup info */}
       {effectiveOrderType === 'pickup' && (
-        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <ShoppingBag className="w-5 h-5" style={{ color: 'var(--tenant-primary)' }} />
-            <h3 className="font-bold text-gray-900">Retirada no balcao</h3>
-          </div>
+        <Section title="Retirada no balcao" icon={ShoppingBag}>
           <p className="text-sm text-gray-600">
-            Retire seu pedido em: <span className="font-medium text-gray-900">{tenant?.address || 'Endereço do restaurante'}</span>
+            Retire seu pedido em:{' '}
+            <span className="font-semibold text-gray-900">{tenant?.address || 'Endereço do restaurante'}</span>
           </p>
-        </section>
+        </Section>
       )}
 
       {/* Dine-in info */}
       {effectiveOrderType === 'dine_in' && (
-        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-          <div className="flex items-center gap-2 mb-3">
-            <UtensilsCrossed className="w-5 h-5" style={{ color: 'var(--tenant-primary)' }} />
-            <h3 className="font-bold text-gray-900">Consumo no local</h3>
-          </div>
+        <Section title="Consumo no local" icon={UtensilsCrossed}>
           {tableNumber && (
-            <div className="flex items-center gap-2 mb-4 px-4 py-3 bg-gray-50 rounded-xl">
+            <div className="flex items-center gap-3 mb-4 px-4 py-3 bg-gray-50 rounded-xl">
               <span className="text-sm text-gray-500">Mesa</span>
               <span className="text-lg font-bold text-gray-900">{tableNumber}</span>
             </div>
           )}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Seu nome <span className="text-gray-400 font-normal">(para a comanda)</span>
-            </label>
+          <Field label="Seu nome (para a comanda)">
             <input
               type="text"
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
               placeholder="Ex: Joao"
               maxLength={50}
-              className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm text-gray-700 focus:outline-none focus:border-[var(--tenant-primary)] transition-colors"
+              className="input-field text-sm"
             />
-          </div>
-        </section>
+          </Field>
+        </Section>
       )}
 
-      {/* Address Section - only for delivery */}
+      {/* Delivery address */}
       {isDelivery && (
-        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <MapPin
-                className="w-5 h-5"
-                style={{ color: 'var(--tenant-primary)' }}
-              />
-              <h3 className="font-bold text-gray-900">Endereço de entrega</h3>
-            </div>
-            {customer?.addresses && customer.addresses.length > 0 && (
+        <Section
+          title="Endereço de entrega"
+          icon={MapPin}
+          action={
+            customer?.addresses && customer.addresses.length > 0 ? (
               <button
                 type="button"
                 onClick={isAddingNewAddress ? () => {
                   const defaultAddr = customer.addresses?.find((a: any) => a.is_default) || customer.addresses?.[0];
                   if (defaultAddr) handleSelectAddress(defaultAddr);
                 } : handleAddNewAddress}
-                className="text-sm font-medium transition-colors"
+                className="text-xs font-semibold transition-colors hover:opacity-75"
                 style={{ color: 'var(--tenant-primary)' }}
               >
                 {isAddingNewAddress ? 'Usar salvo' : 'Novo endereço'}
               </button>
-            )}
-          </div>
-
+            ) : null
+          }
+        >
           {/* Saved addresses */}
           {customer?.addresses && customer.addresses.length > 0 && !isAddingNewAddress && (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {customer.addresses.map((addr: any) => (
-                <div
+                <button
                   key={addr.id}
+                  type="button"
                   onClick={() => handleSelectAddress(addr)}
                   className={cn(
-                    'relative p-4 rounded-xl border-2 cursor-pointer transition-all',
+                    'w-full text-left relative p-4 rounded-xl border-2 transition-all duration-200',
                     selectedAddressId === addr.id
                       ? 'border-[var(--tenant-primary)] bg-[var(--tenant-primary)]/5'
                       : 'border-gray-100 hover:border-gray-200',
                   )}
                 >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex-1 min-w-0">
                       <p className="text-sm font-bold text-gray-900">
                         {addr.label || 'Meu Endereço'}
                       </p>
-                      <p className="text-xs text-gray-600 mt-1">
+                      <p className="text-xs text-gray-600 mt-0.5">
                         {addr.street}, {addr.number}
                       </p>
-                      <p className="text-[11px] text-gray-400">
-                        {addr.neighborhood} - {addr.city}/{addr.state}
+                      <p className="text-xs text-gray-400">
+                        {addr.neighborhood} — {addr.city}/{addr.state}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
                         onClick={(e) => handleRemoveSavedAddress(e, addr.id)}
-                        className="p-1.5 text-gray-400 hover:text-red-500 transition-colors"
+                        className="p-1.5 text-gray-300 hover:text-red-400 transition-colors rounded-lg hover:bg-red-50"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
                       <div
                         className={cn(
-                          'w-5 h-5 rounded-full border-2 flex items-center justify-center',
+                          'w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors',
                           selectedAddressId === addr.id
                             ? 'border-[var(--tenant-primary)]'
-                            : 'border-gray-300',
+                            : 'border-gray-200',
                         )}
                       >
                         {selectedAddressId === addr.id && (
@@ -918,39 +972,33 @@ export default function Checkout() {
                       </div>
                     </div>
                   </div>
-                </div>
+                </button>
               ))}
               <button
                 type="button"
                 onClick={handleAddNewAddress}
-                className="w-full flex items-center justify-center gap-2 p-3 border-2 border-dashed border-gray-200 rounded-xl text-gray-500 hover:text-[var(--tenant-primary)] hover:border-[var(--tenant-primary)] transition-all"
+                className="w-full flex items-center justify-center gap-2 p-3 border-2 border-dashed border-gray-200 rounded-xl text-gray-400 hover:text-[var(--tenant-primary)] hover:border-[var(--tenant-primary)]/40 transition-all duration-200"
               >
                 <Plus className="w-4 h-4" />
-                <span className="text-sm font-medium">Adicionar outro endereço</span>
+                <span className="text-sm font-semibold">Adicionar outro endereço</span>
               </button>
             </div>
           )}
 
           {/* New address form */}
           {(isAddingNewAddress || !customer?.addresses || customer.addresses.length === 0) && (
-            <div className="space-y-3">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Identificacao (Ex: Casa, Trabalho)
-                </label>
+            <div className="space-y-4">
+              <Field label="Identificacao">
                 <input
                   type="text"
                   value={address.label || ''}
                   onChange={(e) => handleAddressChange('label', e.target.value)}
                   placeholder="Ex: Minha Casa"
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:border-[var(--tenant-primary)] focus:ring-2 focus:ring-[var(--tenant-primary)]/20 outline-none transition-all text-sm"
+                  className="input-field text-sm"
                 />
-              </div>
+              </Field>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  CEP
-                </label>
+              <Field label="CEP">
                 <div className="relative">
                   <input
                     type="text"
@@ -958,64 +1006,56 @@ export default function Checkout() {
                     onChange={(e) => handleAddressChange('zip_code', maskCep(e.target.value))}
                     placeholder="00000-000"
                     maxLength={9}
-                    className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:border-[var(--tenant-primary)] focus:ring-2 focus:ring-[var(--tenant-primary)]/20 outline-none transition-all text-sm"
+                    className="input-field text-sm pr-10"
                   />
                   {cepLoading && (
                     <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-gray-400" />
                   )}
                 </div>
-              </div>
+              </Field>
 
               <div className="grid grid-cols-3 gap-3">
                 <div className="col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Rua <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={address.street}
-                    onChange={(e) => handleAddressChange('street', e.target.value)}
-                    placeholder="Nome da rua"
-                    className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:border-[var(--tenant-primary)] focus:ring-2 focus:ring-[var(--tenant-primary)]/20 outline-none transition-all text-sm"
-                    required
-                  />
+                  <Field label="Rua" required>
+                    <input
+                      type="text"
+                      value={address.street}
+                      onChange={(e) => handleAddressChange('street', e.target.value)}
+                      placeholder="Nome da rua"
+                      className="input-field text-sm"
+                      required
+                    />
+                  </Field>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Numero <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={address.number}
-                    onChange={(e) => handleAddressChange('number', e.target.value)}
-                    placeholder="123"
-                    className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:border-[var(--tenant-primary)] focus:ring-2 focus:ring-[var(--tenant-primary)]/20 outline-none transition-all text-sm"
-                    required
-                  />
+                  <Field label="Numero" required>
+                    <input
+                      type="text"
+                      value={address.number}
+                      onChange={(e) => handleAddressChange('number', e.target.value)}
+                      placeholder="123"
+                      className="input-field text-sm"
+                      required
+                    />
+                  </Field>
                 </div>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Complemento
-                </label>
+              <Field label="Complemento">
                 <input
                   type="text"
                   value={address.complement}
                   onChange={(e) => handleAddressChange('complement', e.target.value)}
                   placeholder="Apto, bloco, etc."
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:border-[var(--tenant-primary)] focus:ring-2 focus:ring-[var(--tenant-primary)]/20 outline-none transition-all text-sm"
+                  className="input-field text-sm"
                 />
-              </div>
+              </Field>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Bairro <span className="text-red-500">*</span>
-                </label>
+              <Field label="Bairro" required>
                 <select
                   value={address.neighborhood}
                   onChange={(e) => handleAddressChange('neighborhood', e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-gray-900 focus:border-[var(--tenant-primary)] focus:ring-2 focus:ring-[var(--tenant-primary)]/20 outline-none transition-all text-sm"
+                  className="input-field text-sm"
                   required
                 >
                   <option value="">Selecione o bairro</option>
@@ -1024,81 +1064,71 @@ export default function Checkout() {
                   ))}
                 </select>
                 {lookingUpFee && (
-                  <p className="text-xs text-gray-400 mt-1 flex items-center gap-1">
+                  <p className="text-xs text-gray-400 mt-1.5 flex items-center gap-1">
                     <Loader2 className="w-3 h-3 animate-spin" />
                     Calculando taxa de entrega...
                   </p>
                 )}
                 {!lookingUpFee && zoneNotFound && address.neighborhood.trim() && (
-                  <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
+                  <p className="text-xs text-red-500 mt-1.5 flex items-center gap-1">
                     <AlertCircle className="w-3 h-3" />
                     Bairro nao atendido. Verifique o nome ou entre em contato.
                   </p>
                 )}
                 {!lookingUpFee && !zoneNotFound && deliveryFee > 0 && (
-                  <p className="text-xs text-green-600 mt-1 flex items-center gap-1">
+                  <p className="text-xs mt-1.5 flex items-center gap-1" style={{ color: 'var(--tenant-primary)' }}>
                     <Clock className="w-3 h-3" />
                     Entrega: {formatPrice(deliveryFee)}
-                    {deliveryTime && ` \u2022 ${deliveryTime}`}
+                    {deliveryTime && ` • ${deliveryTime}`}
                   </p>
                 )}
-              </div>
+              </Field>
 
               <div className="grid grid-cols-3 gap-3">
                 <div className="col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Cidade <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={address.city}
-                    onChange={(e) => handleAddressChange('city', e.target.value)}
-                    placeholder="Cidade"
-                    className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:border-[var(--tenant-primary)] focus:ring-2 focus:ring-[var(--tenant-primary)]/20 outline-none transition-all text-sm"
-                    required
-                  />
+                  <Field label="Cidade" required>
+                    <input
+                      type="text"
+                      value={address.city}
+                      onChange={(e) => handleAddressChange('city', e.target.value)}
+                      placeholder="Cidade"
+                      className="input-field text-sm"
+                      required
+                    />
+                  </Field>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Estado
-                  </label>
-                  <input
-                    type="text"
-                    value={address.state}
-                    onChange={(e) => handleAddressChange('state', e.target.value)}
-                    placeholder="UF"
-                    maxLength={2}
-                    className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:border-[var(--tenant-primary)] focus:ring-2 focus:ring-[var(--tenant-primary)]/20 outline-none transition-all text-sm"
-                  />
+                  <Field label="Estado">
+                    <input
+                      type="text"
+                      value={address.state}
+                      onChange={(e) => handleAddressChange('state', e.target.value)}
+                      placeholder="UF"
+                      maxLength={2}
+                      className="input-field text-sm"
+                    />
+                  </Field>
                 </div>
               </div>
             </div>
           )}
-        </section>
+        </Section>
       )}
 
-      {/* Estimated delivery time card - shown after address is selected */}
+      {/* Estimated time */}
       {isDelivery && deliveryTime && !lookingUpFee && !zoneNotFound && (
         <EstimatedTimeCard deliveryTime={deliveryTime} isPickup={false} />
       )}
       {effectiveOrderType === 'pickup' && (
         <EstimatedTimeCard deliveryTime="" isPickup />
       )}
-    </>
+    </div>
   );
 
   const renderStep1Payment = () => (
-    <>
-      {/* Payment Method - visual cards */}
-      <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-        <div className="flex items-center gap-2 mb-4">
-          <CreditCard
-            className="w-5 h-5"
-            style={{ color: 'var(--tenant-primary)' }}
-          />
-          <h3 className="font-bold text-gray-900">Forma de pagamento</h3>
-        </div>
-
+    <div className="space-y-4">
+      {/* Payment method selector */}
+      <Section title="Forma de pagamento" icon={CreditCard}>
         <div className="grid grid-cols-2 gap-3">
           {[
             ...PAYMENT_METHODS,
@@ -1120,7 +1150,7 @@ export default function Checkout() {
                   }
                 }}
                 className={cn(
-                  'flex flex-col items-center gap-2 p-4 rounded-xl border-2 cursor-pointer transition-all text-center',
+                  'flex flex-col items-center gap-2.5 p-4 rounded-xl border-2 cursor-pointer transition-all duration-200 text-center active:scale-[0.97]',
                   isSelected
                     ? 'border-[var(--tenant-primary)] bg-[var(--tenant-primary)]/5'
                     : 'border-gray-100 hover:border-gray-200',
@@ -1128,37 +1158,32 @@ export default function Checkout() {
               >
                 <Icon
                   className="w-6 h-6"
-                  style={{ color: isSelected ? 'var(--tenant-primary)' : '#6B7280' }}
+                  style={{ color: isSelected ? 'var(--tenant-primary)' : '#9CA3AF' }}
                 />
                 <div>
-                  <p className={cn(
-                    'font-medium text-sm',
-                    isSelected ? 'text-gray-900' : 'text-gray-700',
-                  )}>
+                  <p className={cn('font-semibold text-sm', isSelected ? 'text-gray-900' : 'text-gray-600')}>
                     {method.label}
                   </p>
-                  <p className="text-[11px] text-gray-400 mt-0.5">
-                    {method.description}
-                  </p>
+                  <p className="text-xs text-gray-400 mt-0.5">{method.description}</p>
                 </div>
               </button>
             );
           })}
         </div>
 
-        {/* Change section for cash */}
+        {/* Cash change sub-section */}
         {paymentMethod === 'cash' && (
-          <div className="mt-4 pt-4 border-t border-gray-100">
-            <p className="text-sm font-medium text-gray-700 mb-3">Precisa de troco?</p>
-            <div className="flex gap-2 mb-3">
+          <div className="mt-5 pt-5 border-t border-gray-100">
+            <p className="text-sm font-semibold text-gray-700 mb-3">Precisa de troco?</p>
+            <div className="flex gap-2 mb-4">
               <button
                 type="button"
                 onClick={() => { setNeedsChange(false); setChangeAmount(''); }}
                 className={cn(
-                  'flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all border-2',
+                  'flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 border-2',
                   !needsChange
                     ? 'border-[var(--tenant-primary)] bg-[var(--tenant-primary)]/5 text-[var(--tenant-primary)]'
-                    : 'border-gray-200 text-gray-500 hover:border-gray-300',
+                    : 'border-gray-200 text-gray-400 hover:border-gray-300',
                 )}
               >
                 Não preciso
@@ -1167,10 +1192,10 @@ export default function Checkout() {
                 type="button"
                 onClick={() => setNeedsChange(true)}
                 className={cn(
-                  'flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all border-2',
+                  'flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 border-2',
                   needsChange
                     ? 'border-[var(--tenant-primary)] bg-[var(--tenant-primary)]/5 text-[var(--tenant-primary)]'
-                    : 'border-gray-200 text-gray-500 hover:border-gray-300',
+                    : 'border-gray-200 text-gray-400 hover:border-gray-300',
                 )}
               >
                 Sim, preciso
@@ -1179,9 +1204,11 @@ export default function Checkout() {
 
             {needsChange && (
               <div>
-                <label className="block text-sm text-gray-600 mb-1.5">Troco para quanto?</label>
+                <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1.5">
+                  Troco para quanto?
+                </label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-400">R$</span>
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-400 select-none">R$</span>
                   <input
                     type="number"
                     inputMode="decimal"
@@ -1189,47 +1216,41 @@ export default function Checkout() {
                     min={total}
                     value={changeAmount}
                     onChange={(e) => setChangeAmount(e.target.value)}
-                    placeholder={formatPrice(Math.ceil(total / 10) * 10).replace('R$\u00a0', '')}
-                    className="w-full pl-12 pr-4 py-3 rounded-xl border-2 border-gray-200 text-sm focus:outline-none focus:border-[var(--tenant-primary)] transition-colors"
+                    placeholder={formatPrice(Math.ceil(total / 10) * 10).replace('R$ ', '')}
+                    className="input-field text-sm pl-12"
                   />
                 </div>
                 {parseFloat(changeAmount) > 0 && parseFloat(changeAmount) > total && (
-                  <p className="text-xs font-medium mt-2" style={{ color: 'var(--tenant-primary)' }}>
+                  <p className="text-xs font-semibold mt-2 tabular-nums" style={{ color: 'var(--tenant-primary)' }}>
                     Troco: {formatPrice(parseFloat(changeAmount) - total)}
                   </p>
                 )}
                 {parseFloat(changeAmount) > 0 && parseFloat(changeAmount) <= total && (
                   <p className="text-xs font-medium text-red-500 mt-2">
-                    O valor deve ser maior que o total do pedido ({formatPrice(total)})
+                    O valor deve ser maior que o total ({formatPrice(total)})
                   </p>
                 )}
               </div>
             )}
           </div>
         )}
-      </section>
+      </Section>
 
       {/* Coupon */}
-      <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-        <div className="flex items-center gap-2 mb-4">
-          <Tag
-            className="w-5 h-5"
-            style={{ color: 'var(--tenant-primary)' }}
-          />
-          <h3 className="font-bold text-gray-900">Cupom de desconto</h3>
-        </div>
-
+      <Section title="Cupom de desconto" icon={Tag}>
         {appliedCoupon ? (
-          <div className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-xl">
+          <div className="flex items-center justify-between p-3.5 bg-[var(--tenant-primary)]/5 border border-[var(--tenant-primary)]/20 rounded-xl">
             <div className="flex items-center gap-2">
-              <Check className="w-4 h-4 text-green-600" />
-              <span className="text-sm font-semibold text-green-700">{appliedCoupon}</span>
-              <span className="text-xs text-green-600">-{formatPrice(couponDiscount)}</span>
+              <div className="w-6 h-6 rounded-full flex items-center justify-center" style={{ backgroundColor: 'var(--tenant-primary)' }}>
+                <Check className="w-3.5 h-3.5 text-white" />
+              </div>
+              <span className="text-sm font-bold" style={{ color: 'var(--tenant-primary)' }}>{appliedCoupon}</span>
+              <span className="text-xs font-semibold text-gray-500">-{formatPrice(couponDiscount)}</span>
             </div>
             <button
               type="button"
               onClick={handleRemoveCoupon}
-              className="text-xs font-medium text-red-500 hover:underline"
+              className="text-xs font-semibold text-red-500 hover:text-red-600 transition-colors"
             >
               Remover
             </button>
@@ -1251,14 +1272,13 @@ export default function Checkout() {
                   }
                 }}
                 placeholder="Digite o código"
-                className="flex-1 px-4 py-2.5 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:border-[var(--tenant-primary)] focus:ring-2 focus:ring-[var(--tenant-primary)]/20 outline-none transition-all text-sm uppercase"
+                className="input-field text-sm flex-1 uppercase"
               />
               <button
                 type="button"
                 onClick={handleApplyCoupon}
                 disabled={couponLoading || !couponCode.trim()}
-                className="px-4 py-2.5 rounded-xl text-white text-sm font-semibold disabled:opacity-50 transition-colors"
-                style={{ background: 'var(--tenant-gradient)' }}
+                className="btn-primary px-5 py-0 text-sm h-[46px] flex items-center gap-1.5 flex-shrink-0 disabled:opacity-50"
               >
                 {couponLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -1275,91 +1295,93 @@ export default function Checkout() {
             )}
           </div>
         )}
-      </section>
-    </>
+      </Section>
+    </div>
   );
 
   const renderStep2Confirmation = () => (
-    <>
-      {/* Review summary - inline on mobile (sidebar handles desktop) */}
-      <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 lg:hidden">
-        <h3 className="font-bold text-gray-900 mb-4">Resumo do pedido</h3>
-
-        <div className="space-y-3">
-          {cartItems.map((item, index) => (
-            <div key={index} className="flex justify-between text-sm">
-              <div className="flex-1 min-w-0 mr-4">
-                <p className="text-gray-800 font-medium">
-                  {item.quantity}x {item.product_name}
-                </p>
-                {item.variation_name && (
-                  <p className="text-xs text-gray-400">{item.variation_name}</p>
-                )}
-                {item.extras.length > 0 && (
-                  <p className="text-xs text-gray-400">
-                    + {item.extras.map((e) => e.name).join(', ')}
+    <div className="space-y-4">
+      {/* Mobile order summary (sidebar hidden on mobile) */}
+      <div className="lg:hidden">
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+          <div className="px-5 py-4 border-b border-gray-100">
+            <h3 className="font-bold text-gray-900 text-sm">Resumo do pedido</h3>
+          </div>
+          <div className="px-5 py-4 space-y-3">
+            {cartItems.map((item, index) => (
+              <div key={index} className="flex justify-between text-sm gap-4">
+                <div className="flex-1 min-w-0">
+                  <p className="text-gray-900 font-medium">
+                    <span className="text-[var(--tenant-primary)] font-bold">{item.quantity}×</span>{' '}
+                    {item.product_name}
                   </p>
-                )}
+                  {item.variation_name && (
+                    <p className="text-xs text-gray-400 mt-0.5">{item.variation_name}</p>
+                  )}
+                  {item.extras.length > 0 && (
+                    <p className="text-xs text-gray-400 mt-0.5">
+                      + {item.extras.map((e) => e.name).join(', ')}
+                    </p>
+                  )}
+                </div>
+                <span className="text-gray-700 font-semibold whitespace-nowrap tabular-nums">
+                  {formatPrice(getItemTotal(item))}
+                </span>
               </div>
-              <span className="text-gray-700 font-medium whitespace-nowrap">
-                {formatPrice(getItemTotal(item))}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-4 pt-4 border-t border-gray-100 space-y-2">
-          <div className="flex justify-between text-sm text-gray-600">
-            <span>Subtotal</span>
-            <span>{formatPrice(subtotal)}</span>
+            ))}
           </div>
-          {isDelivery && (
-            <div className="flex justify-between text-sm text-gray-600">
-              <span>Taxa de entrega</span>
-              <span>
-                {deliveryFee === 0 ? (
-                  <span className="text-green-600 font-medium">Gratis</span>
-                ) : (
-                  formatPrice(deliveryFee)
-                )}
-              </span>
+          <div className="px-5 pb-5 pt-3 border-t border-gray-100 space-y-2">
+            <div className="flex justify-between text-sm text-gray-500">
+              <span>Subtotal</span>
+              <span className="tabular-nums">{formatPrice(subtotal)}</span>
             </div>
-          )}
-          {!isDelivery && (
-            <div className="flex justify-between text-sm text-gray-600">
-              <span>{effectiveOrderType === 'pickup' ? 'Retirada' : 'Mesa'}</span>
-              <span className="text-green-600 font-medium">Sem taxa</span>
+            {isDelivery && (
+              <div className="flex justify-between text-sm text-gray-500">
+                <span>Taxa de entrega</span>
+                <span className="tabular-nums">
+                  {deliveryFee === 0 ? (
+                    <span className="text-[var(--tenant-primary)] font-semibold">Gratis</span>
+                  ) : (
+                    formatPrice(deliveryFee)
+                  )}
+                </span>
+              </div>
+            )}
+            {!isDelivery && (
+              <div className="flex justify-between text-sm text-gray-500">
+                <span>{effectiveOrderType === 'pickup' ? 'Retirada' : 'Mesa'}</span>
+                <span className="text-[var(--tenant-primary)] font-semibold">Sem taxa</span>
+              </div>
+            )}
+            {couponDiscount > 0 && (
+              <div className="flex justify-between text-sm">
+                <span className="text-[var(--tenant-primary)]">Desconto ({appliedCoupon})</span>
+                <span className="text-[var(--tenant-primary)] font-semibold tabular-nums">-{formatPrice(couponDiscount)}</span>
+              </div>
+            )}
+            <div className="flex justify-between font-bold text-gray-900 pt-3 border-t border-gray-100 text-base">
+              <span>Total</span>
+              <span className="tabular-nums" style={{ color: 'var(--tenant-primary)' }}>{formatPrice(total)}</span>
             </div>
-          )}
-          {couponDiscount > 0 && (
-            <div className="flex justify-between text-sm text-green-600">
-              <span>Desconto ({appliedCoupon})</span>
-              <span>-{formatPrice(couponDiscount)}</span>
-            </div>
-          )}
-          <div className="flex justify-between text-lg font-bold text-gray-900 pt-2 border-t border-gray-100">
-            <span>Total</span>
-            <span>{formatPrice(total)}</span>
           </div>
         </div>
-      </section>
+      </div>
 
-      {/* Delivery/Pickup summary */}
-      <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-        <h3 className="font-bold text-gray-900 mb-3">Detalhes da entrega</h3>
+      {/* Delivery / pickup summary */}
+      <Section title="Detalhes da entrega" icon={isDelivery ? Truck : effectiveOrderType === 'pickup' ? ShoppingBag : UtensilsCrossed}>
         {isDelivery && (
           <div className="flex items-start gap-3">
             <MapPin className="w-5 h-5 mt-0.5 flex-shrink-0" style={{ color: 'var(--tenant-primary)' }} />
             <div>
-              <p className="text-sm font-medium text-gray-800">
+              <p className="text-sm font-semibold text-gray-900">
                 {address.street}, {address.number}
-                {address.complement && ` - ${address.complement}`}
+                {address.complement && ` — ${address.complement}`}
               </p>
-              <p className="text-xs text-gray-500">
-                {address.neighborhood} - {address.city}/{address.state}
+              <p className="text-xs text-gray-500 mt-0.5">
+                {address.neighborhood} — {address.city}/{address.state}
               </p>
               {deliveryTime && (
-                <p className="text-xs mt-1 flex items-center gap-1" style={{ color: 'var(--tenant-primary)' }}>
+                <p className="text-xs mt-1.5 flex items-center gap-1 font-medium" style={{ color: 'var(--tenant-primary)' }}>
                   <Clock className="w-3 h-3" />
                   {deliveryTime}
                 </p>
@@ -1371,9 +1393,9 @@ export default function Checkout() {
           <div className="flex items-start gap-3">
             <ShoppingBag className="w-5 h-5 mt-0.5 flex-shrink-0" style={{ color: 'var(--tenant-primary)' }} />
             <div>
-              <p className="text-sm font-medium text-gray-800">Retirada no balcao</p>
-              <p className="text-xs text-gray-500">{tenant?.address || 'Endereço do restaurante'}</p>
-              <p className="text-xs mt-1 flex items-center gap-1" style={{ color: 'var(--tenant-primary)' }}>
+              <p className="text-sm font-semibold text-gray-900">Retirada no balcao</p>
+              <p className="text-xs text-gray-500 mt-0.5">{tenant?.address || 'Endereço do restaurante'}</p>
+              <p className="text-xs mt-1.5 flex items-center gap-1 font-medium" style={{ color: 'var(--tenant-primary)' }}>
                 <Clock className="w-3 h-3" />
                 ~15 min
               </p>
@@ -1384,44 +1406,47 @@ export default function Checkout() {
           <div className="flex items-start gap-3">
             <UtensilsCrossed className="w-5 h-5 mt-0.5 flex-shrink-0" style={{ color: 'var(--tenant-primary)' }} />
             <div>
-              <p className="text-sm font-medium text-gray-800">Mesa {tableNumber}</p>
-              {customerName && <p className="text-xs text-gray-500">Nome: {customerName}</p>}
+              <p className="text-sm font-semibold text-gray-900">Mesa {tableNumber}</p>
+              {customerName && <p className="text-xs text-gray-500 mt-0.5">Nome: {customerName}</p>}
             </div>
           </div>
         )}
-      </section>
+      </Section>
 
       {/* Payment summary */}
-      <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-        <h3 className="font-bold text-gray-900 mb-3">Forma de pagamento</h3>
+      <Section title="Forma de pagamento" icon={CreditCard}>
         {(() => {
-          const method = PAYMENT_METHODS.find((m) => m.value === paymentMethod);
+          const allMethods = [
+            ...PAYMENT_METHODS,
+            ...(walletBalance > 0
+              ? [{ value: 'wallet' as PaymentMethod, label: 'Carteira Digital', icon: Wallet, description: `Saldo: R$ ${Number(walletBalance).toFixed(2)}` }]
+              : []),
+          ];
+          const method = allMethods.find((m) => m.value === paymentMethod);
           if (!method) return null;
           const Icon = method.icon;
           return (
             <div className="flex items-center gap-3">
-              <Icon className="w-5 h-5" style={{ color: 'var(--tenant-primary)' }} />
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-[var(--tenant-primary)]/10 flex-shrink-0">
+                <Icon className="w-5 h-5" style={{ color: 'var(--tenant-primary)' }} />
+              </div>
               <div>
-                <p className="text-sm font-medium text-gray-800">{method.label}</p>
-                <p className="text-xs text-gray-400">{method.description}</p>
+                <p className="text-sm font-semibold text-gray-900">{method.label}</p>
+                <p className="text-xs text-gray-400 mt-0.5">{method.description}</p>
               </div>
             </div>
           );
         })()}
         {paymentMethod === 'cash' && needsChange && parseFloat(changeAmount) > total && (
-          <p className="text-xs mt-2 ml-8" style={{ color: 'var(--tenant-primary)' }}>
-            Troco para {formatPrice(parseFloat(changeAmount))} ({formatPrice(parseFloat(changeAmount) - total)})
+          <p className="text-xs mt-3 ml-[52px] font-medium tabular-nums" style={{ color: 'var(--tenant-primary)' }}>
+            Troco para {formatPrice(parseFloat(changeAmount))} — devolucao: {formatPrice(parseFloat(changeAmount) - total)}
           </p>
         )}
-      </section>
+      </Section>
 
-      {/* Previous Orders */}
+      {/* Previous orders */}
       {previousOrders && previousOrders.length > 0 && (
-        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-          <div className="flex items-center gap-2 mb-3">
-            <ShoppingCart className="w-5 h-5" style={{ color: 'var(--tenant-primary)' }} />
-            <h3 className="font-bold text-gray-900">Pedidos anteriores</h3>
-          </div>
+        <Section title="Pedidos anteriores" icon={ShoppingCart}>
           <div className="space-y-2 max-h-48 overflow-y-auto">
             {previousOrders.slice(0, 5).map((order: any) => (
               <div
@@ -1432,27 +1457,29 @@ export default function Checkout() {
                   <p className="text-sm font-medium text-gray-800 truncate">
                     {order.items?.map((i: any) => `${i.quantity}x ${i.product?.name || i.product_name || 'Produto'}`).join(', ') || `Pedido #${order.id.slice(-6)}`}
                   </p>
-                  <p className="text-xs text-gray-400">
+                  <p className="text-xs text-gray-400 mt-0.5">
                     {new Date(order.created_at).toLocaleDateString('pt-BR')}
                   </p>
                 </div>
-                <span className="text-sm font-semibold text-gray-700 ml-3 whitespace-nowrap">
+                <span className="text-sm font-bold ml-3 whitespace-nowrap tabular-nums" style={{ color: 'var(--tenant-primary)' }}>
                   {formatPrice(Number(order.total || 0))}
                 </span>
               </div>
             ))}
           </div>
-        </section>
+        </Section>
       )}
-    </>
+    </div>
   );
 
+  // ── Main render ────────────────────────────────────────────────────────────
   return (
-    <div className="pb-6">
-      {/* Header */}
-      <div className="bg-white px-4 py-4 border-b border-gray-100 flex items-center justify-between">
+    <div className="pb-8">
+      {/* Page header */}
+      <div className="bg-white border-b border-gray-100 px-4 py-4 flex items-center justify-between sticky top-0 z-20">
         <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={() => {
               if (currentStep > 0) {
                 handlePrevStep();
@@ -1460,49 +1487,48 @@ export default function Checkout() {
                 navigate(-1);
               }
             }}
-            className="p-2 -ml-2 rounded-lg hover:bg-gray-100 transition-colors"
+            className="p-2 -ml-2 rounded-xl hover:bg-gray-100 transition-colors active:scale-95"
           >
             <ArrowLeft className="w-5 h-5 text-gray-700" />
           </button>
-          <h2 className="text-lg font-bold text-gray-900">Finalizar Pedido</h2>
+          <h1 className="text-base font-bold text-gray-900">Finalizar Pedido</h1>
         </div>
         {customer && (
-          <span className="text-sm text-gray-500">
-            Ola, <span className="font-medium text-gray-700">{customer.name}</span>
+          <span className="text-sm text-gray-400">
+            Ola, <span className="font-semibold text-gray-700">{customer.name}</span>
           </span>
         )}
       </div>
 
-      {/* Progress Steps */}
-      <div className="bg-white px-4 py-4 border-b border-gray-100">
+      {/* Step indicator */}
+      <div className="bg-white border-b border-gray-100 px-4 py-4">
         <CheckoutSteps currentStep={currentStep} />
       </div>
 
       <form onSubmit={handleSubmit}>
-        {/* 2-column layout on desktop */}
-        <div className="lg:flex lg:gap-6 lg:px-6 lg:pt-6">
-          {/* Left: checkout form steps */}
-          <div className="flex-1 lg:max-w-[70%] space-y-4 px-4 pt-4 lg:px-0 lg:pt-0">
-            {/* Error message */}
+        {/* 2-column layout ≥lg */}
+        <div className="lg:flex lg:gap-6 lg:px-6 lg:pt-6 lg:items-start">
+          {/* Left: step content */}
+          <div className="flex-1 lg:max-w-[65%] px-4 pt-4 lg:px-0 lg:pt-0">
+            {/* Error banner */}
             {error && (
-              <div className="flex items-start gap-3 p-4 bg-red-50 border border-red-100 rounded-xl">
+              <div className="flex items-start gap-3 p-4 bg-red-50 border border-red-100 rounded-xl mb-4">
                 <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
-                <p className="text-sm text-red-700">{error}</p>
+                <p className="text-sm text-red-700 leading-snug">{error}</p>
               </div>
             )}
 
-            {/* Step content */}
             {currentStep === 0 && renderStep0Delivery()}
             {currentStep === 1 && renderStep1Payment()}
             {currentStep === 2 && renderStep2Confirmation()}
 
-            {/* Navigation buttons */}
-            <div className="flex gap-3">
+            {/* Navigation */}
+            <div className="flex gap-3 mt-6">
               {currentStep > 0 && (
                 <button
                   type="button"
                   onClick={handlePrevStep}
-                  className="flex-1 py-3.5 rounded-xl font-semibold text-sm border-2 border-gray-200 text-gray-700 hover:border-gray-300 transition-all active:scale-95"
+                  className="flex-1 py-3.5 rounded-xl font-semibold text-sm border-2 border-gray-200 text-gray-700 hover:border-gray-300 hover:bg-gray-50 transition-all duration-200 active:scale-[0.98]"
                 >
                   Voltar
                 </button>
@@ -1511,8 +1537,7 @@ export default function Checkout() {
                 <button
                   type="button"
                   onClick={handleNextStep}
-                  className="flex-1 py-3.5 rounded-xl text-white font-semibold text-sm transition-all active:scale-95"
-                  style={{ background: 'var(--tenant-gradient)' }}
+                  className="btn-primary flex-1 py-3.5 text-sm"
                 >
                   Continuar
                 </button>
@@ -1521,24 +1546,23 @@ export default function Checkout() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex-1 py-3.5 rounded-xl text-white font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 active:scale-95"
-                  style={{ background: 'var(--tenant-gradient)' }}
+                  className="btn-primary flex-1 py-3.5 text-sm flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {isSubmitting ? (
                     <>
-                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <Loader2 className="w-4 h-4 animate-spin" />
                       Processando...
                     </>
                   ) : (
-                    <>Confirmar Pedido - {formatPrice(total)}</>
+                    <>Confirmar Pedido &bull; {formatPrice(total)}</>
                   )}
                 </button>
               )}
             </div>
           </div>
 
-          {/* Right: sticky order summary sidebar (desktop only) */}
-          <div className="hidden lg:block lg:w-[30%] lg:min-w-[280px] lg:pt-0">
+          {/* Right: sticky order summary (desktop only) */}
+          <div className="hidden lg:block lg:w-[35%] lg:min-w-[280px] lg:max-w-[360px]">
             <OrderSummary
               cartItems={cartItems}
               subtotal={subtotal}
