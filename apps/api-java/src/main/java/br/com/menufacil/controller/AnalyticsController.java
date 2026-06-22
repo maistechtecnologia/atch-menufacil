@@ -2,10 +2,12 @@ package br.com.menufacil.controller;
 
 import br.com.menufacil.config.tenant.TenantContext;
 import br.com.menufacil.domain.enums.OrderStatus;
+import br.com.menufacil.domain.models.Customer;
 import br.com.menufacil.domain.models.Order;
 import br.com.menufacil.dto.AnalyticsOverviewResponse;
 import br.com.menufacil.dto.AnalyticsOverviewResponse.KpiDelta;
 import br.com.menufacil.dto.AnalyticsOverviewResponse.RevenueByDay;
+import br.com.menufacil.repository.CustomerRepository;
 import br.com.menufacil.repository.OrderRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -19,12 +21,10 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Tag(name = "Analytics", description = "Dados analíticos do restaurante")
@@ -36,7 +36,12 @@ public class AnalyticsController {
     private static final BigDecimal HUNDRED = new BigDecimal("100");
     private static final BigDecimal ONE_HUNDRED_PCT = new BigDecimal("100.0");
 
+    // Completed order statuses (used for RFM computation)
+    private static final List<OrderStatus> COMPLETED_STATUSES = List.of(
+            OrderStatus.delivered, OrderStatus.picked_up, OrderStatus.served);
+
     private final OrderRepository orderRepository;
+    private final CustomerRepository customerRepository;
 
     @Operation(summary = "Visão geral de métricas")
     @GetMapping("/overview")
@@ -232,15 +237,141 @@ public class AnalyticsController {
         return ResponseEntity.ok(resp);
     }
 
-    @Operation(summary = "Segmentacao de clientes (stub)")
+    @Operation(summary = "Segmentacao RFM de clientes")
     @GetMapping("/segments")
-    public ResponseEntity<java.util.Map<String, Object>> segments() {
-        java.util.Map<String, Object> resp = new java.util.LinkedHashMap<>();
-        resp.put("champions", 0);
-        resp.put("loyal", 0);
-        resp.put("atRisk", 0);
-        resp.put("lost", 0);
-        resp.put("new", 0);
+    public ResponseEntity<Map<String, Object>> segments() {
+        UUID tenantId = TenantContext.getRequiredTenantUUID();
+
+        // Janelas de tempo (UTC)
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime window90 = now.minusDays(90);
+        LocalDateTime window60 = now.minusDays(60);
+        LocalDateTime window30 = now.minusDays(30);
+        LocalDateTime window14 = now.minusDays(14);
+
+        // Carregar todos os clientes do tenant
+        List<Customer> customers = customerRepository.findByTenantId(tenantId);
+        Map<UUID, Customer> customerMap = customers.stream()
+                .collect(Collectors.toMap(Customer::getId, c -> c));
+
+        // Carregar todos os pedidos concluidos do tenant nos ultimos 90 dias
+        // (para clientes sem pedido nenhum ainda basta checar recencia pelo createdAt)
+        List<Order> allOrders = orderRepository.findByTenantIdOrderByCreatedAtDesc(tenantId);
+        List<Order> completedOrders = allOrders.stream()
+                .filter(o -> COMPLETED_STATUSES.contains(o.getStatus()))
+                .filter(o -> o.getCustomerId() != null)
+                .collect(Collectors.toList());
+
+        // Agrupar pedidos concluidos por customerId
+        Map<UUID, List<Order>> ordersByCustomer = completedOrders.stream()
+                .collect(Collectors.groupingBy(Order::getCustomerId));
+
+        // RFM por cliente: apenas pedidos nos ultimos 90 dias para F e M
+        List<Map<String, Object>> champions = new ArrayList<>();
+        List<Map<String, Object>> loyal = new ArrayList<>();
+        List<Map<String, Object>> promising = new ArrayList<>();
+        List<Map<String, Object>> atRisk = new ArrayList<>();
+        List<Map<String, Object>> lost = new ArrayList<>();
+
+        // Clientes com pelo menos um pedido concluido
+        Set<UUID> seenCustomerIds = new HashSet<>();
+
+        for (Map.Entry<UUID, List<Order>> entry : ordersByCustomer.entrySet()) {
+            UUID customerId = entry.getKey();
+            List<Order> customerOrders = entry.getValue();
+
+            Customer customer = customerMap.get(customerId);
+            if (customer == null) continue; // pedido de outro tenant ou cliente deletado
+            seenCustomerIds.add(customerId);
+
+            // Recencia: dias desde o ultimo pedido concluido
+            LocalDateTime lastOrderAt = customerOrders.stream()
+                    .map(Order::getCreatedAt)
+                    .filter(Objects::nonNull)
+                    .max(LocalDateTime::compareTo)
+                    .orElse(null);
+            long recencyDays = lastOrderAt != null
+                    ? ChronoUnit.DAYS.between(lastOrderAt, now)
+                    : 999L;
+
+            // Frequencia e Monetario: ultimos 90 dias
+            List<Order> recentOrders = customerOrders.stream()
+                    .filter(o -> o.getCreatedAt() != null && o.getCreatedAt().isAfter(window90))
+                    .collect(Collectors.toList());
+            int frequency = recentOrders.size();
+            BigDecimal monetary = recentOrders.stream()
+                    .map(Order::getTotal)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            Map<String, Object> rfm = buildCustomerRfm(customer, recencyDays, frequency, monetary);
+
+            // Regras de segmentacao:
+            // champions  : recencia <= 14d  E frequencia >= 5
+            // loyal      : recencia <= 30d  E frequencia >= 3
+            // promising  : recencia <= 30d  E frequencia >= 1 (novatos ativos)
+            // atRisk     : recencia 31-60d (estava ativo mas sumiu)
+            // lost       : recencia > 60d
+            if (recencyDays <= 14 && frequency >= 5) {
+                champions.add(rfm);
+            } else if (recencyDays <= 30 && frequency >= 3) {
+                loyal.add(rfm);
+            } else if (recencyDays <= 30 && frequency >= 1) {
+                promising.add(rfm);
+            } else if (recencyDays <= 60) {
+                atRisk.add(rfm);
+            } else {
+                lost.add(rfm);
+            }
+        }
+
+        // Clientes sem nenhum pedido concluido -> segment "lost" (recency=999, F=0, M=0)
+        for (Customer customer : customers) {
+            if (!seenCustomerIds.contains(customer.getId())) {
+                // Nunca comprou ou apenas cancelou
+                long recencyDays = customer.getCreatedAt() != null
+                        ? ChronoUnit.DAYS.between(customer.getCreatedAt(), now)
+                        : 999L;
+                // Se criado recentemente (<=14d) e nunca comprou -> promising (novo)
+                // Caso contrario -> lost
+                Map<String, Object> rfm = buildCustomerRfm(customer, 999L, 0, BigDecimal.ZERO);
+                if (recencyDays <= 14) {
+                    promising.add(rfm);
+                } else {
+                    lost.add(rfm);
+                }
+            }
+        }
+
+        // Montar resposta no formato esperado pelo frontend
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("totalCustomers", customers.size());
+        resp.put("segments", Map.of(
+                "champions", segmentPayload(champions),
+                "loyal",     segmentPayload(loyal),
+                "promising", segmentPayload(promising),
+                "atRisk",    segmentPayload(atRisk),
+                "lost",      segmentPayload(lost)
+        ));
         return ResponseEntity.ok(resp);
+    }
+
+    private Map<String, Object> buildCustomerRfm(Customer c, long recencyDays, int frequency, BigDecimal monetary) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id",          c.getId().toString());
+        m.put("name",        c.getName());
+        m.put("phone",       c.getPhone() != null ? c.getPhone() : "");
+        m.put("email",       c.getEmail() != null ? c.getEmail() : "");
+        m.put("recencyDays", recencyDays);
+        m.put("frequency",   frequency);
+        m.put("monetary",    monetary);
+        return m;
+    }
+
+    private Map<String, Object> segmentPayload(List<Map<String, Object>> customerList) {
+        Map<String, Object> seg = new LinkedHashMap<>();
+        seg.put("count",     customerList.size());
+        seg.put("customers", customerList);
+        return seg;
     }
 }
