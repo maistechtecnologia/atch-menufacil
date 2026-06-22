@@ -12,6 +12,8 @@ import {
   TrendingUp,
   Zap,
   AlertTriangle,
+  CheckCircle2,
+  Activity,
 } from 'lucide-react';
 import {
   useGetOrdersQuery,
@@ -25,6 +27,7 @@ import { Badge } from '@/components/ui/Badge';
 import { ListPageSkeleton } from '@/components/ui/Skeleton';
 import { formatPrice } from '@/utils/formatPrice';
 import { formatPhone } from '@/utils/formatPhone';
+import { cn } from '@/utils/cn';
 
 function getElapsedMinutes(dateStr: string): number {
   return Math.floor((Date.now() - new Date(dateStr).getTime()) / 60000);
@@ -38,16 +41,11 @@ function formatMinutes(minutes: number): string {
   return m > 0 ? `${h}h ${m}min` : `${h}h`;
 }
 
-function getUrgencyStyle(minutes: number): string {
-  if (minutes >= 45) return 'border-red-300 bg-red-50 dark:border-red-700 dark:bg-red-900/20';
-  if (minutes >= 30) return 'border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-900/20';
-  return 'border-border bg-card';
-}
-
-function getTimeBadgeStyle(minutes: number): string {
-  if (minutes >= 45) return 'bg-red-100 text-red-700 border-red-200';
-  if (minutes >= 30) return 'bg-amber-100 text-amber-700 border-amber-200';
-  return 'bg-blue-100 text-blue-700 border-blue-200';
+/** Urgency tier: 0 = ok, 1 = warning (≥30min), 2 = critical (≥45min) */
+function urgencyTier(minutes: number): 0 | 1 | 2 {
+  if (minutes >= 45) return 2;
+  if (minutes >= 30) return 1;
+  return 0;
 }
 
 export default function DeliveryTracker() {
@@ -57,7 +55,7 @@ export default function DeliveryTracker() {
   const [updateStatus, { isLoading: isUpdating }] = useUpdateOrderStatusMutation();
   const { data: perfStats } = useGetOrderPerformanceStatsQuery({ days: 7 });
 
-  // Update timer every 15s
+  // Update timer every 15s so elapsed times stay live
   useEffect(() => {
     const interval = setInterval(() => setTick((t) => t + 1), 15000);
     return () => clearInterval(interval);
@@ -98,237 +96,187 @@ export default function DeliveryTracker() {
   const avgDeliveryTime = perfStats?.avgDeliveryTime ?? 0;
   const totalDelivered = perfStats?.totalCompleted ?? 0;
 
+  // Count urgency tiers for the live pulse indicator
+  const criticalCount = activeDeliveries.filter((o: any) =>
+    urgencyTier(getElapsedMinutes(o.outForDeliveryAt || o.createdAt)) === 2
+  ).length;
+
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
+    <div className="space-y-6 animate-fade-in">
+      {/* ── Header ── */}
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
-            <Truck className="w-7 h-7 text-primary" />
-            Entregas
+          <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
+            <Truck className="w-5 h-5 text-primary" />
+            Rastreamento de Entregas
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Acompanhe os pedidos em entrega em tempo real
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Pedidos em rota — atualiza a cada 15s
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="text-sm font-medium text-muted-foreground bg-card border border-border px-4 py-2 rounded-xl">
-            <span className="font-bold text-primary">{activeDeliveries.length}</span> em entrega
+        <div className="flex items-center gap-2 shrink-0">
+          {criticalCount > 0 && (
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-red-50 text-red-700 border border-red-200 rounded-full px-3 py-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+              {criticalCount} atrasado{criticalCount > 1 ? 's' : ''}
+            </span>
+          )}
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-primary-50 text-primary-700 border border-primary-200 rounded-full px-3 py-1">
+            <Activity className="w-3 h-3" />
+            {activeDeliveries.length} em rota
+          </span>
+        </div>
+      </div>
+
+      {/* ── Metric strip — single card with dividers, no card grid ── */}
+      <div className="rounded-2xl border border-border bg-card overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:divide-x sm:divide-border">
+          <div className="flex-1 px-5 py-4 border-b border-border sm:border-b-0">
+            <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5 mb-1">
+              <Truck className="w-3.5 h-3.5" />
+              Em Entrega
+            </span>
+            <p className="text-2xl font-bold tracking-tight text-foreground">
+              {activeDeliveries.length}
+            </p>
+          </div>
+          <div className="flex-1 px-5 py-4 border-b border-border sm:border-b-0">
+            <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5 mb-1">
+              <Clock className="w-3.5 h-3.5" />
+              Tempo Médio
+            </span>
+            <p className="text-2xl font-bold tracking-tight text-foreground">
+              {formatMinutes(avgDeliveryTime)}
+            </p>
+          </div>
+          <div className="flex-1 px-5 py-4 border-b border-border sm:border-b-0">
+            <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5 mb-1">
+              <Zap className="w-3.5 h-3.5" />
+              Mais Rápido
+            </span>
+            <p className="text-2xl font-bold tracking-tight text-foreground">
+              {formatMinutes(perfStats?.fastestOrder ?? 0)}
+            </p>
+          </div>
+          <div className="flex-1 px-5 py-4">
+            <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5 mb-1">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              Entregues (7d)
+            </span>
+            <p className="text-2xl font-bold tracking-tight text-foreground">
+              {totalDelivered}
+            </p>
           </div>
         </div>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <Card className="p-4 text-center">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 flex items-center justify-center mx-auto mb-2">
-            <Truck className="w-5 h-5" />
-          </div>
-          <p className="text-2xl font-bold text-foreground">{activeDeliveries.length}</p>
-          <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Em Entrega</p>
-        </Card>
-        <Card className="p-4 text-center">
-          <div className="w-10 h-10 rounded-xl bg-green-50 dark:bg-green-900/20 text-green-600 flex items-center justify-center mx-auto mb-2">
-            <Clock className="w-5 h-5" />
-          </div>
-          <p className="text-2xl font-bold text-foreground">{formatMinutes(avgDeliveryTime)}</p>
-          <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Tempo Médio</p>
-        </Card>
-        <Card className="p-4 text-center">
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 flex items-center justify-center mx-auto mb-2">
-            <Zap className="w-5 h-5" />
-          </div>
-          <p className="text-2xl font-bold text-foreground">{formatMinutes(perfStats?.fastestOrder ?? 0)}</p>
-          <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Mais Rapido</p>
-        </Card>
-        <Card className="p-4 text-center">
-          <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-900/20 text-purple-600 flex items-center justify-center mx-auto mb-2">
-            <Check className="w-5 h-5" />
-          </div>
-          <p className="text-2xl font-bold text-foreground">{totalDelivered}</p>
-          <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Entregues (7d)</p>
-        </Card>
-      </div>
-
-      {/* Active Deliveries */}
-      <div className="mb-8">
-        <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-          <TrendingUp className="w-5 h-5 text-primary" />
-          Em Entrega Agora
-        </h2>
+      {/* ── Active Deliveries ── */}
+      <section>
+        <div className="flex items-center gap-2 mb-4">
+          <TrendingUp className="w-4 h-4 text-primary" />
+          <h2 className="text-sm font-semibold text-foreground">Em Entrega Agora</h2>
+        </div>
 
         {activeDeliveries.length === 0 ? (
-          <Card className="p-12 text-center">
-            <Package className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
-            <p className="text-muted-foreground font-medium">Nenhum pedido em entrega no momento</p>
-            <p className="text-sm text-muted-foreground mt-1">Pedidos apareceraoaqui quando forem enviados para entrega</p>
-          </Card>
+          <div className="rounded-2xl border border-border bg-card px-6 py-14 flex flex-col items-center text-center">
+            <div className="w-12 h-12 rounded-full bg-primary-50 flex items-center justify-center mb-3">
+              <Package className="w-6 h-6 text-primary-400" />
+            </div>
+            <p className="text-sm font-medium text-foreground mb-1">Nenhum pedido em rota</p>
+            <p className="text-xs text-muted-foreground max-w-xs">
+              Pedidos aparecerão aqui assim que forem enviados para entrega
+            </p>
+          </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {activeDeliveries.map((order: any) => {
               const startTime = order.outForDeliveryAt || order.createdAt;
               const elapsed = getElapsedMinutes(startTime);
-              const urgency = getUrgencyStyle(elapsed);
-              const timeBadge = getTimeBadgeStyle(elapsed);
+              const tier = urgencyTier(elapsed);
 
               return (
-                <div
+                <DeliveryCard
                   key={order.id}
-                  className={`rounded-2xl border-2 p-5 transition-all ${urgency}`}
-                >
-                  {/* Header */}
-                  <div className="flex items-center justify-between mb-3">
-                    <Link
-                      to={`/admin/orders/${order.id}`}
-                      className="text-lg font-bold text-foreground hover:text-primary transition-colors"
-                    >
-                      #{order.orderNumber}
-                    </Link>
-                    <span className={`text-xs font-bold flex items-center gap-1 px-2.5 py-1 rounded-lg border ${timeBadge}`}>
-                      {elapsed >= 45 && <AlertTriangle className="w-3 h-3" />}
-                      <Timer className="w-3 h-3" />
-                      {formatMinutes(elapsed)}
-                    </span>
-                  </div>
-
-                  {/* Customer */}
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                    <User className="w-4 h-4 text-muted-foreground" />
-                    <span className="font-medium">{order.customer?.name || 'Cliente'}</span>
-                    {order.customer?.phone && (
-                      <a href={`tel:${order.customer.phone}`} className="text-primary hover:underline flex items-center gap-1 ml-auto">
-                        <Phone className="w-3.5 h-3.5" />
-                        {formatPhone(order.customer.phone)}
-                      </a>
-                    )}
-                  </div>
-
-                  {/* Address */}
-                  {order.addressSnapshot && (
-                    <div className="flex items-start gap-2 text-sm text-muted-foreground mb-3">
-                      <MapPin className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
-                      <div>
-                        <p>
-                          {order.addressSnapshot.street}
-                          {order.addressSnapshot.number ? `, ${order.addressSnapshot.number}` : ''}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {order.addressSnapshot.neighborhood}
-                          {order.addressSnapshot.city ? ` - ${order.addressSnapshot.city}` : ''}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Items summary */}
-                  <div className="bg-muted/70 rounded-xl px-3 py-2 mb-3 border border-border">
-                    <p className="text-xs text-muted-foreground font-medium mb-1">{order.items?.length || 0} item(s)</p>
-                    <div className="space-y-0.5">
-                      {order.items?.slice(0, 3).map((item: any, idx: number) => (
-                        <p key={idx} className="text-xs text-muted-foreground truncate">
-                          {item.quantity}x {item.productName || item.product?.name}
-                        </p>
-                      ))}
-                      {order.items?.length > 3 && (
-                        <p className="text-xs text-muted-foreground">+{order.items.length - 3} mais</p>
-                      )}
-                    </div>
-                    <p className="text-sm font-semibold text-foreground mt-1 pt-1 border-t border-border">
-                      {formatPrice(order.total || 0)}
-                    </p>
-                  </div>
-
-                  {/* Delivery Person */}
-                  {order.deliveryPerson && (
-                    <div className="flex items-center gap-2 text-sm bg-primary/5 border border-primary/10 rounded-xl px-3 py-2 mb-3">
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                        <Truck className="w-4 h-4 text-primary" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-foreground text-sm">{order.deliveryPerson.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatPhone(order.deliveryPerson.phone)}
-                          {order.deliveryPerson.vehicle && ` · ${order.deliveryPerson.vehicle}`}
-                        </p>
-                      </div>
-                      <a
-                        href={`tel:${order.deliveryPerson.phone}`}
-                        className="p-2 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
-                      >
-                        <Phone className="w-4 h-4" />
-                      </a>
-                    </div>
-                  )}
-
-                  {/* Mark as Delivered */}
-                  <Button
-                    className="w-full"
-                    onClick={() => handleMarkDelivered(order.id)}
-                    disabled={isUpdating}
-                    loading={isUpdating}
-                  >
-                    <Check className="w-4 h-4" />
-                    <span className="ml-1">Marcar como Entregue</span>
-                  </Button>
-                </div>
+                  order={order}
+                  elapsed={elapsed}
+                  tier={tier}
+                  isUpdating={isUpdating}
+                  onMarkDelivered={handleMarkDelivered}
+                />
               );
             })}
           </div>
         )}
-      </div>
+      </section>
 
-      {/* Recent Delivered */}
+      {/* ── Recent Delivered ── */}
       {recentDelivered.length > 0 && (
-        <div>
-          <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-            <Check className="w-5 h-5 text-green-600" />
-            Entregues Recentemente
-          </h2>
-          <Card className="overflow-hidden">
+        <section>
+          <div className="flex items-center gap-2 mb-4">
+            <Check className="w-4 h-4 text-primary" />
+            <h2 className="text-sm font-semibold text-foreground">Entregues Recentemente</h2>
+          </div>
+          <Card>
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-border">
-                    <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Pedido</th>
-                    <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Cliente</th>
-                    <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Entregador</th>
-                    <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Total</th>
-                    <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Tempo de Entrega</th>
-                    <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Entregue em</th>
+                    <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground">Pedido</th>
+                    <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground">Cliente</th>
+                    <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground">Entregador</th>
+                    <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground">Total</th>
+                    <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground">Tempo</th>
+                    <th className="text-left px-5 py-3 text-xs font-semibold text-muted-foreground">Entregue em</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {recentDelivered.map((order: any) => {
                     const deliveryTime = order.outForDeliveryAt && order.deliveredAt
-                      ? Math.round((new Date(order.deliveredAt).getTime() - new Date(order.outForDeliveryAt).getTime()) / 60000)
+                      ? Math.round(
+                          (new Date(order.deliveredAt).getTime() -
+                            new Date(order.outForDeliveryAt).getTime()) /
+                            60000
+                        )
                       : null;
 
                     return (
-                      <tr key={order.id} className="hover:bg-accent transition-colors">
+                      <tr key={order.id} className="hover:bg-accent/50 transition-colors duration-100">
                         <td className="px-5 py-3">
-                          <Link to={`/admin/orders/${order.id}`} className="font-medium text-primary hover:underline">
+                          <Link
+                            to={`/admin/orders/${order.id}`}
+                            className="text-sm font-semibold text-primary hover:underline"
+                          >
                             #{order.orderNumber}
                           </Link>
                         </td>
                         <td className="px-5 py-3 text-sm text-foreground">
                           {order.customer?.name || '-'}
                         </td>
-                        <td className="px-5 py-3 text-sm text-foreground">
+                        <td className="px-5 py-3 text-sm text-muted-foreground">
                           {order.deliveryPerson?.name || '-'}
                         </td>
-                        <td className="px-5 py-3 text-sm font-medium text-foreground">
+                        <td className="px-5 py-3 text-sm font-semibold text-foreground tabular-nums">
                           {formatPrice(order.total || 0)}
                         </td>
                         <td className="px-5 py-3">
                           {deliveryTime !== null ? (
-                            <Badge className={deliveryTime > 45 ? 'bg-red-100 text-red-700' : deliveryTime > 30 ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'}>
+                            <Badge
+                              variant={
+                                deliveryTime > 45
+                                  ? 'danger'
+                                  : deliveryTime > 30
+                                  ? 'warning'
+                                  : 'success'
+                              }
+                            >
                               <Timer className="w-3 h-3" />
-                              <span className="ml-1">{formatMinutes(deliveryTime)}</span>
+                              {formatMinutes(deliveryTime)}
                             </Badge>
                           ) : (
-                            <span className="text-xs text-muted-foreground">-</span>
+                            <span className="text-xs text-muted-foreground">—</span>
                           )}
                         </td>
-                        <td className="px-5 py-3 text-sm text-muted-foreground">
+                        <td className="px-5 py-3 text-sm text-muted-foreground tabular-nums">
                           {order.deliveredAt
                             ? new Date(order.deliveredAt).toLocaleString('pt-BR', {
                                 day: '2-digit',
@@ -338,7 +286,7 @@ export default function DeliveryTracker() {
                                 minute: '2-digit',
                                 timeZone: 'America/Sao_Paulo',
                               })
-                            : '-'}
+                            : '—'}
                         </td>
                       </tr>
                     );
@@ -347,8 +295,147 @@ export default function DeliveryTracker() {
               </table>
             </div>
           </Card>
-        </div>
+        </section>
       )}
+    </div>
+  );
+}
+
+// ─── Delivery Card ─────────────────────────────────────────────────────────────
+
+interface DeliveryCardProps {
+  order: any;
+  elapsed: number;
+  tier: 0 | 1 | 2;
+  isUpdating: boolean;
+  onMarkDelivered: (id: string) => void;
+}
+
+function DeliveryCard({ order, elapsed, tier, isUpdating, onMarkDelivered }: DeliveryCardProps) {
+  const borderClass = tier === 2
+    ? 'border-red-300 dark:border-red-700'
+    : tier === 1
+    ? 'border-amber-300 dark:border-amber-700'
+    : 'border-border';
+
+  const headerClass = tier === 2
+    ? 'bg-red-50 dark:bg-red-900/20 border-b border-red-200 dark:border-red-800'
+    : tier === 1
+    ? 'bg-amber-50 dark:bg-amber-900/20 border-b border-amber-200 dark:border-amber-800'
+    : 'bg-muted/50 border-b border-border';
+
+  const timeBadgeVariant = tier === 2 ? 'danger' : tier === 1 ? 'warning' : 'info';
+
+  return (
+    <div className={cn('rounded-2xl border-2 bg-card overflow-hidden transition-shadow duration-150 hover:shadow-md', borderClass)}>
+      {/* Card header — order number + elapsed */}
+      <div className={cn('flex items-center justify-between px-4 py-3', headerClass)}>
+        <Link
+          to={`/admin/orders/${order.id}`}
+          className="text-sm font-bold text-foreground hover:text-primary transition-colors"
+        >
+          #{order.orderNumber}
+        </Link>
+        <Badge variant={timeBadgeVariant} className="gap-1">
+          {tier === 2 && <AlertTriangle className="w-3 h-3" />}
+          <Timer className="w-3 h-3" />
+          {formatMinutes(elapsed)}
+        </Badge>
+      </div>
+
+      {/* Body */}
+      <div className="px-4 py-3 space-y-3">
+        {/* Customer */}
+        <div className="flex items-center gap-2">
+          <User className="w-4 h-4 text-muted-foreground shrink-0" />
+          <span className="text-sm font-medium text-foreground flex-1 truncate">
+            {order.customer?.name || 'Cliente'}
+          </span>
+          {order.customer?.phone && (
+            <a
+              href={`tel:${order.customer.phone}`}
+              className="text-xs font-medium text-primary hover:underline flex items-center gap-1 shrink-0"
+            >
+              <Phone className="w-3 h-3" />
+              {formatPhone(order.customer.phone)}
+            </a>
+          )}
+        </div>
+
+        {/* Address */}
+        {order.addressSnapshot && (
+          <div className="flex items-start gap-2">
+            <MapPin className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+            <div className="text-sm text-muted-foreground leading-snug">
+              <p className="text-foreground font-medium">
+                {order.addressSnapshot.street}
+                {order.addressSnapshot.number ? `, ${order.addressSnapshot.number}` : ''}
+              </p>
+              <p className="text-xs">
+                {order.addressSnapshot.neighborhood}
+                {order.addressSnapshot.city ? ` — ${order.addressSnapshot.city}` : ''}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Items summary */}
+        <div className="rounded-xl border border-border bg-muted/50 px-3 py-2.5">
+          <div className="space-y-0.5 mb-2">
+            {order.items?.slice(0, 3).map((item: any, idx: number) => (
+              <p key={idx} className="text-xs text-muted-foreground truncate">
+                <span className="font-semibold text-foreground">{item.quantity}×</span>{' '}
+                {item.productName || item.product?.name}
+              </p>
+            ))}
+            {order.items?.length > 3 && (
+              <p className="text-xs text-muted-foreground">+{order.items.length - 3} mais</p>
+            )}
+          </div>
+          <div className="flex items-center justify-between pt-2 border-t border-border">
+            <span className="text-xs text-muted-foreground">{order.items?.length || 0} item(s)</span>
+            <span className="text-sm font-bold text-foreground tabular-nums">
+              {formatPrice(order.total || 0)}
+            </span>
+          </div>
+        </div>
+
+        {/* Delivery person */}
+        {order.deliveryPerson && (
+          <div className="flex items-center gap-2 rounded-xl border border-primary-200 dark:border-primary-900 bg-primary-50 dark:bg-primary-900/20 px-3 py-2">
+            <div className="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900/40 flex items-center justify-center shrink-0">
+              <Truck className="w-4 h-4 text-primary" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground truncate">
+                {order.deliveryPerson.name}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {formatPhone(order.deliveryPerson.phone)}
+                {order.deliveryPerson.vehicle ? ` · ${order.deliveryPerson.vehicle}` : ''}
+              </p>
+            </div>
+            <a
+              href={`tel:${order.deliveryPerson.phone}`}
+              className="p-1.5 rounded-lg bg-primary-100 dark:bg-primary-900/40 text-primary hover:bg-primary-200 dark:hover:bg-primary-900/60 transition-colors shrink-0"
+              title="Ligar para entregador"
+            >
+              <Phone className="w-3.5 h-3.5" />
+            </a>
+          </div>
+        )}
+
+        {/* Action */}
+        <Button
+          className="w-full"
+          onClick={() => onMarkDelivered(order.id)}
+          disabled={isUpdating}
+          loading={isUpdating}
+        >
+          <Check className="w-4 h-4" />
+          Marcar como Entregue
+        </Button>
+      </div>
     </div>
   );
 }
