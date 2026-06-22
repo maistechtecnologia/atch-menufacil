@@ -4,6 +4,8 @@ import br.com.menufacil.converter.CustomerConverter;
 import br.com.menufacil.domain.models.Customer;
 import br.com.menufacil.domain.models.CustomerAddress;
 import br.com.menufacil.dto.CreateCustomerRequest;
+import br.com.menufacil.dto.CustomerAddressRequest;
+import br.com.menufacil.dto.CustomerAddressResponse;
 import br.com.menufacil.dto.CustomerResponse;
 import br.com.menufacil.repository.CustomerAddressRepository;
 import br.com.menufacil.repository.CustomerRepository;
@@ -207,6 +209,85 @@ public class CustomerService {
         } catch (Exception e) {
             log.warn("Falha ao registrar auditoria de remocao de endereco: {}", e.getMessage());
         }
+    }
+
+    // ---- Self-service do customer autenticado (storefront) ----
+
+    /**
+     * Retorna o perfil do customer autenticado.
+     */
+    public CustomerResponse getMyProfile(UUID customerId, UUID tenantId) {
+        Customer customer = customerRepository.findById(customerId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Cliente não encontrado"));
+        validateTenant(customer, tenantId);
+        return customerConverter.toResponse(customer);
+    }
+
+    /**
+     * Atualiza o perfil do customer autenticado. Campos nulos sao ignorados.
+     */
+    @Transactional
+    public CustomerResponse updateMyProfile(UUID customerId, UUID tenantId, CreateCustomerRequest request) {
+        Customer customer = customerRepository.findById(customerId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Cliente não encontrado"));
+        validateTenant(customer, tenantId);
+        customerConverter.updateFromRequest(request, customer);
+        if (request.getPassword() != null && !request.getPassword().isBlank()) {
+            customer.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        }
+        return customerConverter.toResponse(customerRepository.save(customer));
+    }
+
+    /**
+     * Retorna os enderecos do customer autenticado.
+     */
+    public List<CustomerAddressResponse> getMyAddresses(UUID customerId, UUID tenantId) {
+        return customerAddressRepository.findByCustomerIdAndTenantId(customerId, tenantId)
+                .stream()
+                .filter(a -> a.getDeletedAt() == null)
+                .map(this::toAddressResponse)
+                .toList();
+    }
+
+    /**
+     * Adiciona um novo endereco ao customer autenticado.
+     */
+    @Transactional
+    public CustomerAddressResponse addMyAddress(UUID customerId, UUID tenantId, CustomerAddressRequest request) {
+        CustomerAddress address = new CustomerAddress();
+        address.setCustomerId(customerId);
+        address.setTenantId(tenantId);
+        address.setLabel(request.getLabel());
+        address.setStreet(request.getStreet());
+        address.setStreetNumber(request.getStreetNumber());
+        address.setComplement(request.getComplement());
+        address.setNeighborhood(request.getNeighborhood());
+        address.setCity(request.getCity());
+        address.setState(request.getState());
+        address.setZipCode(request.getZipCode());
+        address.setReference(request.getReference());
+        address.setDefaultAddress(request.isDefaultAddress());
+        address = customerAddressRepository.save(address);
+        log.info("Endereco adicionado para customer {} no tenant {}", customerId, tenantId);
+        return toAddressResponse(address);
+    }
+
+    private CustomerAddressResponse toAddressResponse(CustomerAddress a) {
+        return CustomerAddressResponse.builder()
+                .id(a.getId().toString())
+                .label(a.getLabel())
+                .street(a.getStreet())
+                .streetNumber(a.getStreetNumber())
+                .complement(a.getComplement())
+                .neighborhood(a.getNeighborhood())
+                .city(a.getCity())
+                .state(a.getState())
+                .zipCode(a.getZipCode())
+                .reference(a.getReference())
+                .defaultAddress(a.isDefaultAddress())
+                .build();
     }
 
     private void validateTenant(Customer customer, UUID tenantId) {

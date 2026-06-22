@@ -4,6 +4,8 @@ import br.com.menufacil.config.security.RequirePermissions;
 import br.com.menufacil.config.security.SecurityContextHelper;
 import br.com.menufacil.config.tenant.TenantContext;
 import br.com.menufacil.dto.CreateCustomerRequest;
+import br.com.menufacil.dto.CustomerAddressRequest;
+import br.com.menufacil.dto.CustomerAddressResponse;
 import br.com.menufacil.dto.CustomerResponse;
 import br.com.menufacil.service.CustomerService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,6 +27,56 @@ import java.util.UUID;
 public class CustomerController {
 
     private final CustomerService customerService;
+
+    // ---- Self-routes do customer autenticado (storefront) ----
+    // IMPORTANTE: /me e /me/* devem ser declarados ANTES de /{id} para que o
+    // Spring nao interprete a string "me" como UUID e jogue 500.
+
+    @Operation(summary = "Perfil do customer autenticado")
+    @GetMapping("/me")
+    public ResponseEntity<CustomerResponse> getMyProfile() {
+        UUID tenantId = TenantContext.getRequiredTenantUUID();
+        UUID customerId = requireCurrentCustomerId();
+        return ResponseEntity.ok(customerService.getMyProfile(customerId, tenantId));
+    }
+
+    @Operation(summary = "Atualizar perfil do customer autenticado")
+    @PutMapping("/me")
+    public ResponseEntity<CustomerResponse> updateMyProfile(
+            @Valid @RequestBody CreateCustomerRequest request) {
+        UUID tenantId = TenantContext.getRequiredTenantUUID();
+        UUID customerId = requireCurrentCustomerId();
+        return ResponseEntity.ok(customerService.updateMyProfile(customerId, tenantId, request));
+    }
+
+    @Operation(summary = "Listar enderecos do customer autenticado")
+    @GetMapping("/me/addresses")
+    public ResponseEntity<List<CustomerAddressResponse>> getMyAddresses() {
+        UUID tenantId = TenantContext.getRequiredTenantUUID();
+        UUID customerId = requireCurrentCustomerId();
+        return ResponseEntity.ok(customerService.getMyAddresses(customerId, tenantId));
+    }
+
+    @Operation(summary = "Adicionar endereco ao customer autenticado")
+    @PostMapping("/me/addresses")
+    public ResponseEntity<CustomerAddressResponse> addMyAddress(
+            @Valid @RequestBody CustomerAddressRequest request) {
+        UUID tenantId = TenantContext.getRequiredTenantUUID();
+        UUID customerId = requireCurrentCustomerId();
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(customerService.addMyAddress(customerId, tenantId, request));
+    }
+
+    @Operation(summary = "Remover endereco do customer autenticado")
+    @DeleteMapping("/me/addresses/{addressId}")
+    public ResponseEntity<Void> removeMyAddress(@PathVariable UUID addressId) {
+        UUID tenantId = TenantContext.getRequiredTenantUUID();
+        UUID customerId = requireCurrentCustomerId();
+        customerService.removeAddress(addressId, customerId, tenantId);
+        return ResponseEntity.noContent().build();
+    }
+
+    // ---- Admin routes ----
 
     @Operation(summary = "Listar todos os clientes do tenant")
     @RequirePermissions("customer:read")
@@ -65,16 +117,9 @@ public class CustomerController {
         return ResponseEntity.noContent().build();
     }
 
-    // ---- Self-routes do customer autenticado (storefront) ----
-
-    @Operation(summary = "Remover endereco do customer autenticado")
-    @DeleteMapping("/me/addresses/{addressId}")
-    public ResponseEntity<Void> removeMyAddress(@PathVariable UUID addressId) {
-        UUID tenantId = TenantContext.getRequiredTenantUUID();
-        UUID customerId = SecurityContextHelper.getCurrentCustomerId()
+    private UUID requireCurrentCustomerId() {
+        return SecurityContextHelper.getCurrentCustomerId()
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED, "Cliente nao autenticado"));
-        customerService.removeAddress(addressId, customerId, tenantId);
-        return ResponseEntity.noContent().build();
     }
 }
