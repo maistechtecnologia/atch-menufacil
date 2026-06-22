@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Shield, Check, AlertCircle, Building2 } from 'lucide-react';
+import { Shield, Check, AlertCircle, Building2, User, Lock } from 'lucide-react';
 import {
   useGetStaffMemberQuery,
   useCreateStaffMutation,
@@ -21,6 +21,7 @@ import { FormCard } from '@/components/ui/FormCard';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { FormPageSkeleton } from '@/components/ui/Skeleton';
 import { useNotify } from '@/hooks/useNotify';
+import { cn } from '@/utils/cn';
 
 const staffSchema = z.object({
   name: z.string().min(2, 'Nome obrigatório'),
@@ -108,81 +109,104 @@ export default function StaffForm() {
   if (isEditing && isLoadingMember) return <FormPageSkeleton />;
 
   return (
-    <div>
+    <div className="space-y-5 animate-fade-in">
       <PageHeader
-        title={isEditing ? 'Editar Membro' : 'Novo Membro'}
+        title={isEditing ? 'Editar membro' : 'Novo membro'}
+        description={
+          isEditing
+            ? 'Atualize as informações do membro da equipe.'
+            : 'Preencha os dados para adicionar um novo membro à equipe.'
+        }
         backTo="/admin/staff"
       />
 
       {!!error && (
-        <ErrorAlert
-          message="Erro ao salvar. Verifique os dados e tente novamente."
-          className="mb-6"
-        />
+        <ErrorAlert message="Erro ao salvar. Verifique os dados e tente novamente." />
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        {/* ── Section 1: Informações ── */}
         <FormCard>
-          <h2 className="text-lg font-semibold text-foreground">Informacoes</h2>
+          <div className="flex items-center gap-2.5 pb-1">
+            <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+              <User className="w-3.5 h-3.5 text-primary" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-foreground leading-tight">Informações</h2>
+              <p className="text-xs text-muted-foreground">Dados de identificação e acesso</p>
+            </div>
+          </div>
 
-          <FormField control={control} name="name" label="Nome" required>
-            {(field) => <Input {...field} placeholder="Nome completo" />}
-          </FormField>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="sm:col-span-2">
+              <FormField control={control} name="name" label="Nome completo" required>
+                {(field) => (
+                  <Input {...field} placeholder="Nome completo" autoFocus={!isEditing} />
+                )}
+              </FormField>
+            </div>
 
-          <FormField control={control} name="email" label="Email" required>
-            {(field) => (
-              <Input
-                {...field}
-                type="email"
-                placeholder="email@exemplo.com"
-                disabled={isEditing}
-              />
-            )}
-          </FormField>
-
-          <FormField
-            control={control}
-            name="password"
-            label={isEditing ? 'Nova senha (deixe vazio para manter)' : 'Senha'}
-            required={!isEditing}
-          >
-            {(field) => (
-              <Input
-                {...field}
-                type="password"
-                placeholder={isEditing ? 'Deixe vazio para manter' : 'Mínimo 6 caracteres'}
-              />
-            )}
-          </FormField>
-
-          {isEditing && (
-            <FormField control={control} name="isActive" label="Membro ativo">
+            <FormField control={control} name="email" label="Email" required>
               {(field) => (
-                <Toggle checked={field.value} onChange={field.onChange} />
+                <Input
+                  {...field}
+                  type="email"
+                  placeholder="email@exemplo.com"
+                  disabled={isEditing}
+                />
               )}
             </FormField>
+
+            <FormField
+              control={control}
+              name="password"
+              label={isEditing ? 'Nova senha (deixe vazio para manter)' : 'Senha'}
+              required={!isEditing}
+            >
+              {(field) => (
+                <Input
+                  {...field}
+                  type="password"
+                  placeholder={isEditing ? 'Deixe vazio para manter' : 'Mínimo 6 caracteres'}
+                />
+              )}
+            </FormField>
+          </div>
+
+          {isEditing && (
+            <div className="flex items-center justify-between pt-1 border-t border-border/60">
+              <div>
+                <p className="text-sm font-medium text-foreground">Membro ativo</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Controla o acesso ao sistema</p>
+              </div>
+              <FormField control={control} name="isActive" label="">
+                {(field) => (
+                  <Toggle checked={field.value} onChange={field.onChange} />
+                )}
+              </FormField>
+            </div>
           )}
         </FormCard>
 
-        {/* Role selection - Only custom profiles */}
+        {/* ── Section 2: Perfil de Acesso ── */}
         <FormCard>
-          <div className="flex items-center gap-2 mb-1">
-            <Shield className="w-5 h-5 text-indigo-500" />
-            <h2 className="text-lg font-semibold text-foreground">
-              Perfil de Acesso <span className="text-red-500">*</span>
-            </h2>
+          <div className="flex items-center gap-2.5 pb-1">
+            <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+              <Shield className="w-3.5 h-3.5 text-primary" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-foreground leading-tight">
+                Perfil de acesso <span className="text-destructive">*</span>
+              </h2>
+              <p className="text-xs text-muted-foreground">Define as permissões deste membro</p>
+            </div>
           </div>
-          <p className="text-sm text-muted-foreground mb-4">
-            Selecione o perfil que define as permissões deste membro.
-          </p>
 
           {customRoles.length === 0 ? (
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 flex items-start gap-3">
+              <AlertCircle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
               <div>
-                <p className="text-sm font-semibold text-amber-800">
-                  Nenhum perfil cadastrado
-                </p>
+                <p className="text-sm font-semibold text-amber-800">Nenhum perfil cadastrado</p>
                 <p className="text-xs text-amber-600 mt-0.5">
                   Crie ao menos um perfil de acesso antes de adicionar membros.
                 </p>
@@ -204,35 +228,31 @@ export default function StaffForm() {
                     key={cr.id}
                     type="button"
                     onClick={() => setSelectedRoleId(cr.id)}
-                    className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 text-left transition-all ${
+                    className={cn(
+                      'w-full flex items-center gap-3.5 p-4 rounded-xl border-2 text-left transition-all duration-150',
                       isSelected
                         ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
-                        : 'border-border hover:border-border'
-                    }`}
+                        : 'border-border hover:border-ring/50 hover:bg-muted/30',
+                    )}
                   >
                     <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                        isSelected
-                          ? 'bg-primary/10 text-primary'
-                          : 'bg-muted text-muted-foreground'
-                      }`}
+                      className={cn(
+                        'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors',
+                        isSelected ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground',
+                      )}
                     >
-                      <Shield className="w-5 h-5" />
+                      <Shield className="w-4 h-4" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className={`font-semibold text-sm ${isSelected ? 'text-foreground' : 'text-foreground'}`}>
-                        {cr.name}
-                      </p>
+                      <p className="font-semibold text-sm text-foreground leading-snug">{cr.name}</p>
                       {cr.description && (
-                        <p className="text-xs text-muted-foreground mt-0.5">{cr.description}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5 leading-snug">{cr.description}</p>
                       )}
                       <p className="text-xs text-muted-foreground mt-0.5">
                         {cr.permissions?.length || 0} permissão(ões)
                       </p>
                     </div>
-                    {isSelected && (
-                      <Check className="w-5 h-5 text-primary shrink-0" />
-                    )}
+                    {isSelected && <Check className="w-4 h-4 text-primary shrink-0" />}
                   </button>
                 );
               })}
@@ -240,40 +260,50 @@ export default function StaffForm() {
           )}
 
           {!selectedRoleId && customRoles.length > 0 && (
-            <p className="text-xs text-red-500 mt-2">Selecione um perfil de acesso</p>
+            <p className="text-xs text-destructive mt-1">Selecione um perfil de acesso</p>
           )}
         </FormCard>
 
+        {/* ── Section 3: Unidade (condicional) ── */}
         {units.length > 0 && (
           <FormCard>
-            <div className="flex items-center gap-2 mb-1">
-              <Building2 className="w-5 h-5 text-primary" />
-              <h2 className="text-lg font-semibold text-foreground">Unidade</h2>
+            <div className="flex items-center gap-2.5 pb-1">
+              <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <Building2 className="w-3.5 h-3.5 text-primary" />
+              </div>
+              <div>
+                <h2 className="text-sm font-semibold text-foreground leading-tight">Unidade</h2>
+                <p className="text-xs text-muted-foreground">
+                  Deixe em "Todas" para acesso global
+                </p>
+              </div>
             </div>
-            <p className="text-sm text-muted-foreground mb-4">
-              Selecione a unidade que este membro pode acessar. Deixe em "Todas" para acesso global.
-            </p>
 
             <div className="space-y-2">
+              {/* Todas as unidades */}
               <button
                 type="button"
                 onClick={() => setSelectedUnitId(null)}
-                className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 text-left transition-all ${
+                className={cn(
+                  'w-full flex items-center gap-3.5 p-4 rounded-xl border-2 text-left transition-all duration-150',
                   !selectedUnitId
                     ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
-                    : 'border-border hover:border-border'
-                }`}
+                    : 'border-border hover:border-ring/50 hover:bg-muted/30',
+                )}
               >
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                  !selectedUnitId ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
-                }`}>
-                  <Building2 className="w-5 h-5" />
+                <div
+                  className={cn(
+                    'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors',
+                    !selectedUnitId ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground',
+                  )}
+                >
+                  <Building2 className="w-4 h-4" />
                 </div>
                 <div className="flex-1">
-                  <p className="font-semibold text-sm">Todas as unidades</p>
+                  <p className="font-semibold text-sm text-foreground">Todas as unidades</p>
                   <p className="text-xs text-muted-foreground mt-0.5">Acesso a dados de todas as unidades</p>
                 </div>
-                {!selectedUnitId && <Check className="w-5 h-5 text-primary shrink-0" />}
+                {!selectedUnitId && <Check className="w-4 h-4 text-primary shrink-0" />}
               </button>
 
               {units.map((unit: any) => {
@@ -283,29 +313,33 @@ export default function StaffForm() {
                     key={unit.id}
                     type="button"
                     onClick={() => setSelectedUnitId(unit.id)}
-                    className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 text-left transition-all ${
+                    className={cn(
+                      'w-full flex items-center gap-3.5 p-4 rounded-xl border-2 text-left transition-all duration-150',
                       isSelected
                         ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
-                        : 'border-border hover:border-border'
-                    }`}
+                        : 'border-border hover:border-ring/50 hover:bg-muted/30',
+                    )}
                   >
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                      isSelected ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
-                    }`}>
-                      <Building2 className="w-5 h-5" />
+                    <div
+                      className={cn(
+                        'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors',
+                        isSelected ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground',
+                      )}
+                    >
+                      <Building2 className="w-4 h-4" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-sm">
+                      <p className="font-semibold text-sm text-foreground leading-snug">
                         {unit.name}
                         {unit.isHeadquarters && (
                           <span className="ml-1.5 text-xs text-muted-foreground font-normal">(Matriz)</span>
                         )}
                       </p>
                       {unit.address && (
-                        <p className="text-xs text-muted-foreground mt-0.5">{unit.address}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5 leading-snug">{unit.address}</p>
                       )}
                     </div>
-                    {isSelected && <Check className="w-5 h-5 text-primary shrink-0" />}
+                    {isSelected && <Check className="w-4 h-4 text-primary shrink-0" />}
                   </button>
                 );
               })}
@@ -313,8 +347,13 @@ export default function StaffForm() {
           </FormCard>
         )}
 
-        <div className="flex justify-end gap-3">
-          <Button type="button" variant="secondary" onClick={() => navigate('/admin/staff')}>
+        {/* ── Footer actions ── */}
+        <div className="flex items-center justify-end gap-2.5 pt-1 pb-6">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => navigate('/admin/staff')}
+          >
             Cancelar
           </Button>
           <Button
@@ -322,7 +361,8 @@ export default function StaffForm() {
             loading={isSaving}
             disabled={!selectedRoleId || customRoles.length === 0}
           >
-            {isEditing ? 'Salvar Alteracoes' : 'Criar Membro'}
+            <Lock className="w-4 h-4" />
+            {isEditing ? 'Salvar alterações' : 'Criar membro'}
           </Button>
         </div>
       </form>
