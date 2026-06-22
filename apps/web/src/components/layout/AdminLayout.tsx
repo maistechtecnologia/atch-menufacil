@@ -31,7 +31,6 @@ import {
   Bike,
   Building2,
   MessageCircle,
-  ChevronDown,
   Sun,
   Moon,
   Calculator,
@@ -237,42 +236,6 @@ export default function AdminLayout() {
     }))
     .filter((group) => group.items.length > 0);
 
-  // Groups start collapsed; auto-open only the active group
-  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(() => {
-    const initial: Record<string, boolean> = {};
-    sidebarGroups.forEach((g) => (initial[g.key] = false));
-    return initial;
-  });
-
-  // Auto-open the group containing the active route
-  useEffect(() => {
-    const activeGroup = filteredGroups.find((g) => isGroupActive(g));
-    if (activeGroup) {
-      setExpandedGroups((prev) => {
-        if (prev[activeGroup.key]) return prev;
-        return { ...prev, [activeGroup.key]: true };
-      });
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.pathname]);
-
-  const toggleGroup = (key: string) => {
-    setExpandedGroups((prev) => {
-      const isOpening = !prev[key];
-      if (!isOpening) {
-        // Closing: just close this one
-        return { ...prev, [key]: false };
-      }
-      // Opening: close all non-active groups, open this one
-      const next: Record<string, boolean> = {};
-      for (const k of Object.keys(prev)) {
-        const group = filteredGroups.find((g) => g.key === k);
-        next[k] = k === key || (group ? isGroupActive(group) : false);
-      }
-      return next;
-    });
-  };
-
   const handleLogout = async () => {
     try {
       await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
@@ -306,7 +269,6 @@ export default function AdminLayout() {
       <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-0.5">
         {filteredGroups.map((group) => {
           const isActive = isGroupActive(group);
-          const isExpanded = expandedGroups[group.key];
           const isSingleItem = group.key === 'main';
 
           if (collapsed && !mobile) {
@@ -371,59 +333,45 @@ export default function AdminLayout() {
 
           return (
             <div key={group.key} className="pt-3 first:pt-0">
-              <button
-                onClick={() => toggleGroup(group.key)}
+              {/* Static section label — non-interactive, always visible */}
+              <div
                 className={cn(
-                  'flex items-center justify-between w-full px-2 py-1.5 rounded-lg text-[10px] font-semibold uppercase tracking-widest transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60',
-                  isActive
-                    ? 'text-primary-light/70'
-                    : 'text-white/30 hover:text-white/55',
+                  'flex items-center gap-2 px-2 py-1 mb-0.5 text-[10px] font-semibold uppercase tracking-widest select-none',
+                  isActive ? 'text-primary-light/60' : 'text-white/30',
                 )}
               >
-                <div className="flex items-center gap-2">
-                  <group.icon className="w-3 h-3" />
-                  <span>{group.label}</span>
-                </div>
-                <ChevronDown
-                  className={cn(
-                    'w-3.5 h-3.5 transition-transform duration-200 motion-reduce:transition-none',
-                    !isExpanded && '-rotate-90',
-                  )}
-                />
-              </button>
+                <group.icon className="w-3 h-3 shrink-0" />
+                <span>{group.label}</span>
+              </div>
 
-              <div className={cn(
-                'overflow-hidden transition-all duration-250 ease-in-out motion-reduce:transition-none',
-                isExpanded ? 'max-h-[500px] opacity-100 mt-0.5' : 'max-h-0 opacity-0',
-              )}>
-                <div className="ml-2 pl-2.5 border-l border-white/10 space-y-0.5 mt-0.5">
-                  {group.items.map((item) => (
-                    <NavLink
-                      key={item.to}
-                      to={item.to}
-                      end={item.to === '/admin'}
-                      onClick={() => mobile && dispatch(closeMobileMenu())}
-                      className={({ isActive: itemActive }) =>
-                        cn(
-                          'relative flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-1 focus-visible:ring-offset-transparent',
-                          itemActive
-                            ? 'bg-primary/20 text-primary-light font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                            : 'text-white/45 hover:bg-white/8 hover:text-white/88',
-                        )
-                      }
-                    >
-                      {({ isActive: itemActive }) => (
-                        <>
-                          {itemActive && (
-                            <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 bg-primary-light rounded-r-full" aria-hidden="true" />
-                          )}
-                          <item.icon className="w-4 h-4 shrink-0" />
-                          <span>{item.label}</span>
-                        </>
-                      )}
-                    </NavLink>
-                  ))}
-                </div>
+              {/* Items — always visible, no accordion */}
+              <div className="space-y-0.5">
+                {group.items.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.to === '/admin'}
+                    onClick={() => mobile && dispatch(closeMobileMenu())}
+                    className={({ isActive: itemActive }) =>
+                      cn(
+                        'relative flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-1 focus-visible:ring-offset-transparent',
+                        itemActive
+                          ? 'bg-primary/20 text-primary-light font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                          : 'text-white/45 hover:bg-white/8 hover:text-white/88',
+                      )
+                    }
+                  >
+                    {({ isActive: itemActive }) => (
+                      <>
+                        {itemActive && (
+                          <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 bg-primary-light rounded-r-full" aria-hidden="true" />
+                        )}
+                        <item.icon className="w-4 h-4 shrink-0" />
+                        <span>{item.label}</span>
+                      </>
+                    )}
+                  </NavLink>
+                ))}
               </div>
             </div>
           );
