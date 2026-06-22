@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Data
 public class CreateProductRequest {
@@ -25,7 +26,7 @@ public class CreateProductRequest {
 
     private Integer sortOrder = 0;
 
-    private String dietaryTags;
+    private List<String> dietaryTags;
 
     private String variationType;
 

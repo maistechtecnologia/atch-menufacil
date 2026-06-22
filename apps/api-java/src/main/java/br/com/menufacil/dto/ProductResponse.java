@@ -4,6 +4,7 @@ import lombok.Builder;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Data
 @Builder
@@ -15,7 +16,7 @@ public class ProductResponse {
     private String imageUrl;
     private boolean active;
     private String categoryId;
-    private String dietaryTags;
+    private List<String> dietaryTags;
     private int sortOrder;
     private String variationType;
     private Integer maxFlavors;
