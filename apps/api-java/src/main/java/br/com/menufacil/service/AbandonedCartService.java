@@ -73,11 +73,23 @@ public class AbandonedCartService {
 
     /**
      * Lista paginada de carrinhos abandonados do tenant (admin).
+     * Mantido para compatibilidade com chamadas internas/testes que dependem de paginação.
      */
     public Page<AbandonedCartResponse> findAll(UUID tenantId, int page, int limit) {
         Pageable pageable = PageRequest.of(page, limit, Sort.by(Sort.Direction.DESC, "createdAt"));
         return abandonedCartRepository.findByTenantIdOrderByCreatedAtDesc(tenantId, pageable)
                 .map(abandonedCartConverter::toResponse);
+    }
+
+    /**
+     * Lista todos os carrinhos abandonados do tenant (admin), sem paginação.
+     * Usado pelo endpoint público REST — frontend consome lista simples.
+     */
+    public List<AbandonedCartResponse> findAllList(UUID tenantId) {
+        return abandonedCartRepository.findByTenantIdOrderByCreatedAtDesc(tenantId)
+                .stream()
+                .map(abandonedCartConverter::toResponse)
+                .toList();
     }
 
     /**

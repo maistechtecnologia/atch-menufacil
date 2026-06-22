@@ -19,6 +19,8 @@ public interface AbandonedCartRepository extends JpaRepository<AbandonedCart, UU
 
     Page<AbandonedCart> findByTenantIdOrderByCreatedAtDesc(UUID tenantId, Pageable pageable);
 
+    List<AbandonedCart> findByTenantIdOrderByCreatedAtDesc(UUID tenantId);
+
     long countByTenantId(UUID tenantId);
 
     long countByTenantIdAndRecoveredTrue(UUID tenantId);
