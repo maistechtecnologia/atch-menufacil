@@ -27,7 +27,7 @@ const DAYS = [
   { value: 3, label: 'Qua' },
   { value: 4, label: 'Qui' },
   { value: 5, label: 'Sex' },
-  { value: 6, label: 'Sab' },
+  { value: 6, label: 'Sáb' },
 ];
 
 interface Props {
@@ -151,7 +151,7 @@ export default function PromotionFormModal({ open, onClose, promotion }: Props) 
       } else {
         await createPromotion(data).unwrap();
       }
-      notify.success(isEditing ? 'Promocao atualizada com sucesso!' : 'Promocao criada com sucesso!');
+      notify.success(isEditing ? 'Promoção atualizada com sucesso!' : 'Promoção criada com sucesso!');
       onClose();
     } catch (err: any) {
       notify.error(err?.data?.message || 'Erro ao salvar promoção.');
@@ -166,15 +166,18 @@ export default function PromotionFormModal({ open, onClose, promotion }: Props) 
     <Modal
       open={open}
       onClose={onClose}
-      title={isEditing ? 'Editar Promocao' : 'Nova Promocao'}
+      title={isEditing ? 'Editar Promoção' : 'Nova Promoção'}
       className="md:max-w-2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
-        {/* Name & Description */}
+      <form onSubmit={handleSubmit} className="space-y-5 mt-1">
+        {/* Basic info */}
         <div className="space-y-3">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            Informações básicas
+          </p>
           <div>
-            <label className="text-sm font-medium text-gray-700 dark:text-foreground mb-1 block">
-              Nome
+            <label className="text-sm font-medium text-foreground mb-1.5 block">
+              Nome <span className="text-destructive">*</span>
             </label>
             <Input
               value={name}
@@ -184,22 +187,22 @@ export default function PromotionFormModal({ open, onClose, promotion }: Props) 
             />
           </div>
           <div>
-            <label className="text-sm font-medium text-gray-700 dark:text-foreground mb-1 block">
-              Descricao
+            <label className="text-sm font-medium text-foreground mb-1.5 block">
+              Descrição
             </label>
             <Input
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Descricao opcional"
+              placeholder="Descrição opcional da promoção"
             />
           </div>
         </div>
 
         {/* Type */}
-        <div>
-          <label className="text-sm font-medium text-gray-700 dark:text-foreground mb-2 block">
-            Tipo
-          </label>
+        <div className="pt-4 border-t border-border">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+            Tipo de promoção
+          </p>
           <div className="flex flex-wrap gap-2">
             {PROMO_TYPES.map((t) => (
               <button
@@ -207,10 +210,10 @@ export default function PromotionFormModal({ open, onClose, promotion }: Props) 
                 type="button"
                 onClick={() => setType(t.value)}
                 className={cn(
-                  'px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors',
+                  'px-3 py-1.5 rounded-xl text-sm font-medium border transition-colors',
                   type === t.value
-                    ? 'bg-primary text-white border-primary'
-                    : 'bg-white dark:bg-card border-gray-200 dark:border-border text-gray-600 dark:text-muted-foreground hover:border-primary',
+                    ? 'bg-primary text-primary-foreground border-primary'
+                    : 'bg-card border-border text-muted-foreground hover:border-primary hover:text-foreground',
                 )}
               >
                 {t.label}
@@ -219,126 +222,130 @@ export default function PromotionFormModal({ open, onClose, promotion }: Props) 
           </div>
         </div>
 
-        {/* Discount type & value */}
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="text-sm font-medium text-gray-700 dark:text-foreground mb-1 block">
-              Tipo de Desconto
-            </label>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setDiscountType('percent')}
-                className={cn(
-                  'flex-1 py-2 rounded-lg text-sm font-medium border transition-colors',
-                  discountType === 'percent'
-                    ? 'bg-primary text-white border-primary'
-                    : 'bg-white dark:bg-card border-gray-200 dark:border-border text-gray-600 dark:text-muted-foreground',
-                )}
-              >
-                Percentual (%)
-              </button>
-              <button
-                type="button"
-                onClick={() => setDiscountType('fixed')}
-                className={cn(
-                  'flex-1 py-2 rounded-lg text-sm font-medium border transition-colors',
-                  discountType === 'fixed'
-                    ? 'bg-primary text-white border-primary'
-                    : 'bg-white dark:bg-card border-gray-200 dark:border-border text-gray-600 dark:text-muted-foreground',
-                )}
-              >
-                Fixo (R$)
-              </button>
+        {/* Discount */}
+        <div className="pt-4 border-t border-border space-y-3">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            Desconto
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-sm font-medium text-foreground mb-1.5 block">
+                Tipo de desconto <span className="text-destructive">*</span>
+              </label>
+              <div className="flex gap-2">
+                {(['percent', 'fixed'] as const).map((dt) => (
+                  <button
+                    key={dt}
+                    type="button"
+                    onClick={() => setDiscountType(dt)}
+                    className={cn(
+                      'flex-1 py-2 rounded-xl text-sm font-medium border transition-colors',
+                      discountType === dt
+                        ? 'bg-primary text-primary-foreground border-primary'
+                        : 'bg-card border-border text-muted-foreground hover:border-primary',
+                    )}
+                  >
+                    {dt === 'percent' ? 'Percentual (%)' : 'Fixo (R$)'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-foreground mb-1.5 block">
+                Valor <span className="text-destructive">*</span>
+              </label>
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                value={discountValue}
+                onChange={(e) => setDiscountValue(e.target.value)}
+                placeholder={discountType === 'percent' ? '10' : '5.00'}
+                required
+              />
             </div>
           </div>
           <div>
-            <label className="text-sm font-medium text-gray-700 dark:text-foreground mb-1 block">
-              Valor do Desconto
+            <label className="text-sm font-medium text-foreground mb-1.5 block">
+              Valor mínimo do pedido
             </label>
             <Input
               type="number"
               step="0.01"
               min="0"
-              value={discountValue}
-              onChange={(e) => setDiscountValue(e.target.value)}
-              placeholder={discountType === 'percent' ? '10' : '5.00'}
-              required
+              value={minOrderValue}
+              onChange={(e) => setMinOrderValue(e.target.value)}
+              placeholder="0.00 (opcional)"
             />
           </div>
         </div>
 
-        {/* Minimum order value */}
-        <div>
-          <label className="text-sm font-medium text-gray-700 dark:text-foreground mb-1 block">
-            Valor Mínimo do Pedido (opcional)
-          </label>
-          <Input
-            type="number"
-            step="0.01"
-            min="0"
-            value={minOrderValue}
-            onChange={(e) => setMinOrderValue(e.target.value)}
-            placeholder="0.00"
-          />
-        </div>
-
         {/* Buy X Get Y */}
         {needsBuyXGetY && (
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-sm font-medium text-gray-700 dark:text-foreground mb-1 block">
-                Compre (quantidade)
-              </label>
-              <Input
-                type="number"
-                min="1"
-                value={buyQuantity}
-                onChange={(e) => setBuyQuantity(e.target.value)}
-                placeholder="2"
-              />
-            </div>
-            <div>
-              <label className="text-sm font-medium text-gray-700 dark:text-foreground mb-1 block">
-                Leve gratis (quantidade)
-              </label>
-              <Input
-                type="number"
-                min="1"
-                value={getQuantity}
-                onChange={(e) => setGetQuantity(e.target.value)}
-                placeholder="1"
-              />
+          <div className="pt-4 border-t border-border">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+              Regra Compre X Leve Y
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">
+                  Quantidade a comprar
+                </label>
+                <Input
+                  type="number"
+                  min="1"
+                  value={buyQuantity}
+                  onChange={(e) => setBuyQuantity(e.target.value)}
+                  placeholder="2"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">
+                  Quantidade grátis
+                </label>
+                <Input
+                  type="number"
+                  min="1"
+                  value={getQuantity}
+                  onChange={(e) => setGetQuantity(e.target.value)}
+                  placeholder="1"
+                />
+              </div>
             </div>
           </div>
         )}
 
         {/* Schedule */}
         {needsSchedule && (
-          <div className="space-y-3">
-            <label className="text-sm font-medium text-gray-700 dark:text-foreground block">
+          <div className="pt-4 border-t border-border space-y-3">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Agenda
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {DAYS.map((d) => (
-                <button
-                  key={d.value}
-                  type="button"
-                  onClick={() => toggleDay(d.value)}
-                  className={cn(
-                    'w-10 h-10 rounded-lg text-sm font-medium border transition-colors',
-                    selectedDays.includes(d.value)
-                      ? 'bg-primary text-white border-primary'
-                      : 'bg-white dark:bg-card border-gray-200 dark:border-border text-gray-600 dark:text-muted-foreground hover:border-primary',
-                  )}
-                >
-                  {d.label}
-                </button>
-              ))}
+            </p>
+            <div>
+              <p className="text-sm font-medium text-foreground mb-2">Dias da semana</p>
+              <div className="flex flex-wrap gap-2">
+                {DAYS.map((d) => (
+                  <button
+                    key={d.value}
+                    type="button"
+                    onClick={() => toggleDay(d.value)}
+                    className={cn(
+                      'w-11 h-11 rounded-xl text-sm font-medium border transition-colors',
+                      selectedDays.includes(d.value)
+                        ? 'bg-primary text-primary-foreground border-primary'
+                        : 'bg-card border-border text-muted-foreground hover:border-primary',
+                    )}
+                  >
+                    {d.label}
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs text-gray-500 mb-1 block">Horario Inicio</label>
+                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">
+                  Horário início
+                </label>
                 <Input
                   type="time"
                   value={startTime}
@@ -346,7 +353,9 @@ export default function PromotionFormModal({ open, onClose, promotion }: Props) 
                 />
               </div>
               <div>
-                <label className="text-xs text-gray-500 mb-1 block">Horario Fim</label>
+                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">
+                  Horário fim
+                </label>
                 <Input
                   type="time"
                   value={endTime}
@@ -357,96 +366,112 @@ export default function PromotionFormModal({ open, onClose, promotion }: Props) 
           </div>
         )}
 
-        {/* Product/Category selection */}
+        {/* Product / Category selection */}
         {needsProductSelection && (
-          <div className="space-y-3">
-            <label className="text-sm font-medium text-gray-700 dark:text-foreground block">
-              Produtos (opcional)
-            </label>
-            <div className="max-h-40 overflow-y-auto border border-gray-200 dark:border-border rounded-xl p-2 space-y-1">
-              {products.map((p: any) => (
-                <label
-                  key={p.id}
-                  className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-muted cursor-pointer text-sm"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selectedProducts.includes(p.id)}
-                    onChange={() => toggleProduct(p.id)}
-                    className="rounded border-gray-300"
-                  />
-                  <span className="text-gray-700 dark:text-foreground">{p.name}</span>
-                </label>
-              ))}
-              {products.length === 0 && (
-                <p className="text-xs text-gray-400 text-center py-2">Nenhum produto</p>
-              )}
+          <div className="pt-4 border-t border-border space-y-3">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              Aplicar a (opcional)
+            </p>
+            <div>
+              <p className="text-sm font-medium text-foreground mb-2">Produtos</p>
+              <div className="max-h-40 overflow-y-auto border border-border rounded-xl p-2 space-y-0.5 bg-muted/20">
+                {products.length === 0 ? (
+                  <p className="text-xs text-muted-foreground text-center py-3">
+                    Nenhum produto cadastrado
+                  </p>
+                ) : (
+                  products.map((p: any) => (
+                    <label
+                      key={p.id}
+                      className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-muted cursor-pointer text-sm"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedProducts.includes(p.id)}
+                        onChange={() => toggleProduct(p.id)}
+                        className="rounded border-border"
+                      />
+                      <span className="text-foreground">{p.name}</span>
+                    </label>
+                  ))
+                )}
+              </div>
             </div>
-
-            <label className="text-sm font-medium text-gray-700 dark:text-foreground block">
-              Categorias (opcional)
-            </label>
-            <div className="max-h-32 overflow-y-auto border border-gray-200 dark:border-border rounded-xl p-2 space-y-1">
-              {categories.map((c: any) => (
-                <label
-                  key={c.id}
-                  className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-muted cursor-pointer text-sm"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selectedCategories.includes(c.id)}
-                    onChange={() => toggleCategory(c.id)}
-                    className="rounded border-gray-300"
-                  />
-                  <span className="text-gray-700 dark:text-foreground">{c.name}</span>
-                </label>
-              ))}
-              {categories.length === 0 && (
-                <p className="text-xs text-gray-400 text-center py-2">Nenhuma categoria</p>
-              )}
+            <div>
+              <p className="text-sm font-medium text-foreground mb-2">Categorias</p>
+              <div className="max-h-32 overflow-y-auto border border-border rounded-xl p-2 space-y-0.5 bg-muted/20">
+                {categories.length === 0 ? (
+                  <p className="text-xs text-muted-foreground text-center py-3">
+                    Nenhuma categoria cadastrada
+                  </p>
+                ) : (
+                  categories.map((c: any) => (
+                    <label
+                      key={c.id}
+                      className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-muted cursor-pointer text-sm"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedCategories.includes(c.id)}
+                        onChange={() => toggleCategory(c.id)}
+                        className="rounded border-border"
+                      />
+                      <span className="text-foreground">{c.name}</span>
+                    </label>
+                  ))
+                )}
+              </div>
             </div>
           </div>
         )}
 
         {/* Validity dates */}
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="text-sm font-medium text-gray-700 dark:text-foreground mb-1 block">
-              Valido de
-            </label>
-            <Input
-              type="datetime-local"
-              value={validFrom}
-              onChange={(e) => setValidFrom(e.target.value)}
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium text-gray-700 dark:text-foreground mb-1 block">
-              Valido ate
-            </label>
-            <Input
-              type="datetime-local"
-              value={validTo}
-              onChange={(e) => setValidTo(e.target.value)}
-            />
+        <div className="pt-4 border-t border-border">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+            Validade
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-sm font-medium text-foreground mb-1.5 block">
+                Válido de
+              </label>
+              <Input
+                type="datetime-local"
+                value={validFrom}
+                onChange={(e) => setValidFrom(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-foreground mb-1.5 block">
+                Válido até
+              </label>
+              <Input
+                type="datetime-local"
+                value={validTo}
+                onChange={(e) => setValidTo(e.target.value)}
+              />
+            </div>
           </div>
         </div>
 
-        {/* Active toggle */}
-        <div className="flex items-center justify-between">
-          <label className="text-sm font-medium text-gray-700 dark:text-foreground">
-            Ativa
-          </label>
+        {/* Status toggle */}
+        <div className="pt-4 border-t border-border flex items-center justify-between">
+          <div>
+            <p className="text-sm font-medium text-foreground">Promoção ativa</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Promoções inativas não são aplicadas aos pedidos
+            </p>
+          </div>
           <Toggle checked={isActive} onChange={setIsActive} />
         </div>
 
-        {/* Actions */}
-        <div className="flex justify-end gap-3 pt-2">
-          <Button type="button" variant="secondary" onClick={onClose}>
+        {/* Form actions */}
+        <div className="flex justify-end gap-2.5 pt-2">
+          <Button type="button" variant="outline" onClick={onClose}>
             Cancelar
           </Button>
           <Button type="submit" loading={isLoading}>
-            {isEditing ? 'Salvar' : 'Criar'}
+            {isEditing ? 'Salvar alterações' : 'Criar promoção'}
           </Button>
         </div>
       </form>
