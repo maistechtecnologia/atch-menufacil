@@ -50,6 +50,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { formatPrice } from '@/utils/formatPrice';
 import { cn } from '@/utils/cn';
 import { useNotify } from '@/hooks/useNotify';
@@ -75,7 +76,7 @@ function SortableRow({ product, onDelete, categoriesMap, selected, onToggleSelec
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
-    opacity: isDragging ? 0.5 : 1,
+    opacity: isDragging ? 0.4 : 1,
   };
 
   return (
@@ -83,11 +84,13 @@ function SortableRow({ product, onDelete, categoriesMap, selected, onToggleSelec
       ref={setNodeRef}
       style={style}
       className={cn(
-        'hover:bg-muted/50 transition-colors',
+        'group hover:bg-muted/40 transition-colors duration-100',
         selected && 'bg-primary/5',
+        isDragging && 'shadow-lg rounded-xl',
       )}
     >
-      <td className="px-3 py-4 w-10">
+      {/* Select */}
+      <td className="px-3 py-3.5 w-10">
         <button
           type="button"
           onClick={(e) => {
@@ -103,63 +106,83 @@ function SortableRow({ product, onDelete, categoriesMap, selected, onToggleSelec
           )}
         </button>
       </td>
-      <td className="px-3 py-4 w-10">
+
+      {/* Drag handle */}
+      <td className="px-3 py-3.5 w-10">
         <button
           type="button"
-          className="p-1 rounded text-muted-foreground hover:text-foreground cursor-grab active:cursor-grabbing"
+          className="p-1 rounded text-muted-foreground/40 hover:text-muted-foreground cursor-grab active:cursor-grabbing opacity-0 group-hover:opacity-100 transition-opacity duration-100"
           {...attributes}
           {...listeners}
         >
           <GripVertical className="w-4 h-4" />
         </button>
       </td>
-      <td className="px-6 py-4">
+
+      {/* Product name + image */}
+      <td className="px-4 py-3.5">
         <div className="flex items-center gap-3">
           {product.image_url ? (
             <img
               src={product.image_url}
               alt={product.name}
-              className="w-10 h-10 rounded-lg object-cover"
+              className="w-9 h-9 rounded-lg object-cover flex-shrink-0 ring-1 ring-border"
             />
           ) : (
-            <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
-              <Package className="w-5 h-5 text-gray-400" />
+            <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center flex-shrink-0 ring-1 ring-border">
+              <Package className="w-4 h-4 text-muted-foreground/50" />
             </div>
           )}
-          <span className="font-medium text-foreground">{product.name}</span>
+          <span className="font-medium text-sm text-foreground leading-snug">
+            {product.name}
+          </span>
         </div>
       </td>
-      <td className="px-6 py-4 text-sm text-muted-foreground">
-        {categoriesMap[product.category_id] ?? '-'}
+
+      {/* Category */}
+      <td className="px-4 py-3.5 text-sm text-muted-foreground">
+        {categoriesMap[product.category_id] ?? (
+          <span className="text-muted-foreground/40 italic text-xs">Sem categoria</span>
+        )}
       </td>
-      <td className="px-6 py-4 text-sm text-foreground font-medium">
+
+      {/* Price */}
+      <td className="px-4 py-3.5 text-sm font-semibold text-foreground tabular-nums">
         {formatPrice(product.base_price)}
       </td>
-      <td className="px-6 py-4">
+
+      {/* Status badge */}
+      <td className="px-4 py-3.5">
         {product.is_active ? (
           <Badge variant="success">
-            <Eye className="w-3 h-3 mr-1" />
+            <Eye className="w-3 h-3" />
             Ativo
           </Badge>
         ) : (
           <Badge variant="default">
-            <EyeOff className="w-3 h-3 mr-1" />
+            <EyeOff className="w-3 h-3" />
             Inativo
           </Badge>
         )}
       </td>
-      <td className="px-6 py-4">
-        <div className="flex items-center justify-end gap-1">
+
+      {/* Row actions */}
+      <td className="px-4 py-3.5">
+        <div className="flex items-center justify-end gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-100">
           <Link to={`/admin/products/${product.id}/edit`}>
-            <button className="p-2 rounded-lg text-muted-foreground hover:bg-muted/50 hover:text-primary transition-colors">
-              <Pencil className="w-4 h-4" />
+            <button
+              className="p-2 rounded-lg text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors"
+              title="Editar"
+            >
+              <Pencil className="w-3.5 h-3.5" />
             </button>
           </Link>
           <button
             onClick={() => onDelete({ id: product.id, name: product.name })}
-            className="p-2 rounded-lg text-muted-foreground hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 transition-colors"
+            className="p-2 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
+            title="Excluir"
           >
-            <Trash2 className="w-4 h-4" />
+            <Trash2 className="w-3.5 h-3.5" />
           </button>
         </div>
       </td>
@@ -312,7 +335,6 @@ export default function ProductList() {
     }
   };
 
-  // Preview of price changes for selected products
   const pricePreview = useMemo(() => {
     const value = parseFloat(adjustmentValue);
     if (isNaN(value)) return [];
@@ -335,30 +357,36 @@ export default function ProductList() {
 
   const allSelected = filtered.length > 0 && selectedIds.length === filtered.length;
   const someSelected = selectedIds.length > 0;
+  const isFiltering = !!(search || categoryFilter);
 
   return (
-    <div className="animate-fade-in">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-foreground">Produtos</h1>
-        <Link to="/admin/products/new">
-          <Button>
-            <Plus className="w-4 h-4" />
-            Novo Produto
-          </Button>
-        </Link>
-      </div>
+    <div className="space-y-5 animate-fade-in">
+      {/* Header */}
+      <PageHeader
+        title="Produtos"
+        description={products.length > 0 ? `${products.length} produto${products.length !== 1 ? 's' : ''} cadastrado${products.length !== 1 ? 's' : ''}` : undefined}
+        actions={
+          <Link to="/admin/products/new">
+            <Button>
+              <Plus className="w-4 h-4" />
+              Novo produto
+            </Button>
+          </Link>
+        }
+      />
 
-      <div className="flex items-center gap-4 mb-6">
+      {/* Filters */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
         <SearchInput
           value={search}
           onChange={setSearch}
-          placeholder="Buscar produtos..."
+          placeholder="Buscar por nome..."
           className="flex-1"
         />
         <Select
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
-          className="w-56"
+          className="sm:w-52"
         >
           <option value="">Todas as categorias</option>
           {categories.map((cat: any) => (
@@ -369,38 +397,49 @@ export default function ProductList() {
         </Select>
       </div>
 
+      {/* Content */}
       {filtered.length === 0 ? (
-        <EmptyState
-          icon={<Package className="w-12 h-12" />}
-          title="Nenhum produto encontrado"
-          description={
-            search || categoryFilter
-              ? 'Tente buscar com outros termos ou altere o filtro de categoria.'
-              : 'Crie seu primeiro produto para comecar a vender.'
-          }
-          action={
-            !search && !categoryFilter ? (
-              <Link to="/admin/products/new">
-                <Button>
-                  <Plus className="w-4 h-4" />
-                  Novo Produto
+        <div className="rounded-2xl border border-border bg-card">
+          <EmptyState
+            icon={<Package className="w-6 h-6" />}
+            title={isFiltering ? 'Nenhum resultado' : 'Nenhum produto cadastrado'}
+            description={
+              isFiltering
+                ? 'Tente outros termos ou limpe os filtros para ver todos os produtos.'
+                : 'Comece adicionando seu primeiro produto. Ele aparecerá no cardápio assim que for ativado.'
+            }
+            action={
+              !isFiltering ? (
+                <Link to="/admin/products/new">
+                  <Button>
+                    <Plus className="w-4 h-4" />
+                    Criar primeiro produto
+                  </Button>
+                </Link>
+              ) : (
+                <Button
+                  variant="outline"
+                  onClick={() => { setSearch(''); setCategoryFilter(''); }}
+                >
+                  Limpar filtros
                 </Button>
-              </Link>
-            ) : undefined
-          }
-        />
+              )
+            }
+          />
+        </div>
       ) : (
-        <div className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden">
+        <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <DndContext
               sensors={sensors}
               collisionDetection={closestCenter}
               onDragEnd={handleDragEnd}
             >
-              <table className="w-full">
+              <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-border">
-                    <th className="w-10 px-3 py-4">
+                  <tr className="border-b border-border bg-muted/30">
+                    {/* Select-all */}
+                    <th className="w-10 px-3 py-3">
                       <button
                         type="button"
                         onClick={toggleSelectAll}
@@ -415,20 +454,21 @@ export default function ProductList() {
                         )}
                       </button>
                     </th>
-                    <th className="w-10 px-3 py-4" />
-                    <th className="text-left px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    {/* Drag */}
+                    <th className="w-10 px-3 py-3" />
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       Produto
                     </th>
-                    <th className="text-left px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       Categoria
                     </th>
-                    <th className="text-left px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       Preço
                     </th>
-                    <th className="text-left px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       Status
                     </th>
-                    <th className="text-right px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       Ações
                     </th>
                   </tr>
@@ -437,7 +477,7 @@ export default function ProductList() {
                   items={filtered.map((p: any) => p.id)}
                   strategy={verticalListSortingStrategy}
                 >
-                  <tbody className="divide-y divide-border">
+                  <tbody className="divide-y divide-border/60">
                     {filtered.map((product: any) => (
                       <SortableRow
                         key={product.id}
@@ -453,40 +493,55 @@ export default function ProductList() {
               </table>
             </DndContext>
           </div>
+
+          {/* Table footer: item count */}
+          <div className="px-4 py-2.5 border-t border-border/60 bg-muted/20 flex items-center justify-between">
+            <span className="text-xs text-muted-foreground">
+              {filtered.length} produto{filtered.length !== 1 ? 's' : ''}
+              {isFiltering && products.length !== filtered.length && (
+                <> de {products.length} total</>
+              )}
+            </span>
+            {someSelected && (
+              <span className="text-xs text-muted-foreground">
+                {selectedIds.length} selecionado{selectedIds.length !== 1 ? 's' : ''}
+              </span>
+            )}
+          </div>
         </div>
       )}
 
       {/* Floating Bulk Action Bar */}
       {someSelected && hasPermission('product:update') && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-2xl bg-gray-900 px-6 py-3 text-white shadow-2xl">
-          <span className="text-sm font-medium whitespace-nowrap">
-            {selectedIds.length} produto(s) selecionado(s)
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 rounded-2xl bg-gray-900 px-5 py-2.5 text-white shadow-2xl ring-1 ring-white/10">
+          <span className="text-xs font-semibold text-gray-300 whitespace-nowrap pr-1">
+            {selectedIds.length} selecionado{selectedIds.length !== 1 ? 's' : ''}
           </span>
-          <div className="w-px h-6 bg-gray-700" />
+          <div className="w-px h-5 bg-gray-700 mx-1" />
           <Button
             size="sm"
             variant="ghost"
-            className="text-white hover:bg-gray-800"
+            className="text-white hover:bg-gray-800 hover:text-white text-xs"
             onClick={handleBulkActivate}
             disabled={isBulkLoading}
           >
-            <ToggleRight className="w-4 h-4" />
-            <span className="ml-1">Ativar</span>
+            <ToggleRight className="w-3.5 h-3.5" />
+            Ativar
           </Button>
           <Button
             size="sm"
             variant="ghost"
-            className="text-white hover:bg-gray-800"
+            className="text-white hover:bg-gray-800 hover:text-white text-xs"
             onClick={handleBulkDeactivate}
             disabled={isBulkLoading}
           >
-            <ToggleLeft className="w-4 h-4" />
-            <span className="ml-1">Desativar</span>
+            <ToggleLeft className="w-3.5 h-3.5" />
+            Desativar
           </Button>
           <Button
             size="sm"
             variant="ghost"
-            className="text-white hover:bg-gray-800"
+            className="text-white hover:bg-gray-800 hover:text-white text-xs"
             onClick={() => {
               setAdjustmentValue('');
               setAdjustmentType('percent');
@@ -494,26 +549,27 @@ export default function ProductList() {
             }}
             disabled={isBulkLoading}
           >
-            <DollarSign className="w-4 h-4" />
-            <span className="ml-1">Reajustar Preço</span>
+            <DollarSign className="w-3.5 h-3.5" />
+            Reajustar preço
           </Button>
           {hasPermission('product:delete') && (
             <Button
               size="sm"
               variant="ghost"
-              className="text-red-400 hover:bg-red-900/30 hover:text-red-300"
+              className="text-red-400 hover:bg-red-900/30 hover:text-red-300 text-xs"
               onClick={() => setBulkDeleteConfirm(true)}
               disabled={isBulkLoading}
             >
-              <Trash2 className="w-4 h-4" />
-              <span className="ml-1">Excluir</span>
+              <Trash2 className="w-3.5 h-3.5" />
+              Excluir
             </Button>
           )}
           <button
             onClick={() => setSelectedIds([])}
-            className="p-1.5 rounded-lg hover:bg-gray-800 transition-colors ml-1"
+            className="ml-1 p-1.5 rounded-lg hover:bg-gray-800 transition-colors text-gray-400 hover:text-white"
+            title="Desmarcar todos"
           >
-            <X className="w-4 h-4" />
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
@@ -546,14 +602,19 @@ export default function ProductList() {
         onClose={() => setPriceAdjustModal(false)}
         title="Reajustar Preços"
       >
-        <form onSubmit={(e) => { e.preventDefault(); handleBulkPriceAdjust(); }} className="space-y-4">
+        <form
+          onSubmit={(e) => { e.preventDefault(); handleBulkPriceAdjust(); }}
+          className="space-y-4"
+        >
           <p className="text-sm text-muted-foreground">
-            Ajuste o preço de {selectedIds.length} produto(s) selecionado(s).
+            Ajuste o preço de{' '}
+            <span className="font-semibold text-foreground">{selectedIds.length}</span>{' '}
+            produto{selectedIds.length !== 1 ? 's' : ''} selecionado{selectedIds.length !== 1 ? 's' : ''}.
           </p>
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-sm font-medium text-foreground mb-1 block">
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-foreground block">
                 Tipo de ajuste
               </label>
               <Select
@@ -564,14 +625,14 @@ export default function ProductList() {
                 <option value="fixed">Valor fixo (R$)</option>
               </Select>
             </div>
-            <div>
-              <label className="text-sm font-medium text-foreground mb-1 block">
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-foreground block">
                 Valor
               </label>
               <Input
                 type="number"
                 step={adjustmentType === 'percent' ? '1' : '0.01'}
-                placeholder={adjustmentType === 'percent' ? 'Ex: 10 ou -5' : 'Ex: 2.50 ou -1.00'}
+                placeholder={adjustmentType === 'percent' ? 'Ex: 10 ou -5' : 'Ex: 2.50'}
                 value={adjustmentValue}
                 onChange={(e) => setAdjustmentValue(e.target.value)}
               />
@@ -582,19 +643,19 @@ export default function ProductList() {
             Use valores negativos para reduzir o preco.
           </p>
 
-          {/* Price preview */}
+          {/* Price preview table */}
           {pricePreview.length > 0 && (
             <div className="border border-border rounded-xl overflow-hidden max-h-48 overflow-y-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-muted/50 border-b border-border">
-                    <th className="text-left px-3 py-2 text-xs font-semibold text-muted-foreground">
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       Produto
                     </th>
-                    <th className="text-right px-3 py-2 text-xs font-semibold text-muted-foreground">
+                    <th className="text-right px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       Atual
                     </th>
-                    <th className="text-right px-3 py-2 text-xs font-semibold text-muted-foreground">
+                    <th className="text-right px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       Novo
                     </th>
                   </tr>
@@ -602,14 +663,16 @@ export default function ProductList() {
                 <tbody className="divide-y divide-border">
                   {pricePreview.map((item) => (
                     <tr key={item.name}>
-                      <td className="px-3 py-2 text-foreground">{item.name}</td>
-                      <td className="px-3 py-2 text-right text-muted-foreground">
+                      <td className="px-3 py-2 text-foreground text-xs">{item.name}</td>
+                      <td className="px-3 py-2 text-right text-muted-foreground tabular-nums text-xs">
                         {formatPrice(item.currentPrice)}
                       </td>
-                      <td className={cn(
-                        'px-3 py-2 text-right font-medium',
-                        item.newPrice > item.currentPrice ? 'text-red-600' : 'text-green-600',
-                      )}>
+                      <td
+                        className={cn(
+                          'px-3 py-2 text-right font-semibold tabular-nums text-xs',
+                          item.newPrice > item.currentPrice ? 'text-red-600' : 'text-emerald-600',
+                        )}
+                      >
                         {formatPrice(item.newPrice)}
                       </td>
                     </tr>
@@ -619,8 +682,12 @@ export default function ProductList() {
             </div>
           )}
 
-          <div className="flex justify-end gap-3 pt-2">
-            <Button type="button" variant="outline" onClick={() => setPriceAdjustModal(false)}>
+          <div className="flex justify-end gap-2.5 pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPriceAdjustModal(false)}
+            >
               Cancelar
             </Button>
             <Button
@@ -629,7 +696,7 @@ export default function ProductList() {
               loading={isBulkLoading}
             >
               <DollarSign className="w-4 h-4" />
-              <span className="ml-1">Aplicar Reajuste</span>
+              Aplicar reajuste
             </Button>
           </div>
         </form>

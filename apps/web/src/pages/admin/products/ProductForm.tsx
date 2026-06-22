@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Plus, Trash2, GripVertical } from 'lucide-react';
+import { Plus, Trash2, GripVertical, Package, Tag, Layers, Puzzle } from 'lucide-react';
 import {
   DndContext,
   closestCenter,
@@ -39,7 +39,15 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { FormCard } from '@/components/ui/FormCard';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { FormPageSkeleton } from '@/components/ui/Skeleton';
+import { cn } from '@/utils/cn';
 import { useNotify } from '@/hooks/useNotify';
+
+const DIETARY_TAG_OPTIONS = [
+  { key: 'vegetariano', label: 'Vegetariano' },
+  { key: 'vegano', label: 'Vegano' },
+  { key: 'sem_gluten', label: 'Sem Glúten' },
+  { key: 'sem_lactose', label: 'Sem Lactose' },
+];
 
 export default function ProductForm() {
   const { id } = useParams<{ id: string }>();
@@ -96,13 +104,6 @@ export default function ProductForm() {
   const watchedExtraGroupIds = watch('extra_group_ids');
   const watchedDietaryTags = watch('dietary_tags');
 
-  const DIETARY_TAG_OPTIONS = [
-    { key: 'vegetariano', label: 'Vegetariano' },
-    { key: 'vegano', label: 'Vegano' },
-    { key: 'sem_gluten', label: 'Sem Gluten' },
-    { key: 'sem_lactose', label: 'Sem Lactose' },
-  ];
-
   const handleToggleDietaryTag = (tag: string) => {
     const current = watchedDietaryTags ?? [];
     if (current.includes(tag)) {
@@ -125,7 +126,11 @@ export default function ProductForm() {
         min_variations: product.min_variations ?? 0,
         max_variations: product.max_variations ?? 0,
         dietary_tags: product.dietary_tags ?? [],
-        variations: product.variations?.map((v: any) => ({ name: v.name, description: v.description ?? '', price: Number(v.price) })) ?? [],
+        variations: product.variations?.map((v: any) => ({
+          name: v.name,
+          description: v.description ?? '',
+          price: Number(v.price),
+        })) ?? [],
         extra_group_ids: product.extra_groups?.map((g: any) => g.id) ?? [],
       });
     }
@@ -161,221 +166,328 @@ export default function ProductForm() {
   if (isEditing && isLoadingProduct) return <FormPageSkeleton />;
 
   return (
-    <div>
+    <div className="space-y-5 animate-fade-in">
       <PageHeader
-        title={isEditing ? 'Editar Produto' : 'Novo Produto'}
+        title={isEditing ? 'Editar produto' : 'Novo produto'}
+        description={isEditing ? 'Atualize as informações do produto.' : 'Preencha as informações para cadastrar um novo produto no cardápio.'}
         backTo="/admin/products"
       />
 
       {!!error && (
         <ErrorAlert
           message="Ocorreu um erro ao salvar o produto. Tente novamente."
-          className="mb-6"
         />
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        {/* Basic Info */}
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        {/* ── Section 1: Informações Básicas ── */}
         <FormCard>
-          <h2 className="text-lg font-semibold text-foreground">Informacoes Basicas</h2>
+          <div className="flex items-center gap-2.5 pb-1">
+            <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+              <Package className="w-3.5 h-3.5 text-primary" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-foreground leading-tight">Informações básicas</h2>
+              <p className="text-xs text-muted-foreground">Nome, categoria, preço e visibilidade</p>
+            </div>
+          </div>
 
-          <FormField control={control} name="name" label="Nome" required>
-            {(field) => (
-              <Input
-                {...field}
-                placeholder="Ex: Pizza Margherita, Coca-Cola..."
-              />
-            )}
-          </FormField>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="sm:col-span-2">
+              <FormField control={control} name="name" label="Nome do produto" required>
+                {(field) => (
+                  <Input
+                    {...field}
+                    placeholder="Ex: Pizza Margherita, Coca-Cola 350ml..."
+                    autoFocus={!isEditing}
+                  />
+                )}
+              </FormField>
+            </div>
 
-          <FormField control={control} name="description" label="Descricao">
-            {(field) => (
-              <Textarea
-                {...field}
-                value={field.value ?? ''}
-                placeholder="Descricao do produto (opcional)"
-                rows={3}
-              />
-            )}
-          </FormField>
+            <FormField control={control} name="category_id" label="Categoria" required>
+              {(field) => (
+                <Select {...field}>
+                  <option value="">Selecione uma categoria</option>
+                  {categories.map((cat: any) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </FormField>
 
-          <FormField control={control} name="category_id" label="Categoria" required>
-            {(field) => (
-              <Select {...field}>
-                <option value="">Selecione uma categoria</option>
-                {categories.map((cat: any) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </FormField>
+            <FormField control={control} name="base_price" label="Preço base" required>
+              {(field) => (
+                <PriceInput {...field} placeholder="0,00" />
+              )}
+            </FormField>
 
-          <FormField control={control} name="base_price" label="Preço Base" required>
-            {(field) => (
-              <PriceInput
-                {...field}
-                placeholder="0.00"
-              />
-            )}
-          </FormField>
+            <div className="sm:col-span-2">
+              <FormField control={control} name="description" label="Descrição">
+                {(field) => (
+                  <Textarea
+                    {...field}
+                    value={field.value ?? ''}
+                    placeholder="Descreva os ingredientes, porção, diferenciais... (opcional)"
+                    rows={3}
+                  />
+                )}
+              </FormField>
+            </div>
+          </div>
 
-          <FormField control={control} name="is_active" label="Produto ativo">
-            {(field) => (
-              <Toggle
-                checked={field.value}
-                onChange={field.onChange}
-              />
-            )}
-          </FormField>
-
-          <FormField control={control} name="sort_order" label="Ordem de exibicao">
-            {(field) => (
-              <Input
-                {...field}
-                type="number"
-                min={0}
-                placeholder="0"
-              />
-            )}
-          </FormField>
-        </FormCard>
-
-        {/* Image */}
-        <FormCard>
-          <h2 className="text-lg font-semibold text-foreground">Imagem</h2>
-
-          <FormField control={control} name="image_url" label="Imagem do Produto">
-            {(field) => (
-              <ImageUpload
-                value={field.value}
-                onChange={field.onChange}
-              />
-            )}
-          </FormField>
-        </FormCard>
-
-        {/* Dietary Tags */}
-        <FormCard>
-          <h2 className="text-lg font-semibold text-foreground">Tags Alimentares</h2>
-          <p className="text-xs text-muted-foreground">
-            Selecione as restricoes alimentares que se aplicam a este produto.
-          </p>
-          <div className="flex flex-wrap gap-3 mt-2">
-            {DIETARY_TAG_OPTIONS.map((tag) => (
-              <label
-                key={tag.key}
-                className="flex items-center gap-2 px-3 py-2 rounded-xl border border-border hover:bg-accent cursor-pointer transition-colors"
-              >
-                <input
-                  type="checkbox"
-                  checked={watchedDietaryTags?.includes(tag.key) ?? false}
-                  onChange={() => handleToggleDietaryTag(tag.key)}
-                  className="w-4 h-4 rounded border-border text-primary focus:ring-primary"
-                />
-                <span className="text-sm font-medium text-foreground">{tag.label}</span>
-              </label>
-            ))}
+          {/* Status + Sort order inline */}
+          <div className="flex flex-col sm:flex-row sm:items-start gap-5 pt-1 border-t border-border/60">
+            <div className="flex items-center justify-between sm:flex-col sm:items-start sm:justify-start gap-1.5">
+              <label className="text-sm font-medium text-foreground">Produto ativo</label>
+              <p className="text-xs text-muted-foreground hidden sm:block">Visível no cardápio</p>
+              <FormField control={control} name="is_active" label="">
+                {(field) => (
+                  <Toggle checked={field.value} onChange={field.onChange} />
+                )}
+              </FormField>
+            </div>
+            <div className="flex-1 max-w-[180px]">
+              <FormField control={control} name="sort_order" label="Ordem de exibição">
+                {(field) => (
+                  <Input
+                    {...field}
+                    type="number"
+                    min={0}
+                    placeholder="0"
+                  />
+                )}
+              </FormField>
+              <p className="text-xs text-muted-foreground mt-1">Menor número = aparece primeiro</p>
+            </div>
           </div>
         </FormCard>
 
-        {/* Variations */}
+        {/* ── Section 2: Imagem ── */}
         <FormCard>
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-foreground">Variacoes</h2>
+          <div className="flex items-center gap-2.5 pb-1">
+            <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+              <svg className="w-3.5 h-3.5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <polyline points="21 15 16 10 5 21" />
+              </svg>
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-foreground leading-tight">Imagem</h2>
+              <p className="text-xs text-muted-foreground">Foto do produto exibida no cardápio</p>
+            </div>
+          </div>
+
+          <FormField control={control} name="image_url" label="">
+            {(field) => (
+              <ImageUpload value={field.value} onChange={field.onChange} />
+            )}
+          </FormField>
+        </FormCard>
+
+        {/* ── Section 3: Tags alimentares ── */}
+        <FormCard>
+          <div className="flex items-center gap-2.5 pb-1">
+            <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+              <Tag className="w-3.5 h-3.5 text-primary" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-foreground leading-tight">Tags alimentares</h2>
+              <p className="text-xs text-muted-foreground">Restrições e preferências exibidas no cardápio</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {DIETARY_TAG_OPTIONS.map((tag) => {
+              const isSelected = watchedDietaryTags?.includes(tag.key) ?? false;
+              return (
+                <label
+                  key={tag.key}
+                  className={cn(
+                    'flex items-center gap-2 px-3 py-2 rounded-xl border cursor-pointer transition-all duration-150 select-none',
+                    isSelected
+                      ? 'border-primary bg-primary/5 text-primary'
+                      : 'border-border hover:border-ring/50 hover:bg-muted/50 text-foreground',
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => handleToggleDietaryTag(tag.key)}
+                    className="sr-only"
+                  />
+                  <span
+                    className={cn(
+                      'w-3.5 h-3.5 rounded border flex items-center justify-center flex-shrink-0 transition-colors',
+                      isSelected ? 'bg-primary border-primary' : 'border-border',
+                    )}
+                  >
+                    {isSelected && (
+                      <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3.5}>
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                    )}
+                  </span>
+                  <span className="text-sm font-medium">{tag.label}</span>
+                </label>
+              );
+            })}
+          </div>
+        </FormCard>
+
+        {/* ── Section 4: Variações ── */}
+        <FormCard>
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <Layers className="w-3.5 h-3.5 text-primary" />
+              </div>
+              <div>
+                <h2 className="text-sm font-semibold text-foreground leading-tight">Variações</h2>
+                <p className="text-xs text-muted-foreground">Tamanhos, sabores ou outras opções</p>
+              </div>
+            </div>
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => append({ name: '', description: '', price: 0 })}
             >
-              <Plus className="w-4 h-4" />
-              Adicionar Variacao
+              <Plus className="w-3.5 h-3.5" />
+              Adicionar
             </Button>
           </div>
 
-          {fields.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <FormField control={control} name="min_variations" label="Mínimo de seleções">
-                {(field) => (
-                  <Input
-                    {...field}
-                    type="number"
-                    min={0}
-                    placeholder="0 = opcional"
-                  />
-                )}
-              </FormField>
-              <FormField control={control} name="max_variations" label="Máximo de seleções">
-                {(field) => (
-                  <Input
-                    {...field}
-                    type="number"
-                    min={0}
-                    placeholder="0 = sem limite"
-                  />
-                )}
-              </FormField>
-            </div>
-          )}
-
-          <p className="text-xs text-muted-foreground">
-            Min=0, Max=0: opcional. Min=1, Max=1: obrigatório (seleção única). Min=1, Max=2: escolher de 1 a 2.
-          </p>
-
           {fields.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Nenhuma variacao cadastrada. Adicione variacoes como tamanhos ou sabores.
-            </p>
+            <div className="flex flex-col items-center justify-center py-8 px-4 rounded-xl border border-dashed border-border text-center">
+              <Layers className="w-6 h-6 text-muted-foreground/40 mb-2" />
+              <p className="text-sm text-muted-foreground">
+                Nenhuma variação cadastrada.
+              </p>
+              <p className="text-xs text-muted-foreground/70 mt-0.5">
+                Adicione variações como tamanhos ou sabores.
+              </p>
+            </div>
           ) : (
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleVariationDragEnd}>
-              <SortableContext items={fields.map((f) => f.id)} strategy={verticalListSortingStrategy}>
-                <div className="space-y-4">
-                  {fields.map((field, index) => (
-                    <SortableVariation key={field.id} id={field.id} index={index} register={register} onRemove={() => remove(index)} />
-                  ))}
-                </div>
-              </SortableContext>
-            </DndContext>
+            <>
+              {/* Min/max controls */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <FormField control={control} name="min_variations" label="Seleções mínimas">
+                  {(field) => (
+                    <Input {...field} type="number" min={0} placeholder="0 = opcional" />
+                  )}
+                </FormField>
+                <FormField control={control} name="max_variations" label="Seleções máximas">
+                  {(field) => (
+                    <Input {...field} type="number" min={0} placeholder="0 = sem limite" />
+                  )}
+                </FormField>
+              </div>
+              <p className="text-xs text-muted-foreground -mt-1">
+                Min=0 Max=0: opcional · Min=1 Max=1: obrigatório (escolha única) · Min=1 Max=N: escolher entre 1 e N.
+              </p>
+
+              {/* Variation rows with drag-and-drop */}
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleVariationDragEnd}
+              >
+                <SortableContext
+                  items={fields.map((f) => f.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  <div className="space-y-3">
+                    {fields.map((field, index) => (
+                      <SortableVariation
+                        key={field.id}
+                        id={field.id}
+                        index={index}
+                        register={register}
+                        onRemove={() => remove(index)}
+                      />
+                    ))}
+                  </div>
+                </SortableContext>
+              </DndContext>
+            </>
           )}
         </FormCard>
 
-        {/* Extra Groups */}
+        {/* ── Section 5: Grupos de extras ── */}
         <FormCard>
-          <h2 className="text-lg font-semibold text-foreground">Grupos de Extras</h2>
+          <div className="flex items-center gap-2.5 pb-1">
+            <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+              <Puzzle className="w-3.5 h-3.5 text-primary" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-foreground leading-tight">Grupos de extras</h2>
+              <p className="text-xs text-muted-foreground">Adicionais vinculados a este produto</p>
+            </div>
+          </div>
 
           {extraGroups.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Nenhum grupo de extras disponível.
-            </p>
+            <div className="flex flex-col items-center justify-center py-8 px-4 rounded-xl border border-dashed border-border text-center">
+              <Puzzle className="w-6 h-6 text-muted-foreground/40 mb-2" />
+              <p className="text-sm text-muted-foreground">Nenhum grupo de extras disponível.</p>
+              <p className="text-xs text-muted-foreground/70 mt-0.5">
+                Crie grupos de extras para habilitar adicionais.
+              </p>
+            </div>
           ) : (
-            <div className="space-y-3">
-              {extraGroups.map((group: any) => (
-                <label
-                  key={group.id}
-                  className="flex items-center gap-3 p-3 rounded-xl border border-border hover:bg-accent cursor-pointer transition-colors"
-                >
-                  <input
-                    type="checkbox"
-                    checked={watchedExtraGroupIds?.includes(group.id) ?? false}
-                    onChange={() => handleToggleExtraGroup(group.id)}
-                    className="w-4 h-4 rounded border-border text-primary focus:ring-primary"
-                  />
-                  <div>
-                    <span className="font-medium text-foreground">{group.name}</span>
-                    {group.description && (
-                      <p className="text-xs text-muted-foreground">{group.description}</p>
+            <div className="space-y-2">
+              {extraGroups.map((group: any) => {
+                const isSelected = watchedExtraGroupIds?.includes(group.id) ?? false;
+                return (
+                  <label
+                    key={group.id}
+                    className={cn(
+                      'flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-all duration-150',
+                      isSelected
+                        ? 'border-primary bg-primary/5'
+                        : 'border-border hover:border-ring/50 hover:bg-muted/30',
                     )}
-                  </div>
-                </label>
-              ))}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => handleToggleExtraGroup(group.id)}
+                      className="sr-only"
+                    />
+                    <span
+                      className={cn(
+                        'mt-0.5 w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 transition-colors',
+                        isSelected ? 'bg-primary border-primary' : 'border-border bg-background',
+                      )}
+                    >
+                      {isSelected && (
+                        <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3.5}>
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                      )}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className={cn('text-sm font-medium leading-snug', isSelected ? 'text-primary' : 'text-foreground')}>
+                        {group.name}
+                      </p>
+                      {group.description && (
+                        <p className="text-xs text-muted-foreground mt-0.5 leading-snug">
+                          {group.description}
+                        </p>
+                      )}
+                    </div>
+                  </label>
+                );
+              })}
             </div>
           )}
         </FormCard>
 
-        {/* Footer Actions */}
-        <div className="flex justify-end gap-3">
+        {/* ── Footer actions ── */}
+        <div className="flex items-center justify-end gap-2.5 pt-1 pb-6">
           <Button
             type="button"
             variant="secondary"
@@ -384,7 +496,7 @@ export default function ProductForm() {
             Cancelar
           </Button>
           <Button type="submit" loading={isSaving}>
-            {isEditing ? 'Salvar Alteracoes' : 'Criar Produto'}
+            {isEditing ? 'Salvar alterações' : 'Criar produto'}
           </Button>
         </div>
       </form>
@@ -392,46 +504,86 @@ export default function ProductForm() {
   );
 }
 
-function SortableVariation({ id, index, register, onRemove }: { id: string; index: number; register: any; onRemove: () => void }) {
+function SortableVariation({
+  id,
+  index,
+  register,
+  onRemove,
+}: {
+  id: string;
+  index: number;
+  register: any;
+  onRemove: () => void;
+}) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
-    opacity: isDragging ? 0.5 : 1,
+    opacity: isDragging ? 0.4 : 1,
   };
 
   return (
-    <div ref={setNodeRef} style={style} className="p-4 bg-muted/50 rounded-xl space-y-3">
-      <div className="flex items-start gap-3">
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={cn(
+        'p-4 bg-muted/40 rounded-xl border border-border/60 space-y-3 transition-shadow',
+        isDragging && 'shadow-lg',
+      )}
+    >
+      <div className="flex items-start gap-2">
+        {/* Drag handle */}
         <button
           type="button"
-          className="mt-7 cursor-grab active:cursor-grabbing p-1 text-muted-foreground hover:text-foreground transition-colors"
+          className="mt-7 cursor-grab active:cursor-grabbing p-1 text-muted-foreground/40 hover:text-muted-foreground transition-colors"
           {...attributes}
           {...listeners}
+          title="Reordenar"
         >
           <GripVertical className="w-4 h-4" />
         </button>
-        <div className="flex-1">
-          <label className="block text-sm font-medium text-foreground mb-1.5">Nome</label>
-          <Input {...register(`variations.${index}.name`)} placeholder="Ex: Pequena, Media, Grande..." />
+
+        {/* Name + Price */}
+        <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-1.5">
+              Nome <span className="text-destructive" aria-hidden="true">*</span>
+            </label>
+            <Input
+              {...register(`variations.${index}.name`)}
+              placeholder="Ex: Pequena, Média, Grande..."
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-1.5">Preço</label>
+            <PriceInput
+              {...register(`variations.${index}.price`, { valueAsNumber: true })}
+              placeholder="0,00"
+            />
+          </div>
         </div>
-        <div className="flex-1">
-          <label className="block text-sm font-medium text-foreground mb-1.5">Preço</label>
-          <PriceInput {...register(`variations.${index}.price`, { valueAsNumber: true })} placeholder="0.00" />
-        </div>
+
+        {/* Remove */}
         <button
           type="button"
           onClick={onRemove}
-          className="mt-7 p-2 rounded-lg text-muted-foreground hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 transition-colors"
+          className="mt-7 p-2 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
+          title="Remover variação"
         >
-          <Trash2 className="w-4 h-4" />
+          <Trash2 className="w-3.5 h-3.5" />
         </button>
       </div>
+
+      {/* Description */}
       <div className="pl-8">
         <label className="block text-sm font-medium text-foreground mb-1.5">
-          Descricao <span className="text-muted-foreground font-normal">(opcional)</span>
+          Descrição{' '}
+          <span className="text-muted-foreground font-normal">(opcional)</span>
         </label>
-        <Input {...register(`variations.${index}.description`)} placeholder="Ex: 500ml, serve 2 pessoas..." />
+        <Input
+          {...register(`variations.${index}.description`)}
+          placeholder="Ex: 500ml, serve 2 pessoas..."
+        />
       </div>
     </div>
   );
