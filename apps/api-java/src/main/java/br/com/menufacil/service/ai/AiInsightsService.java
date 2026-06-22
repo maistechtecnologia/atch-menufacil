@@ -193,10 +193,11 @@ public class AiInsightsService {
     }
 
     private SalesInsightsResponse parseSalesInsights(String json) {
+        String cleaned = stripMarkdownFences(json);
         try {
-            return objectMapper.readValue(json, SalesInsightsResponse.class);
+            return objectMapper.readValue(cleaned, SalesInsightsResponse.class);
         } catch (Exception e) {
-            log.error("Falha ao parsear resposta DeepSeek (sales): {}", e.getMessage());
+            log.error("Falha ao parsear resposta DeepSeek (sales): {} | raw='{}'", e.getMessage(), cleaned);
             return new SalesInsightsResponse(
                     Instant.now(),
                     List.of(),
@@ -206,6 +207,26 @@ public class AiInsightsService {
                     "Não foi possível processar a resposta da IA. Tente novamente."
             );
         }
+    }
+
+    /**
+     * Remove delimitadores de bloco de código Markdown (```json ... ```) que o DeepSeek
+     * às vezes retorna mesmo com response_format=json_object, prevenindo falha silenciosa
+     * no Jackson e tornando os arrays de insights erroneamente vazios.
+     */
+    private String stripMarkdownFences(String raw) {
+        if (raw == null) return "";
+        String trimmed = raw.strip();
+        if (trimmed.startsWith("```")) {
+            int firstNewline = trimmed.indexOf('\n');
+            if (firstNewline != -1) {
+                trimmed = trimmed.substring(firstNewline + 1);
+            }
+            if (trimmed.endsWith("```")) {
+                trimmed = trimmed.substring(0, trimmed.lastIndexOf("```")).strip();
+            }
+        }
+        return trimmed;
     }
 
     // -------------------------------------------------------------------------
@@ -352,10 +373,11 @@ public class AiInsightsService {
     }
 
     private LoyaltyInsightsResponse parseLoyaltyInsights(String json) {
+        String cleaned = stripMarkdownFences(json);
         try {
-            return objectMapper.readValue(json, LoyaltyInsightsResponse.class);
+            return objectMapper.readValue(cleaned, LoyaltyInsightsResponse.class);
         } catch (Exception e) {
-            log.error("Falha ao parsear resposta DeepSeek (loyalty): {}", e.getMessage());
+            log.error("Falha ao parsear resposta DeepSeek (loyalty): {} | raw='{}'", e.getMessage(), cleaned);
             return new LoyaltyInsightsResponse(
                     Instant.now(),
                     List.of(),
