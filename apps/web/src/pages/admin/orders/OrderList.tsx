@@ -71,6 +71,16 @@ const STATUS_CONFIG: Record<
     icon: <Check className="w-3 h-3" />,
     variant: 'success',
   },
+  picked_up: {
+    label: 'Retirado',
+    icon: <Check className="w-3 h-3" />,
+    variant: 'success',
+  },
+  served: {
+    label: 'Servido',
+    icon: <Check className="w-3 h-3" />,
+    variant: 'success',
+  },
   cancelled: {
     label: 'Cancelado',
     icon: <XCircle className="w-3 h-3" />,
@@ -90,11 +100,19 @@ const STATUS_FLOW_PICKUP: Record<string, string> = {
   pending: 'confirmed',
   confirmed: 'preparing',
   preparing: 'ready',
-  ready: 'delivered',
+  ready: 'picked_up',
+};
+
+const STATUS_FLOW_DINE_IN: Record<string, string> = {
+  pending: 'confirmed',
+  confirmed: 'preparing',
+  preparing: 'ready',
+  ready: 'served',
 };
 
 function getStatusFlow(orderType?: string) {
-  return !orderType || orderType === 'delivery' ? STATUS_FLOW : STATUS_FLOW_PICKUP;
+  if (!orderType || orderType === 'delivery') return STATUS_FLOW;
+  return orderType === 'dine_in' ? STATUS_FLOW_DINE_IN : STATUS_FLOW_PICKUP;
 }
 
 const STATUS_TABS = [
@@ -321,7 +339,7 @@ function OrderRow({
               )}
             </Button>
           )}
-          {order.status !== 'cancelled' && order.status !== 'delivered' && (
+          {!['cancelled', 'delivered', 'picked_up', 'served'].includes(order.status) && (
             <button
               onClick={() => onCancel(order.id)}
               disabled={isUpdating}
