@@ -19,6 +19,7 @@ import { useGetPublicPlansQuery } from '@/api/adminApi';
 import { useAppSelector } from '@/store/hooks';
 import { formatPrice } from '@/utils/formatPrice';
 import { SettingsPageSkeleton } from '@/components/ui/Skeleton';
+import { PageHeader } from '@/components/ui/PageHeader';
 
 interface PlanModule {
   id: string;
@@ -74,7 +75,7 @@ export default function MyPlan() {
   const isCurrentPlan = (planId: string) => currentPlan?.id === planId;
 
   const getPlanColor = (index: number, isCurrent: boolean) => {
-    if (isCurrent) return 'border-primary ring-2 ring-primary/20';
+    if (isCurrent) return 'border-primary ring-2 ring-primary/10';
     const colors = [
       'border-border hover:border-gray-300',
       'border-border hover:border-indigo-300 dark:hover:border-indigo-700',
@@ -96,21 +97,18 @@ export default function MyPlan() {
 
   return (
     <div className="space-y-8">
-      {/* Page Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Meu Plano</h1>
-        <p className="text-muted-foreground mt-1">
-          Gerencie seu plano e veja as funcionalidades disponiveis
-        </p>
-      </div>
+      <PageHeader
+        title="Meu Plano"
+        description="Gerencie seu plano e veja as funcionalidades disponiveis"
+      />
 
       {/* Current Plan Summary */}
       {currentPlan && (
-        <div className="bg-gradient-to-r from-primary-50 to-orange-50 dark:from-primary/10 dark:to-orange-900/10 border border-primary/20 rounded-2xl p-6">
+        <div className="bg-primary-50 border border-primary-200 rounded-2xl p-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center">
-                <Crown className="w-6 h-6 text-primary" />
+              <div className="w-12 h-12 bg-amber-100 rounded-xl flex items-center justify-center">
+                <Crown className="w-6 h-6 text-amber-600" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Plano atual</p>
@@ -135,7 +133,7 @@ export default function MyPlan() {
               return (
                 <span
                   key={key}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-card/80 border border-primary/10 rounded-lg text-sm font-medium text-foreground"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-primary-200 rounded-lg text-sm font-medium text-foreground"
                 >
                   <Icon className="w-3.5 h-3.5 text-primary" />
                   {MODULE_LABELS[key] || key}
@@ -169,7 +167,7 @@ export default function MyPlan() {
                 {/* Badge */}
                 {isCurrent && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <span className="inline-flex items-center gap-1 px-3 py-1 bg-primary text-white text-xs font-bold rounded-full">
+                    <span className="inline-flex items-center gap-1 px-3 py-1 bg-amber-500 text-white text-xs font-bold rounded-full">
                       <Crown className="w-3 h-3" />
                       Plano atual
                     </span>
@@ -212,8 +210,8 @@ export default function MyPlan() {
                         }`}
                       >
                         {included ? (
-                          <div className="w-5 h-5 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center shrink-0">
-                            <Check className="w-3 h-3 text-green-600 dark:text-green-400" />
+                          <div className="w-5 h-5 rounded-full bg-primary-100 flex items-center justify-center shrink-0">
+                            <Check className="w-3 h-3 text-primary-700" />
                           </div>
                         ) : (
                           <div className="w-5 h-5 rounded-full bg-muted flex items-center justify-center shrink-0">
@@ -266,8 +264,8 @@ export default function MyPlan() {
       {/* Contact CTA */}
       <div className="bg-card rounded-2xl border border-border p-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-          <div className="w-12 h-12 bg-green-50 dark:bg-green-900/20 rounded-xl flex items-center justify-center shrink-0">
-            <MessageCircle className="w-6 h-6 text-green-600" />
+          <div className="w-12 h-12 bg-primary-50 rounded-xl flex items-center justify-center shrink-0">
+            <MessageCircle className="w-6 h-6 text-primary" />
           </div>
           <div className="flex-1">
             <h4 className="font-semibold text-foreground">Precisa de ajuda para escolher?</h4>
