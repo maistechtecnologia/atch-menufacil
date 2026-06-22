@@ -1,5 +1,6 @@
 package br.com.menufacil.dto;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -17,8 +18,11 @@ public class CreatePromotionRequest {
     @NotBlank(message = "Tipo da promoção é obrigatório")
     private String type;
 
-    private String rules;
-    private String schedule;
+    /** Regras da promoção — front envia JSON object {products, categories, buyQuantity...}. */
+    private JsonNode rules;
+
+    /** Agenda da promoção — front envia JSON object {days, startTime, endTime}. */
+    private JsonNode schedule;
 
     @NotBlank(message = "Tipo de desconto é obrigatório")
     private String discountType;

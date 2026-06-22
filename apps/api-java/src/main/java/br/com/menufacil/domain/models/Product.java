@@ -45,4 +45,10 @@ public class Product extends BaseEntity {
 
     @Column(name = "max_flavors")
     private Integer maxFlavors;
+
+    @Column(name = "min_variations")
+    private Integer minVariations = 0;
+
+    @Column(name = "max_variations")
+    private Integer maxVariations = 0;
 }

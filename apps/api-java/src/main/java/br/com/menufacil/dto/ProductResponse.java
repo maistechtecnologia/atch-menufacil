@@ -20,4 +20,6 @@ public class ProductResponse {
     private int sortOrder;
     private String variationType;
     private Integer maxFlavors;
+    private Integer minVariations;
+    private Integer maxVariations;
 }

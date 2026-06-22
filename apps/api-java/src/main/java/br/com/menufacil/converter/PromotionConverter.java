@@ -3,6 +3,7 @@ package br.com.menufacil.converter;
 import br.com.menufacil.domain.models.Promotion;
 import br.com.menufacil.dto.CreatePromotionRequest;
 import br.com.menufacil.dto.PromotionResponse;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
@@ -25,6 +26,8 @@ public interface PromotionConverter {
     @Mapping(target = "active", source = "isActive")
     @Mapping(target = "validFrom", expression = "java(request.getValidFrom() != null ? java.time.LocalDateTime.parse(request.getValidFrom()) : null)")
     @Mapping(target = "validTo", expression = "java(request.getValidTo() != null ? java.time.LocalDateTime.parse(request.getValidTo()) : null)")
+    @Mapping(target = "rules", expression = "java(jsonNodeToString(request.getRules()))")
+    @Mapping(target = "schedule", expression = "java(jsonNodeToString(request.getSchedule()))")
     Promotion toEntity(CreatePromotionRequest request);
 
     @Mapping(target = "id", ignore = true)
@@ -36,5 +39,13 @@ public interface PromotionConverter {
     @Mapping(target = "active", source = "isActive")
     @Mapping(target = "validFrom", expression = "java(request.getValidFrom() != null ? java.time.LocalDateTime.parse(request.getValidFrom()) : null)")
     @Mapping(target = "validTo", expression = "java(request.getValidTo() != null ? java.time.LocalDateTime.parse(request.getValidTo()) : null)")
+    @Mapping(target = "rules", expression = "java(jsonNodeToString(request.getRules()))")
+    @Mapping(target = "schedule", expression = "java(jsonNodeToString(request.getSchedule()))")
     void updateFromRequest(CreatePromotionRequest request, @MappingTarget Promotion entity);
+
+    /** Serializa um JsonNode recebido do front para String armazenada como jsonb. */
+    default String jsonNodeToString(JsonNode node) {
+        if (node == null || node.isNull()) return null;
+        return node.toString();
+    }
 }
