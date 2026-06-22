@@ -26,9 +26,30 @@ public class CreateProductRequest {
 
     private Integer sortOrder = 0;
 
+    /** Tags alimentares — front envia JSON array de strings. */
     private List<String> dietaryTags;
 
     private String variationType;
 
     private Integer maxFlavors;
+
+    /** Variações de produto (ex: tamanhos/sabores) — front envia array de objetos. */
+    private List<VariationRequest> variations;
+
+    /** IDs dos grupos de extras vinculados ao produto. */
+    private List<String> extraGroupIds;
+
+    /** Seleções mínimas de variação (0 = opcional). */
+    private Integer minVariations = 0;
+
+    /** Seleções máximas de variação (0 = sem limite). */
+    private Integer maxVariations = 0;
+
+    @Data
+    public static class VariationRequest {
+        private String id;
+        private String name;
+        private String description;
+        private BigDecimal price;
+    }
 }

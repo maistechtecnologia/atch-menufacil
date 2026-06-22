@@ -5,13 +5,15 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 
 @Data
 @Builder
 public class AbandonedCartResponse {
     private String id;
     private String customerId;
-    private String items;
+    private List<Map<String, Object>> items;
     private BigDecimal total;
     private boolean recovered;
     private LocalDateTime recoveredAt;
