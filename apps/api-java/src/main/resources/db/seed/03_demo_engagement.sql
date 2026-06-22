@@ -503,8 +503,6 @@ LEFT JOIN customer_orders co3 ON co3.customer_id = wl.customer_id AND co3.orn = 
 -- =============================================================================
 -- 10. VERIFICAÇÃO FINAL
 -- =============================================================================
-\echo ''
-\echo '=== 03_demo_engagement.sql — Contagem final (pizza-express) ==='
 SELECT 'coupons'             AS tabela, COUNT(*) AS total FROM coupons             WHERE tenant_id = (SELECT id FROM tenants WHERE slug = 'pizza-express')
 UNION ALL
 SELECT 'promotions',                    COUNT(*)          FROM promotions           WHERE tenant_id = (SELECT id FROM tenants WHERE slug = 'pizza-express')
@@ -522,4 +520,3 @@ UNION ALL
 SELECT 'wallets',                       COUNT(*)          FROM wallets              WHERE tenant_id = (SELECT id FROM tenants WHERE slug = 'pizza-express')
 UNION ALL
 SELECT 'wallet_transactions',           COUNT(*)          FROM wallet_transactions  WHERE tenant_id = (SELECT id FROM tenants WHERE slug = 'pizza-express');
-\echo '============================================================='
