@@ -1,11 +1,71 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Minus, Plus, Check, ShoppingBag, AlertCircle, Lock } from 'lucide-react';
+import { ArrowLeft, Minus, Plus, Check, ShoppingBag, AlertCircle, Lock, ChevronRight } from 'lucide-react';
 import { useGetStorefrontProductQuery } from '@/api/customerApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { addItem, openDrawer } from '@/store/slices/cartSlice';
 import { formatPrice } from '@/utils/formatPrice';
+import { cn } from '@/utils/cn';
 import type { CartItemExtra } from '@/store/slices/cartSlice';
+
+// ── Skeleton ──────────────────────────────────────────────────────────────────
+
+function ProductDetailSkeleton() {
+  return (
+    <div className="pb-44 animate-pulse">
+      {/* Hero image */}
+      <div className="w-full aspect-[4/3] skeleton-shimmer" />
+
+      {/* Info block */}
+      <div className="px-4 pt-5 space-y-3">
+        <div className="h-6 rounded-full skeleton-shimmer w-3/4" />
+        <div className="h-4 rounded-full skeleton-shimmer w-full" />
+        <div className="h-4 rounded-full skeleton-shimmer w-5/6" />
+        <div className="h-6 rounded-full skeleton-shimmer w-1/3 mt-2" />
+      </div>
+
+      {/* Variation section */}
+      <div className="px-4 pt-8 space-y-3">
+        <div className="h-4 rounded-full skeleton-shimmer w-1/2" />
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="h-14 rounded-xl skeleton-shimmer" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ── Section header ────────────────────────────────────────────────────────────
+
+function SectionHeader({
+  title,
+  subtitle,
+  required,
+}: {
+  title: string;
+  subtitle?: string;
+  required?: boolean;
+}) {
+  return (
+    <div className="mb-3">
+      <div className="flex items-center gap-2">
+        <h3 className="text-sm font-bold text-gray-900" style={{ letterSpacing: '-0.01em' }}>
+          {title}
+        </h3>
+        {required && (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-gray-900 text-white text-[10px] font-bold">
+            Obrigatório
+          </span>
+        )}
+      </div>
+      {subtitle && (
+        <p className="text-xs text-gray-400 mt-0.5">{subtitle}</p>
+      )}
+    </div>
+  );
+}
+
+// ── Main component ────────────────────────────────────────────────────────────
 
 export default function ProductDetail() {
   const { slug, productId } = useParams<{ slug: string; productId: string }>();
@@ -64,7 +124,6 @@ export default function ProductDetail() {
       const next = new Map(prev);
 
       if (isSingleSelect) {
-        // Radio behavior: select one, deselect others
         if (next.has(variationId) && !isRequired) {
           next.clear();
         } else {
@@ -72,7 +131,6 @@ export default function ProductDetail() {
           next.set(variationId, 1);
         }
       } else {
-        // Toggle: add with qty 1 or remove
         if (next.has(variationId)) {
           next.delete(variationId);
         } else if (maxVariations === 0 || totalSelectedParts < maxVariations) {
@@ -113,8 +171,6 @@ export default function ProductDetail() {
     if (selectedVariations.size === 0) return Number(product.base_price);
 
     if (isMultiSelect && totalSelectedParts > 0) {
-      // Multi-select (pizza rule): price is the product base_price or the highest
-      // variation price if any variation is more expensive than base
       const basePrice = Number(product.base_price);
       let maxVarPrice = 0;
       for (const [varId] of selectedVariations) {
@@ -127,13 +183,11 @@ export default function ProductDetail() {
       return Math.max(basePrice, maxVarPrice);
     }
 
-    // Single-select: use the selected variation's price
     const selectedPrices = product.variations
       ?.filter((v: any) => selectedVariations.has(v.id))
       .map((v: any) => Number(v.price)) || [];
 
     if (selectedPrices.length === 0) return Number(product.base_price);
-
     return selectedPrices[0];
   };
 
@@ -148,8 +202,8 @@ export default function ProductDetail() {
     return (getBasePrice() + getExtrasTotal()) * quantity;
   };
 
-  // Check if selection is complete enough to add to cart
-  const isSelectionIncomplete = hasVariations && isRequired && isMultiSelect && totalSelectedParts < minVariations;
+  const isSelectionIncomplete =
+    hasVariations && isRequired && isMultiSelect && totalSelectedParts < minVariations;
 
   const toggleExtra = (extraId: string, name: string, price: number) => {
     setSelectedExtras((prev) => {
@@ -210,7 +264,6 @@ export default function ProductDetail() {
     const variationId = selected[0]?.id || null;
     const variationIds = selected.length > 0 ? selected.map((v: any) => v.id) : undefined;
 
-    // Build variation name with quantities for multi-select
     let variationName: string | null = null;
     let variationQuantities: Record<string, number> | undefined;
     if (isMultiSelect && totalSelectedParts > 0) {
@@ -250,67 +303,92 @@ export default function ProductDetail() {
     }, 800);
   };
 
+  // ── Loading ──
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-32">
-        <div className="w-10 h-10 border-4 border-[var(--tenant-primary)] border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+    return <ProductDetailSkeleton />;
   }
 
+  // ── Not found ──
   if (!product) {
     return (
-      <div className="text-center py-32 px-4">
-        <p className="text-gray-500 text-lg">Produto nao encontrado</p>
+      <div className="flex flex-col items-center justify-center py-32 px-6 text-center">
+        <div className="w-16 h-16 rounded-2xl bg-gray-50 flex items-center justify-center mb-4">
+          <ShoppingBag className="w-7 h-7 text-gray-300" />
+        </div>
+        <p className="text-base font-semibold text-gray-700">Produto não encontrado</p>
+        <p className="text-sm text-gray-400 mt-1">
+          Ele pode ter sido removido do cardápio.
+        </p>
         <button
           onClick={() => navigate(`/${slug}/menu`)}
-          className="mt-4 px-6 py-3 rounded-xl text-white font-semibold transition-colors"
-          style={{ background: 'var(--tenant-gradient)' }}
+          className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm font-semibold transition-all duration-200 active:scale-95"
+          style={{ backgroundColor: 'var(--tenant-primary)' }}
         >
-          Voltar ao cardapio
+          Voltar ao cardápio
+          <ChevronRight className="w-4 h-4" />
         </button>
       </div>
     );
   }
 
+  const progressPct = maxVariations > 0
+    ? Math.min(100, (totalSelectedParts / maxVariations) * 100)
+    : 0;
+  const progressMet = totalSelectedParts >= minVariations;
+
+  // ── Full render ──
   return (
     <div className="pb-44">
-      {/* Back button */}
-      <button
-        onClick={() => navigate(-1)}
-        className="absolute top-20 left-4 z-10 w-10 h-10 rounded-full bg-white/90 backdrop-blur-sm shadow-md flex items-center justify-center hover:bg-white transition-colors"
-      >
-        <ArrowLeft className="w-5 h-5 text-gray-700" />
-      </button>
 
-      {/* Product image */}
-      <div className={`w-full aspect-[4/3] bg-gray-100 overflow-hidden relative ${isClosed ? 'grayscale' : ''}`}>
-        {(product.image_url || product.category?.image_url) ? (
-          <img
-            src={product.image_url || product.category?.image_url}
-            alt={product.name}
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <div
-            className="w-full h-full flex items-center justify-center text-6xl text-white/60"
-            style={{
-              background: isClosed
-                ? 'linear-gradient(135deg, #9ca3af, #6b7280)'
-                : `var(--tenant-gradient)`,
-            }}
-          >
-            {product.name.charAt(0)}
-          </div>
-        )}
+      {/* ── Hero image with overlaid back button ── */}
+      <div className="relative">
+        <div
+          className={cn(
+            'w-full aspect-[4/3] overflow-hidden',
+            isClosed && 'grayscale',
+          )}
+        >
+          {product.image_url || product.category?.image_url ? (
+            <img
+              src={product.image_url || product.category?.image_url}
+              alt={product.name}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <div
+              className="w-full h-full flex items-center justify-center text-white/60 text-7xl font-bold select-none"
+              style={{
+                background: isClosed
+                  ? 'linear-gradient(135deg, #9ca3af, #6b7280)'
+                  : 'linear-gradient(135deg, var(--tenant-primary), var(--tenant-primary-dark))',
+              }}
+            >
+              {product.name.charAt(0)}
+            </div>
+          )}
+
+          {/* Bottom fade for readability */}
+          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/30 to-transparent pointer-events-none" />
+        </div>
+
+        {/* Back button — frosted pill over the image */}
+        <button
+          onClick={() => navigate(-1)}
+          aria-label="Voltar"
+          className="absolute top-4 left-4 z-10 w-10 h-10 rounded-full bg-white/90 backdrop-blur-sm shadow-md flex items-center justify-center transition-all duration-200 hover:bg-white active:scale-95"
+        >
+          <ArrowLeft className="w-5 h-5 text-gray-700" />
+        </button>
+
+        {/* Closed overlay */}
         {isClosed && (
-          <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/25 flex items-center justify-center">
             <div className="bg-white/95 backdrop-blur-sm rounded-2xl px-5 py-3 shadow-lg flex items-center gap-3">
-              <Lock className="w-5 h-5 text-gray-500" />
+              <Lock className="w-5 h-5 text-gray-400 shrink-0" />
               <div>
-                <p className="text-sm font-bold text-gray-700">Estabelecimento fechado</p>
+                <p className="text-sm font-bold text-gray-800">Estabelecimento fechado</p>
                 {tenant?.next_open_label && (
-                  <p className="text-xs text-gray-500">{tenant.next_open_label}</p>
+                  <p className="text-xs text-gray-500 mt-0.5">Abre {tenant.next_open_label}</p>
                 )}
               </div>
             </div>
@@ -318,64 +396,83 @@ export default function ProductDetail() {
         )}
       </div>
 
-      {/* Product info */}
-      <div className="px-4 pt-5">
-        <h1 className="text-2xl font-bold text-gray-900">{product.name}</h1>
+      {/* ── Product identity ── */}
+      <div className="px-4 pt-5 pb-1">
+        <h1
+          className="text-xl font-extrabold text-gray-900 leading-tight"
+          style={{ letterSpacing: '-0.02em' }}
+        >
+          {product.name}
+        </h1>
         {product.description && (
-          <p className="text-gray-500 mt-2 leading-relaxed">
+          <p className="text-sm text-gray-500 mt-2 leading-relaxed max-w-prose">
             {product.description}
           </p>
         )}
         <p
-          className="text-2xl font-bold mt-3"
+          className="text-xl font-extrabold mt-3"
           style={{ color: 'var(--tenant-primary)' }}
         >
           {formatPrice(getBasePrice())}
         </p>
       </div>
 
-      {/* Variations */}
+      {/* ── Variations ── */}
       {hasVariations && (
         <section className="px-4 pt-6">
-          <h3 className="text-base font-bold text-gray-900 mb-1">
-            {isMultiSelect ? 'Escolha suas opções' : 'Escolha uma opção'}
-            {isRequired && <span className="text-red-500 ml-1 text-sm">*</span>}
-          </h3>
-          {isMultiSelect && (
-            <div className="mb-3">
-              <p className="text-sm text-gray-400">
-                {minVariations === maxVariations
-                  ? `Escolha ${maxVariations} ${maxVariations === 1 ? 'sabor' : 'sabores'} — pode ser um so sabor ou sabores diferentes`
+          <SectionHeader
+            title={isMultiSelect ? 'Escolha suas opções' : 'Escolha uma opção'}
+            required={isRequired}
+            subtitle={
+              isMultiSelect
+                ? minVariations === maxVariations
+                  ? `Escolha exatamente ${maxVariations} ${maxVariations === 1 ? 'sabor' : 'sabores'}`
                   : minVariations > 0
                     ? `Escolha de ${minVariations} a ${maxVariations} sabores`
-                    : `Escolha ate ${maxVariations} sabores`}
-              </p>
-              <div className="flex items-center gap-2 mt-1">
-                <div className="flex-1 bg-gray-100 rounded-full h-2">
+                    : `Até ${maxVariations} sabores`
+                : undefined
+            }
+          />
+
+          {/* Progress bar for multi-select */}
+          {isMultiSelect && (
+            <div className="mb-4">
+              <div className="flex items-center gap-3">
+                <div className="flex-1 bg-gray-100 rounded-full h-1.5 overflow-hidden">
                   <div
-                    className="h-2 rounded-full transition-all duration-300"
+                    className="h-full rounded-full transition-all duration-300"
                     style={{
-                      width: `${Math.min(100, (totalSelectedParts / maxVariations) * 100)}%`,
-                      backgroundColor: totalSelectedParts >= minVariations ? 'var(--tenant-primary)' : '#f59e0b',
+                      width: `${progressPct}%`,
+                      backgroundColor: progressMet
+                        ? 'var(--tenant-primary)'
+                        : '#f59e0b',
                     }}
                   />
                 </div>
-                <span className={`text-xs font-bold ${totalSelectedParts >= minVariations ? 'text-green-600' : 'text-amber-600'}`}>
+                <span
+                  className={cn(
+                    'text-xs font-bold tabular-nums',
+                    progressMet ? 'text-gray-700' : 'text-amber-600',
+                  )}
+                >
                   {totalSelectedParts}/{maxVariations}
                 </span>
               </div>
-              {totalSelectedParts < minVariations && totalSelectedParts > 0 && (
-                <p className="text-xs text-amber-600 mt-1">
-                  Falta{minVariations - totalSelectedParts === 1 ? '' : 'm'} {minVariations - totalSelectedParts} {minVariations - totalSelectedParts === 1 ? 'parte' : 'partes'} para completar
+              {!progressMet && totalSelectedParts > 0 && (
+                <p className="text-xs text-amber-600 mt-1.5 font-medium">
+                  Falta{minVariations - totalSelectedParts === 1 ? '' : 'm'}{' '}
+                  {minVariations - totalSelectedParts}{' '}
+                  {minVariations - totalSelectedParts === 1 ? 'parte' : 'partes'} para completar
                 </p>
               )}
-              {totalSelectedParts === maxVariations && (
-                <p className="text-xs text-green-600 mt-1 font-medium">
-                  Selecao completa!
+              {progressMet && totalSelectedParts === maxVariations && (
+                <p className="text-xs mt-1.5 font-medium" style={{ color: 'var(--tenant-primary)' }}>
+                  Seleção completa
                 </p>
               )}
             </div>
           )}
+
           <div className="space-y-2">
             {product.variations.map((variation: any) => {
               const isSelected = selectedVariations.has(variation.id);
@@ -383,42 +480,52 @@ export default function ProductDetail() {
               const canAdd = maxVariations === 0 || totalSelectedParts < maxVariations;
 
               if (isMultiSelect) {
-                // Multi-select: quantity controls
                 return (
                   <div
                     key={variation.id}
-                    className={`flex items-center justify-between p-4 rounded-xl border-2 transition-all ${
+                    className={cn(
+                      'flex items-center justify-between px-4 py-3.5 rounded-xl border-2 transition-all duration-200',
                       isSelected
-                        ? 'border-[var(--tenant-primary)] bg-[var(--tenant-primary)]/5'
-                        : 'border-gray-100'
-                    }`}
+                        ? 'bg-[var(--tenant-primary)]/5'
+                        : 'border-gray-100 bg-white',
+                    )}
+                    style={isSelected ? { borderColor: 'var(--tenant-primary)' } : {}}
                   >
                     <div className="flex-1 min-w-0">
-                      <span className="font-medium text-gray-800">{variation.name}</span>
-                      <span className="text-sm text-gray-500 ml-2">{formatPrice(variation.price)}</span>
+                      <span className="text-sm font-semibold text-gray-800">{variation.name}</span>
+                      <span className="text-xs text-gray-400 ml-2">{formatPrice(variation.price)}</span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {isSelected && (
                         <button
                           type="button"
                           onClick={() => decrementVariation(variation.id)}
-                          className="w-8 h-8 rounded-full border-2 border-gray-200 flex items-center justify-center hover:border-gray-300 transition-colors"
+                          className="w-8 h-8 rounded-full border-2 border-gray-200 flex items-center justify-center transition-colors hover:border-gray-300 active:scale-90"
+                          aria-label={`Remover uma parte de ${variation.name}`}
                         >
                           <Minus className="w-3 h-3 text-gray-600" />
                         </button>
                       )}
-                      <span className={`w-6 text-center font-bold text-sm ${isSelected ? 'text-gray-900' : 'text-gray-300'}`}>
+                      <span
+                        className={cn(
+                          'w-6 text-center text-sm font-bold tabular-nums',
+                          isSelected ? 'text-gray-900' : 'text-gray-300',
+                        )}
+                      >
                         {varQty}
                       </span>
                       <button
                         type="button"
                         onClick={() => incrementVariation(variation.id)}
                         disabled={!canAdd}
-                        className={`w-8 h-8 rounded-full border-2 flex items-center justify-center transition-colors ${
+                        aria-label={`Adicionar uma parte de ${variation.name}`}
+                        className={cn(
+                          'w-8 h-8 rounded-full border-2 flex items-center justify-center transition-all duration-200',
                           canAdd
-                            ? 'border-[var(--tenant-primary)] text-[var(--tenant-primary)] hover:bg-[var(--tenant-primary)]/10'
-                            : 'border-gray-200 text-gray-300 cursor-not-allowed'
-                        }`}
+                            ? 'hover:bg-[var(--tenant-primary)]/10 active:scale-90'
+                            : 'border-gray-200 text-gray-300 cursor-not-allowed',
+                        )}
+                        style={canAdd ? { borderColor: 'var(--tenant-primary)', color: 'var(--tenant-primary)' } : {}}
                       >
                         <Plus className="w-3 h-3" />
                       </button>
@@ -428,43 +535,36 @@ export default function ProductDetail() {
               }
 
               // Single-select: radio behavior
-              const isDisabled = false; // single-select always allows changing
               return (
                 <label
                   key={variation.id}
-                  className={`flex items-center justify-between p-4 rounded-xl border-2 transition-all ${
-                    isDisabled
-                      ? 'border-gray-100 opacity-50 cursor-not-allowed'
-                      : isSelected
-                        ? 'border-[var(--tenant-primary)] bg-[var(--tenant-primary)]/5 cursor-pointer'
-                        : 'border-gray-100 hover:border-gray-200 cursor-pointer'
-                  }`}
+                  className={cn(
+                    'flex items-center justify-between px-4 py-3.5 rounded-xl border-2 cursor-pointer transition-all duration-200 select-none',
+                    isSelected
+                      ? 'bg-[var(--tenant-primary)]/5'
+                      : 'border-gray-100 bg-white hover:border-gray-200',
+                  )}
+                  style={isSelected ? { borderColor: 'var(--tenant-primary)' } : {}}
                 >
                   <div className="flex items-center gap-3">
+                    {/* Radio dot */}
                     <div
-                      className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors ${
-                        isSelected
-                          ? 'border-[var(--tenant-primary)] bg-[var(--tenant-primary)]'
-                          : 'border-gray-300'
-                      }`}
-                    >
-                      {isSelected && (
-                        <Check className="w-3 h-3 text-white" />
+                      className={cn(
+                        'w-4.5 h-4.5 rounded-full border-2 flex items-center justify-center transition-colors flex-shrink-0',
+                        isSelected ? '' : 'border-gray-300',
                       )}
+                      style={isSelected ? { borderColor: 'var(--tenant-primary)', backgroundColor: 'var(--tenant-primary)' } : {}}
+                    >
+                      {isSelected && <Check className="w-2.5 h-2.5 text-white" />}
                     </div>
-                    <span className="font-medium text-gray-800">
-                      {variation.name}
-                    </span>
+                    <span className="text-sm font-semibold text-gray-800">{variation.name}</span>
                   </div>
-                  <span className="font-semibold text-gray-700">
-                    {formatPrice(variation.price)}
-                  </span>
+                  <span className="text-sm font-bold text-gray-700">{formatPrice(variation.price)}</span>
                   <input
                     type="radio"
                     name="variation"
                     value={variation.id}
                     checked={isSelected}
-                    disabled={isDisabled}
                     onChange={() => toggleVariation(variation.id)}
                     className="sr-only"
                   />
@@ -475,57 +575,54 @@ export default function ProductDetail() {
         </section>
       )}
 
-      {/* Extras */}
+      {/* ── Extra groups ── */}
       {product.extra_groups &&
         product.extra_groups.length > 0 &&
         product.extra_groups.map((group: any) => (
-          <section key={group.id} className="px-4 pt-6">
-            <h3 className="text-base font-bold text-gray-900 mb-1">
-              {group.name}
-              {group.is_required && <span className="text-red-500 ml-1 text-sm">*</span>}
-            </h3>
-            <p className="text-sm text-gray-400 mb-3">
-              {group.is_required
-                ? `Selecione de ${group.min_select} a ${group.max_select}`
-                : `Selecione ate ${group.max_select}`}
-            </p>
+          <section key={group.id} className="px-4 pt-7">
+            <SectionHeader
+              title={group.name}
+              required={group.is_required}
+              subtitle={
+                group.is_required
+                  ? `Selecione de ${group.min_select} a ${group.max_select}`
+                  : `Até ${group.max_select} ${group.max_select === 1 ? 'item' : 'itens'}`
+              }
+            />
             <div className="space-y-2">
               {group.extras.map((extra: any) => {
                 const isSelected = selectedExtras.has(extra.id);
                 return (
                   <label
                     key={extra.id}
-                    className={`flex items-center justify-between p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                    className={cn(
+                      'flex items-center justify-between px-4 py-3.5 rounded-xl border-2 cursor-pointer transition-all duration-200 select-none',
                       isSelected
-                        ? 'border-[var(--tenant-primary)] bg-[var(--tenant-primary)]/5'
-                        : 'border-gray-100 hover:border-gray-200'
-                    }`}
+                        ? 'bg-[var(--tenant-primary)]/5'
+                        : 'border-gray-100 bg-white hover:border-gray-200',
+                    )}
+                    style={isSelected ? { borderColor: 'var(--tenant-primary)' } : {}}
                   >
                     <div className="flex items-center gap-3">
+                      {/* Checkbox square */}
                       <div
-                        className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors ${
-                          isSelected
-                            ? 'border-[var(--tenant-primary)] bg-[var(--tenant-primary)]'
-                            : 'border-gray-300'
-                        }`}
-                      >
-                        {isSelected && (
-                          <Check className="w-3 h-3 text-white" />
+                        className={cn(
+                          'w-4.5 h-4.5 rounded-md border-2 flex items-center justify-center transition-colors flex-shrink-0',
+                          isSelected ? '' : 'border-gray-300 bg-white',
                         )}
+                        style={isSelected ? { borderColor: 'var(--tenant-primary)', backgroundColor: 'var(--tenant-primary)' } : {}}
+                      >
+                        {isSelected && <Check className="w-2.5 h-2.5 text-white" />}
                       </div>
-                      <span className="font-medium text-gray-800">
-                        {extra.name}
-                      </span>
+                      <span className="text-sm font-semibold text-gray-800">{extra.name}</span>
                     </div>
-                    <span className="font-semibold text-gray-600 text-sm">
-                      + {formatPrice(extra.price)}
+                    <span className="text-sm font-medium text-gray-500">
+                      +{formatPrice(extra.price)}
                     </span>
                     <input
                       type="checkbox"
                       checked={isSelected}
-                      onChange={() =>
-                        toggleExtra(extra.id, extra.name, extra.price)
-                      }
+                      onChange={() => toggleExtra(extra.id, extra.name, extra.price)}
                       className="sr-only"
                     />
                   </label>
@@ -535,102 +632,117 @@ export default function ProductDetail() {
           </section>
         ))}
 
-      {/* Observation / Notes */}
-      <section className="px-4 pt-6">
-        <h3 className="text-base font-bold text-gray-900 mb-1">Observacao</h3>
-        <p className="text-sm text-gray-400 mb-3">Alguma preferencia ou restricao?</p>
+      {/* ── Observation / Notes ── */}
+      <section className="px-4 pt-7">
+        <SectionHeader
+          title="Observação"
+          subtitle="Alguma preferência ou restrição alimentar?"
+        />
         <textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="Ex: sem cebola, bem passado..."
+          placeholder="Ex: sem cebola, bem passado…"
           maxLength={200}
           rows={2}
-          className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:border-[var(--tenant-primary)] focus:outline-none text-sm text-gray-700 resize-none transition-colors"
+          className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 text-sm text-gray-700 resize-none transition-all duration-200 outline-none focus:border-[var(--tenant-primary)] focus:ring-2 focus:ring-[var(--tenant-primary)]/10 placeholder:text-gray-400"
         />
+        <p className="text-right text-xs text-gray-300 mt-1 tabular-nums">
+          {notes.length}/200
+        </p>
       </section>
 
-      {/* Quantity selector */}
-      <section className="px-4 pt-6">
-        <h3 className="text-base font-bold text-gray-900 mb-3">Quantidade</h3>
-        <div className="flex items-center gap-4">
+      {/* ── Quantity ── */}
+      <section className="px-4 pt-6 pb-2">
+        <SectionHeader title="Quantidade" />
+        <div className="inline-flex items-center gap-4 bg-white border-2 border-gray-100 rounded-xl px-4 py-2.5">
           <button
             onClick={() => setQuantity(Math.max(1, quantity - 1))}
-            className="w-10 h-10 rounded-xl border-2 border-gray-200 flex items-center justify-center hover:border-gray-300 transition-colors"
+            disabled={quantity <= 1}
+            aria-label="Diminuir quantidade"
+            className="w-8 h-8 rounded-lg border-2 border-gray-200 flex items-center justify-center transition-all duration-200 hover:border-gray-300 active:scale-90 disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <Minus className="w-4 h-4 text-gray-600" />
+            <Minus className="w-3.5 h-3.5 text-gray-600" />
           </button>
-          <span className="text-xl font-bold text-gray-900 w-8 text-center">
+          <span className="text-lg font-extrabold text-gray-900 w-8 text-center tabular-nums">
             {quantity}
           </span>
           <button
             onClick={() => setQuantity(quantity + 1)}
-            className="w-10 h-10 rounded-xl border-2 border-gray-200 flex items-center justify-center hover:border-gray-300 transition-colors"
+            aria-label="Aumentar quantidade"
+            className="w-8 h-8 rounded-lg border-2 flex items-center justify-center transition-all duration-200 active:scale-90"
+            style={{ borderColor: 'var(--tenant-primary)', color: 'var(--tenant-primary)' }}
           >
-            <Plus className="w-4 h-4 text-gray-600" />
+            <Plus className="w-3.5 h-3.5" />
           </button>
         </div>
       </section>
 
-      {/* Add to cart bar */}
-      <div className="fixed bottom-16 left-0 right-0 z-30 bg-white border-t border-gray-100">
-        <div className="max-w-3xl mx-auto">
-          {/* Error messages */}
+      {/* ── Sticky bottom bar ── */}
+      <div className="fixed bottom-16 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-gray-100/80">
+        <div className="max-w-3xl mx-auto px-4 py-3 space-y-2">
+
+          {/* Validation error */}
           {showErrors && errors.length > 0 && (
-            <div className="px-4 pt-3 pb-1">
-              <div className="flex items-start gap-2 px-4 py-3 bg-red-50 border border-red-200 rounded-xl">
-                <AlertCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
-                <div className="flex-1">
-                  {errors.map((error, i) => (
-                    <p key={i} className="text-sm text-red-600">
-                      {error}
-                    </p>
-                  ))}
-                </div>
+            <div className="flex items-start gap-2.5 px-4 py-3 bg-red-50 border border-red-100 rounded-xl">
+              <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+              <div className="flex-1">
+                {errors.map((error, i) => (
+                  <p key={i} className="text-xs text-red-600 font-medium">
+                    {error}
+                  </p>
+                ))}
               </div>
             </div>
           )}
 
-          <div className="px-4 py-3">
-            {isClosed ? (
-              <div className="w-full text-center px-6 py-3.5 rounded-xl bg-gray-200 text-gray-500 font-semibold text-sm">
-                <p>Loja fechada</p>
-                {tenant?.next_open_label && <p className="text-xs font-medium mt-0.5">{tenant.next_open_label}</p>}
-              </div>
-            ) : (
-              <>
-              {isSelectionIncomplete && (
-                <p className="text-center text-xs text-amber-600 font-medium mb-2">
-                  Selecione {minVariations - totalSelectedParts} {minVariations - totalSelectedParts === 1 ? 'sabor' : 'sabores'} para adicionar ao carrinho
+          {isClosed ? (
+            /* Store closed state */
+            <div className="w-full text-center px-6 py-3.5 rounded-xl bg-gray-100 text-gray-500 font-semibold text-sm">
+              <p className="font-bold">Loja fechada</p>
+              {tenant?.next_open_label && (
+                <p className="text-xs font-medium mt-0.5 text-gray-400">
+                  Abre {tenant.next_open_label}
                 </p>
               )}
-              <button
-                onClick={handleAddToCart}
-                disabled={addedToCart || isSelectionIncomplete}
-                className={`w-full flex items-center justify-between px-6 py-3.5 rounded-xl text-white font-semibold transition-all ${
-                  addedToCart ? 'bg-green-500 hover:bg-green-500' : ''
-                } disabled:opacity-50 disabled:cursor-not-allowed`}
-                style={!addedToCart && !isSelectionIncomplete ? { background: 'var(--tenant-gradient)' } : !addedToCart ? { background: '#9ca3af' } : {}}
-              >
-                {addedToCart ? (
-                  <span className="flex items-center gap-2 mx-auto">
-                    <Check className="w-5 h-5" />
-                    Adicionado!
-                  </span>
-                ) : isSelectionIncomplete ? (
-                  <span className="mx-auto">Complete a seleção de sabores</span>
-                ) : (
-                  <>
-                    <span className="flex items-center gap-2">
-                      <ShoppingBag className="w-5 h-5" />
-                      Adicionar {quantity > 1 ? `${quantity} itens` : '1 item'}
-                    </span>
-                    <span className="font-bold">{formatPrice(getTotalPrice())}</span>
-                  </>
-                )}
-              </button>
-              </>
-            )}
-          </div>
+            </div>
+          ) : addedToCart ? (
+            /* Success state */
+            <div
+              className="w-full flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl text-white font-bold text-sm transition-all duration-200"
+              style={{ backgroundColor: '#16a34a' }}
+            >
+              <Check className="w-5 h-5" />
+              Adicionado à sacola!
+            </div>
+          ) : (
+            /* CTA: quantity stepper + add button in one bar */
+            <button
+              onClick={handleAddToCart}
+              disabled={isSelectionIncomplete}
+              className={cn(
+                'w-full flex items-center justify-between px-5 py-3.5 rounded-xl text-white font-bold text-sm transition-all duration-200 active:scale-[0.98]',
+                isSelectionIncomplete
+                  ? 'cursor-not-allowed'
+                  : 'hover:brightness-95',
+              )}
+              style={{
+                backgroundColor: isSelectionIncomplete
+                  ? '#d1d5db'
+                  : 'var(--tenant-primary)',
+              }}
+              aria-disabled={isSelectionIncomplete}
+            >
+              <span className="flex items-center gap-2.5">
+                <ShoppingBag className="w-4.5 h-4.5" />
+                {isSelectionIncomplete
+                  ? `Faltam ${minVariations - totalSelectedParts} ${minVariations - totalSelectedParts === 1 ? 'sabor' : 'sabores'}`
+                  : `Adicionar${quantity > 1 ? ` ${quantity} itens` : ''}`}
+              </span>
+              <span className="font-extrabold">
+                {isSelectionIncomplete ? '—' : formatPrice(getTotalPrice())}
+              </span>
+            </button>
+          )}
         </div>
       </div>
     </div>
