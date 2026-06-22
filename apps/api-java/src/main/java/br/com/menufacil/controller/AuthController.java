@@ -42,8 +42,8 @@ public class AuthController {
         LoginResponse loginResponse = authService.adminLogin(request);
 
         // Setar cookies (compatível com NestJS)
-        addCookie(response, "accessToken", loginResponse.getAccess_token(), 86400);
-        addCookie(response, "refreshToken", loginResponse.getRefresh_token(), 604800);
+        addCookie(response, "accessToken", loginResponse.getAccessToken(), 86400);
+        addCookie(response, "refreshToken", loginResponse.getRefreshToken(), 604800);
 
         return ResponseEntity.ok(loginResponse);
     }

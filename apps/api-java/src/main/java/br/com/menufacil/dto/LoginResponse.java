@@ -9,9 +9,9 @@ import java.util.List;
 @Builder
 public class LoginResponse {
     private UserData user;
-    private String access_token;
-    private String refresh_token;
-    private String tenant_slug;
+    private String accessToken;
+    private String refreshToken;
+    private String tenantSlug;
     private List<String> modules;
     private List<String> permissions;
     private PlanData plan;
@@ -22,9 +22,9 @@ public class LoginResponse {
         private String id;
         private String name;
         private String email;
-        private String system_role;
+        private String systemRole;
         private String role;
-        private String tenant_id;
+        private String tenantId;
     }
 
     @Data
