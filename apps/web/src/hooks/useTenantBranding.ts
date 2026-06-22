@@ -25,7 +25,7 @@ function buildGradient(colors: string[]): string {
 
 export function applyBranding(tenant: Tenant) {
   const root = document.documentElement;
-  const primary = tenant.primaryColor || '#FF6B35';
+  const primary = tenant.primaryColor || '#16A34A';
 
   root.style.setProperty('--tenant-primary', primary);
   root.style.setProperty('--tenant-primary-dark', darken(primary, 20));

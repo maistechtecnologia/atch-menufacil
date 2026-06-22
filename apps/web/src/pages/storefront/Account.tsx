@@ -72,7 +72,7 @@ const STATUS_LABELS: Record<OrderStatus, string> = {
 const STATUS_COLORS: Record<OrderStatus, string> = {
   pending: 'bg-yellow-100 text-yellow-700',
   confirmed: 'bg-blue-100 text-blue-700',
-  preparing: 'bg-orange-100 text-orange-700',
+  preparing: 'bg-amber-100 text-amber-700',
   ready: 'bg-green-100 text-green-700',
   out_for_delivery: 'bg-purple-100 text-purple-700',
   delivered: 'bg-gray-100 text-gray-600',
