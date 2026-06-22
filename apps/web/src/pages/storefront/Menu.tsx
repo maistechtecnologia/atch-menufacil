@@ -121,7 +121,7 @@ export default function Menu() {
   const searchItems = useMemo(
     () =>
       products
-        .filter((p: any) => p.isActive)
+        .filter((p: any) => p.active)
         .map((p: any) => ({
           id: p.id,
           label: p.name,
@@ -179,7 +179,7 @@ export default function Menu() {
   };
 
   const filteredProducts = products.filter((product: any) => {
-    if (!product.isActive) return false;
+    if (!product.active) return false;
 
     const matchesCategory = activeCategory
       ? product.categoryId === activeCategory
@@ -243,7 +243,7 @@ export default function Menu() {
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     for (const p of products) {
-      if ((p as any).isActive) {
+      if ((p as any).active) {
         const catId = (p as any).categoryId;
         counts[catId] = (counts[catId] || 0) + 1;
       }
@@ -441,7 +441,7 @@ export default function Menu() {
                   !activeCategory ? 'bg-white/25 text-white' : 'bg-gray-100 text-gray-500',
                 )}
               >
-                {products.filter((p: any) => p.isActive).length}
+                {products.filter((p: any) => p.active).length}
               </span>
             </button>
             {categories.map((cat: any) => (
