@@ -43,6 +43,7 @@ import {
   AlertTriangle,
   Trophy,
   Megaphone,
+  Sparkles,
   type LucideIcon,
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -63,7 +64,7 @@ interface SidebarItem {
   icon: LucideIcon;
   label: string;
   module: string | null;
-  permission?: string;
+  permission?: string | null;
 }
 
 interface SidebarGroup {
@@ -150,6 +151,7 @@ const sidebarGroups: SidebarGroup[] = [
     items: [
       { to: '/admin/reports', icon: BarChart3, label: 'Relatórios', module: 'reports', permission: 'report:read' },
       { to: '/admin/analytics', icon: PieChart, label: 'Analytics', module: 'reports', permission: 'report:read' },
+      { to: '/admin/ia-vendas', icon: Sparkles, label: 'IA de Vendas', module: null, permission: null },
     ],
   },
   {

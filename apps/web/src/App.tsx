@@ -62,6 +62,7 @@ const AbandonedCarts = lazy(() => import('@/pages/admin/marketing/AbandonedCarts
 const CustomerSegments = lazy(() => import('@/pages/admin/customers/CustomerSegments'));
 const AnalyticsDashboard = lazy(() => import('@/pages/admin/analytics/AnalyticsDashboard'));
 const PromotionList = lazy(() => import('@/pages/admin/promotions/PromotionList'));
+const SalesAI = lazy(() => import('@/pages/admin/ai/SalesAI'));
 
 // Customer / storefront pages
 const LandingPage = lazy(() => import('@/pages/LandingPage'));
@@ -180,6 +181,7 @@ export default function App() {
           <Route path="reviews" element={<ReviewList />} />
           <Route path="abandoned-carts" element={<AbandonedCarts />} />
           <Route path="promotions" element={<PromotionList />} />
+          <Route path="ia-vendas" element={<SalesAI />} />
         </Route>
 
         {/* Tenant storefront routes — /:slug AFTER static routes */}
