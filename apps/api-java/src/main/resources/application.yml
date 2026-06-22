@@ -97,6 +97,12 @@ aws:
     from-email: ${AWS_SES_FROM_EMAIL:noreply@menufacil.com.br}
     enabled: ${AWS_SES_ENABLED:false}
 
+# Demo seed — popula dados de demonstração no boot quando DEMO_SEED=true.
+# Os scripts são idempotentes (delete+reinsert) mas NÃO ative em prod.
+demo:
+  seed:
+    enabled: ${DEMO_SEED:false}
+
 # Cleanup worker (TTL diario das tabelas de waits/notifications)
 # Setar CLEANUP_ENABLED=false em dev para desabilitar o @Scheduled das 03h.
 cleanup:
