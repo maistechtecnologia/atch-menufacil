@@ -54,8 +54,6 @@ WHERE tenant_id = current_setting('seed.tenant_id')::uuid;
 DELETE FROM categories
 WHERE tenant_id = current_setting('seed.tenant_id')::uuid;
 
-RAISE NOTICE 'Catálogo anterior do pizza-express removido.';
-
 -- =============================================================================
 -- ---- 2. CATEGORIES (8 categorias) ------------------------------------------
 -- =============================================================================
@@ -893,4 +891,3 @@ SELECT 'extras',                    COUNT(*)           FROM extras           WHE
 UNION ALL
 SELECT 'product_extra_groups',      COUNT(*)           FROM product_extra_groups WHERE tenant_id = current_setting('seed.tenant_id')::uuid;
 
-\echo '==> 01_demo_catalog.sql concluído com sucesso.'

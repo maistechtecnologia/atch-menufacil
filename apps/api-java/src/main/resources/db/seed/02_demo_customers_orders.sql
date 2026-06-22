@@ -602,4 +602,3 @@ SELECT
 
 ORDER BY tabela;
 
-\echo '02_demo_customers_orders.sql — concluído com sucesso.'
