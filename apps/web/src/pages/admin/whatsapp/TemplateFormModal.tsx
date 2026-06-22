@@ -85,7 +85,7 @@ export default function TemplateFormModal({ open, onClose, template }: Props) {
 
   useEffect(() => {
     if (template) {
-      reset({ name: template.name, type: template.type, content: template.content, isActive: template.isActive });
+      reset({ name: template.name, type: template.type, content: template.content, isActive: template.active });
     } else {
       reset({ name: '', type: 'custom', content: '', isActive: true });
     }

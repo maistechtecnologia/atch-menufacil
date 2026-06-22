@@ -67,7 +67,7 @@ export default function StaffForm() {
         name: member.name ?? '',
         email: member.email ?? '',
         password: '',
-        isActive: member.isActive ?? true,
+        isActive: member.active ?? true,
       });
       setSelectedRoleId(member.roleId || null);
       setSelectedUnitId(member.unitId || null);

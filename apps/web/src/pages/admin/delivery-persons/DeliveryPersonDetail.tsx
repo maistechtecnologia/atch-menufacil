@@ -139,7 +139,7 @@ export default function DeliveryPersonDetail() {
             <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">
               Status
             </h2>
-            {person.isActive ? (
+            {person.active ? (
               <Badge variant="success">Ativo</Badge>
             ) : (
               <Badge variant="default">Inativo</Badge>

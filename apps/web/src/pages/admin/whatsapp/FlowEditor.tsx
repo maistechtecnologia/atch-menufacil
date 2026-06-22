@@ -127,7 +127,7 @@ export default function FlowEditor() {
       setNodes(sanitizeNodes(flow.nodes));
       setEdges(sanitizeEdges(flow.edges));
       setFlowName(flow.name || '');
-      setIsActive(flow.isActive || false);
+      setIsActive(flow.active || false);
       setReady(true);
     }
   }, [flow, setNodes, setEdges]);

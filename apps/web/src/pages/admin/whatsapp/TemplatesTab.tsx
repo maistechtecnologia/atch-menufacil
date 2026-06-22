@@ -102,7 +102,7 @@ export default function TemplatesTab() {
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <Toggle
-                    checked={t.isActive}
+                    checked={t.active}
                     onChange={(checked) => updateTemplate({ id: t.id, data: { isActive: checked } })}
                   />
                   <div className="flex gap-1">

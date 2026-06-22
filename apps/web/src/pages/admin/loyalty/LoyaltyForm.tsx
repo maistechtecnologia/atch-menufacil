@@ -43,7 +43,7 @@ export default function LoyaltyForm() {
       pointsRequired: existingReward?.pointsRequired ?? 100,
       rewardType: existingReward?.rewardType ?? 'discountPercent',
       rewardValue: existingReward?.rewardValue ?? 10,
-      isActive: existingReward?.isActive ?? true,
+      isActive: existingReward?.active ?? true,
       maxRedemptionsPerCustomer: existingReward?.maxRedemptionsPerCustomer ?? 0,
       cooldownHours: existingReward?.cooldownHours ?? 24,
       expirationHours: existingReward?.expirationHours ?? 72,

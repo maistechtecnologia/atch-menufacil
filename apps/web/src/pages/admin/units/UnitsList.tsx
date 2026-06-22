@@ -110,8 +110,8 @@ export default function UnitsList() {
                       )}
                     </td>
                     <td className="px-4 py-3.5">
-                      <Badge variant={unit.isActive ? 'success' : 'danger'}>
-                        {unit.isActive ? 'Ativa' : 'Inativa'}
+                      <Badge variant={unit.active ? 'success' : 'danger'}>
+                        {unit.active ? 'Ativa' : 'Inativa'}
                       </Badge>
                     </td>
                     <td className="px-4 py-3.5">

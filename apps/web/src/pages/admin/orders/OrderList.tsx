@@ -517,7 +517,7 @@ export default function OrderList() {
     }
   };
 
-  const activeDeliveryPersons = deliveryPersons.filter((p: any) => p.isActive);
+  const activeDeliveryPersons = deliveryPersons.filter((p: any) => p.active);
 
   if (isLoading) return <ListPageSkeleton />;
 

@@ -608,7 +608,7 @@ export default function KDS() {
     setUpdatingOrderId(null); setDeliveryModal(null); setSelectedDeliveryPerson('');
   };
 
-  const activeDeliveryPersons = deliveryPersons.filter((p: any) => p.isActive);
+  const activeDeliveryPersons = deliveryPersons.filter((p: any) => p.active);
 
   if (isLoading) return <KDSSkeleton />;
 

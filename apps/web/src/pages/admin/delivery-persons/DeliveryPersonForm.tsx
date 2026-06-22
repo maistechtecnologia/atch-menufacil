@@ -258,7 +258,7 @@ export default function DeliveryPersonForm() {
             >
               <option value="">Nenhum (sem acesso ao sistema)</option>
               {staff
-                .filter((s: any) => s.isActive)
+                .filter((s: any) => s.active)
                 .map((s: any) => (
                   <option key={s.id} value={s.id}>
                     {s.name} ({s.email})
