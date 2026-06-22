@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Crown, Medal, Award, Plus, Pencil, Trash2, Sparkles, Star } from 'lucide-react';
+import { Crown, Medal, Award, Plus, Pencil, Trash2, Sparkles, Star, AlertTriangle, Users, Gift, RefreshCw, TrendingUp } from 'lucide-react';
 import { useNotify } from '@/hooks/useNotify';
 import {
   useGetLoyaltyTiersQuery,
@@ -7,7 +7,11 @@ import {
   useUpdateLoyaltyTierMutation,
   useDeleteLoyaltyTierMutation,
   useSeedLoyaltyTiersMutation,
+  useGetLoyaltyInsightsQuery,
 } from '@/api/adminApi';
+import type { TierSuggestion, AtRiskCustomer, PersonalizedOffer } from '@/api/adminApi';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -60,6 +64,163 @@ const defaultForm: TierForm = {
   color: '#CD7F32',
   sortOrder: 0,
 };
+
+function LoyaltyAISection() {
+  const { data, isLoading, isError, error, refetch, isFetching } = useGetLoyaltyInsightsQuery();
+
+  const errorMessage = (() => {
+    if (!isError) return '';
+    const err = error as any;
+    return err?.data?.message || err?.message || 'Erro ao carregar IA do Clube.';
+  })();
+
+  return (
+    <div className="mt-10">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center">
+            <Sparkles className="w-4 h-4 text-primary" />
+          </div>
+          <div>
+            <h2 className="text-base font-semibold text-foreground">IA do Clube</h2>
+            <p className="text-xs text-muted-foreground">Sugestões inteligentes para o programa de fidelidade</p>
+          </div>
+        </div>
+        <button
+          onClick={() => refetch()}
+          disabled={isFetching}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors border border-border disabled:opacity-50"
+        >
+          <RefreshCw className={cn('w-3.5 h-3.5', isFetching && 'animate-spin')} />
+          Atualizar
+        </button>
+      </div>
+
+      {isLoading && (
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
+            <Sparkles className="w-3.5 h-3.5 text-primary animate-pulse" />
+            Analisando seu histórico com IA…
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[...Array(3)].map((_, i) => (
+              <div key={i} className="rounded-2xl border border-border bg-card p-4 space-y-3">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-3 w-full" />
+                <Skeleton className="h-3 w-4/5" />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {isError && <ErrorAlert message={errorMessage} className="mb-4" />}
+
+      {!isLoading && !isError && !data && (
+        <div className="rounded-2xl border border-border bg-card p-8 flex flex-col items-center gap-3 text-center">
+          <Sparkles className="w-8 h-8 text-muted-foreground/30" />
+          <p className="text-sm text-muted-foreground">Sem insights de IA disponíveis. Acumule mais dados de fidelidade.</p>
+        </div>
+      )}
+
+      {data && (
+        <div className="space-y-6">
+          {/* Summary */}
+          {data.summary && (
+            <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 flex gap-3">
+              <Sparkles className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+              <p className="text-sm text-foreground leading-relaxed">{data.summary}</p>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            {/* Tier Suggestions */}
+            <div className="rounded-2xl border border-border bg-card p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <TrendingUp className="w-4 h-4 text-primary" />
+                <h3 className="text-sm font-semibold text-foreground">Tiers Sugeridos</h3>
+              </div>
+              {data.tierSuggestions.length === 0 ? (
+                <p className="text-xs text-muted-foreground">Nenhuma sugestão no momento.</p>
+              ) : (
+                <ul className="space-y-3">
+                  {data.tierSuggestions.map((t: TierSuggestion, i: number) => (
+                    <li key={i} className="border border-border rounded-xl p-3 bg-muted/30">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-sm font-semibold text-foreground">{t.name}</span>
+                        <span className="text-xs text-muted-foreground">{t.minPoints} pts</span>
+                      </div>
+                      {t.benefits.length > 0 && (
+                        <ul className="space-y-0.5 mb-2">
+                          {t.benefits.map((b, j) => (
+                            <li key={j} className="text-xs text-muted-foreground flex items-center gap-1.5">
+                              <span className="w-1 h-1 rounded-full bg-primary shrink-0" />
+                              {b}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <p className="text-xs text-muted-foreground italic">{t.rationale}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {/* At-Risk Customers */}
+            <div className="rounded-2xl border border-border bg-card p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <Users className="w-4 h-4 text-primary" />
+                <h3 className="text-sm font-semibold text-foreground">Clientes em Risco</h3>
+              </div>
+              {data.atRiskCustomers.length === 0 ? (
+                <p className="text-xs text-muted-foreground">Nenhum cliente em risco identificado.</p>
+              ) : (
+                <ul className="space-y-2">
+                  {data.atRiskCustomers.map((c: AtRiskCustomer) => (
+                    <li key={c.customerId} className="border border-border rounded-xl p-3 bg-muted/30">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-sm font-semibold text-foreground truncate mr-2">{c.name}</span>
+                        <span className="shrink-0 text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-medium">
+                          {c.lastOrderDays}d
+                        </span>
+                      </div>
+                      <div className="flex items-start gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                        <p className="text-xs text-muted-foreground">{c.suggestedAction}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {/* Personalized Offers */}
+            <div className="rounded-2xl border border-border bg-card p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <Gift className="w-4 h-4 text-primary" />
+                <h3 className="text-sm font-semibold text-foreground">Ofertas Personalizadas</h3>
+              </div>
+              {data.personalizedOffers.length === 0 ? (
+                <p className="text-xs text-muted-foreground">Nenhuma oferta sugerida no momento.</p>
+              ) : (
+                <ul className="space-y-3">
+                  {data.personalizedOffers.map((o: PersonalizedOffer, i: number) => (
+                    <li key={i} className="border border-border rounded-xl p-3 bg-muted/30">
+                      <p className="text-xs font-semibold text-primary mb-1">{o.segment}</p>
+                      <p className="text-sm text-foreground mb-1">{o.offer}</p>
+                      <p className="text-xs text-muted-foreground italic">{o.rationale}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function LoyaltyTiers() {
   const notify = useNotify();
@@ -377,6 +538,8 @@ export default function LoyaltyTiers() {
           </div>
         </form>
       </Modal>
+
+      <LoyaltyAISection />
 
       <ConfirmDialog
         open={!!deleteId}
