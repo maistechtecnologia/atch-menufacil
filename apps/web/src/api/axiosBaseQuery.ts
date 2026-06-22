@@ -142,10 +142,17 @@ export const axiosBaseQuery: BaseQueryFn<
     }
   }
 
-  // Handle customer 401 (JWT expired/invalid) — stateless, just clear local auth
+  // Handle customer 401 — só desloga se o 401 vier do probe de autenticação
+  // (perfil / endpoints de auth). Outros endpoints (ex.: catálogos admin-guarded
+  // que a vitrine consulta) podem dar 401 sem que o token do cliente seja inválido;
+  // deslogar nesses casos derrubava o cliente logo após o login.
   if (result.error?.status === 401 && authContext === 'customer') {
-    api.dispatch(customerLogout());
-    window.dispatchEvent(new CustomEvent('unauthorized'));
+    const reqUrl = String((fetchArgs as any)?.url ?? '');
+    const isAuthProbe = reqUrl.includes('/customers/me') || reqUrl.includes('/auth/customer');
+    if (isAuthProbe) {
+      api.dispatch(customerLogout());
+      window.dispatchEvent(new CustomEvent('unauthorized'));
+    }
   }
 
   return result;
