@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Ticket, Percent, CalendarRange, ShieldCheck } from 'lucide-react';
 import { useGetCouponQuery, useCreateCouponMutation, useUpdateCouponMutation } from '@/api/adminApi';
 import { couponSchema, type CouponFormData } from '@/schemas/admin/couponSchema';
 import { useNotify } from '@/hooks/useNotify';
@@ -72,105 +73,163 @@ export default function CouponForm() {
   if (isEditing && isLoadingCoupon) return <FormPageSkeleton />;
 
   return (
-    <div>
+    <div className="space-y-5 animate-fade-in">
       <PageHeader
-        title={isEditing ? 'Editar Cupom' : 'Novo Cupom'}
+        title={isEditing ? 'Editar cupom' : 'Novo cupom'}
+        description={
+          isEditing
+            ? 'Atualize as informações do cupom de desconto.'
+            : 'Preencha as informações para criar um novo cupom de desconto.'
+        }
         backTo="/admin/coupons"
       />
 
       {!!error && (
-        <ErrorAlert
-          message="Ocorreu um erro ao salvar o cupom. Tente novamente."
-          className="mb-6"
-        />
+        <ErrorAlert message="Ocorreu um erro ao salvar o cupom. Tente novamente." />
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)}>
-        <FormCard
-          footer={
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => navigate('/admin/coupons')}
-              >
-                Cancelar
-              </Button>
-              <Button type="submit" loading={isSaving}>
-                {isEditing ? 'Salvar Alteracoes' : 'Criar Cupom'}
-              </Button>
-            </>
-          }
-        >
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        {/* ── Section 1: Código ── */}
+        <FormCard>
+          <div className="flex items-center gap-2.5 pb-1">
+            <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+              <Ticket className="w-3.5 h-3.5 text-primary" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-foreground leading-tight">Código do cupom</h2>
+              <p className="text-xs text-muted-foreground">Identificador único usado pelo cliente no checkout</p>
+            </div>
+          </div>
+
           <FormField control={control} name="code" label="Código" required>
             {(field) => (
               <Input
                 {...field}
-                placeholder="Ex: DESCONTO10, FRETEGRATIS..."
+                placeholder="Ex: DESCONTO10, FRETEGRATIS, BEMVINDO20..."
+                autoFocus={!isEditing}
+                className="uppercase"
               />
             )}
           </FormField>
+        </FormCard>
 
-          <FormField control={control} name="discountType" label="Tipo de desconto" required>
-            {(field) => (
-              <Select {...field}>
-                <option value="percent">Percentual (%)</option>
-                <option value="fixed">Valor fixo (R$)</option>
-              </Select>
-            )}
-          </FormField>
-
-          <FormField control={control} name="discountValue" label="Valor do desconto" required>
-            {(field) => (
-              <PriceInput
-                {...field}
-                placeholder="0.00"
-              />
-            )}
-          </FormField>
-
-          <FormField control={control} name="minOrder" label="Pedido mínimo (opcional)">
-            {(field) => (
-              <PriceInput
-                {...field}
-                value={field.value ?? ''}
-                placeholder="0.00"
-              />
-            )}
-          </FormField>
-
-          <FormField control={control} name="maxUses" label="Máximo de usos (opcional)">
-            {(field) => (
-              <Input
-                {...field}
-                value={field.value ?? ''}
-                type="number"
-                min={1}
-                placeholder="Ilimitado"
-              />
-            )}
-          </FormField>
+        {/* ── Section 2: Desconto ── */}
+        <FormCard>
+          <div className="flex items-center gap-2.5 pb-1">
+            <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+              <Percent className="w-3.5 h-3.5 text-primary" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-foreground leading-tight">Desconto</h2>
+              <p className="text-xs text-muted-foreground">Tipo e valor do desconto aplicado</p>
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <FormField control={control} name="validFrom" label="Valido a partir de" required>
+            <FormField control={control} name="discountType" label="Tipo de desconto" required>
               {(field) => (
-                <Input
-                  {...field}
-                  type="date"
-                />
+                <Select {...field}>
+                  <option value="percent">Percentual (%)</option>
+                  <option value="fixed">Valor fixo (R$)</option>
+                </Select>
               )}
             </FormField>
 
-            <FormField control={control} name="validUntil" label="Valido ate" required>
+            <FormField control={control} name="discountValue" label="Valor do desconto" required>
               {(field) => (
-                <Input
-                  {...field}
-                  type="date"
-                />
+                <PriceInput {...field} placeholder="0,00" />
               )}
             </FormField>
           </div>
         </FormCard>
+
+        {/* ── Section 3: Validade ── */}
+        <FormCard>
+          <div className="flex items-center gap-2.5 pb-1">
+            <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+              <CalendarRange className="w-3.5 h-3.5 text-primary" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-foreground leading-tight">Validade</h2>
+              <p className="text-xs text-muted-foreground">Período em que o cupom poderá ser utilizado</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <FormField control={control} name="validFrom" label="Válido a partir de" required>
+              {(field) => (
+                <Input {...field} type="date" />
+              )}
+            </FormField>
+
+            <FormField control={control} name="validUntil" label="Válido até" required>
+              {(field) => (
+                <Input {...field} type="date" />
+              )}
+            </FormField>
+          </div>
+        </FormCard>
+
+        {/* ── Section 4: Limites ── */}
+        <FormCard>
+          <div className="flex items-center gap-2.5 pb-1">
+            <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+              <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-foreground leading-tight">Limites de uso</h2>
+              <p className="text-xs text-muted-foreground">Restrições opcionais de uso do cupom</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+              <FormField control={control} name="minOrder" label="Pedido mínimo (opcional)">
+                {(field) => (
+                  <PriceInput
+                    {...field}
+                    value={field.value ?? ''}
+                    placeholder="0,00"
+                  />
+                )}
+              </FormField>
+              <p className="text-xs text-muted-foreground mt-1">
+                Valor mínimo do pedido para aplicar o cupom.
+              </p>
+            </div>
+
+            <div>
+              <FormField control={control} name="maxUses" label="Máximo de usos (opcional)">
+                {(field) => (
+                  <Input
+                    {...field}
+                    value={field.value ?? ''}
+                    type="number"
+                    min={1}
+                    placeholder="Ilimitado"
+                  />
+                )}
+              </FormField>
+              <p className="text-xs text-muted-foreground mt-1">
+                Deixe em branco para usos ilimitados.
+              </p>
+            </div>
+          </div>
+        </FormCard>
+
+        {/* ── Footer actions ── */}
+        <div className="flex items-center justify-end gap-2.5 pt-1 pb-6">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => navigate('/admin/coupons')}
+          >
+            Cancelar
+          </Button>
+          <Button type="submit" loading={isSaving}>
+            {isEditing ? 'Salvar alterações' : 'Criar cupom'}
+          </Button>
+        </div>
       </form>
     </div>
   );
