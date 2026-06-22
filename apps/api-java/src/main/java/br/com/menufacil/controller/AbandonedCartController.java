@@ -12,12 +12,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -81,11 +81,9 @@ public class AbandonedCartController {
     @Operation(summary = "Listar carrinhos abandonados do tenant (admin)")
     @RequirePermissions("customer:read")
     @GetMapping
-    public ResponseEntity<Page<AbandonedCartResponse>> findAll(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int limit) {
+    public ResponseEntity<List<AbandonedCartResponse>> findAll() {
         UUID tenantId = TenantContext.getRequiredTenantUUID();
-        return ResponseEntity.ok(abandonedCartService.findAll(tenantId, page, limit));
+        return ResponseEntity.ok(abandonedCartService.findAllList(tenantId));
     }
 
     @Operation(summary = "Estatísticas de recuperação de carrinhos (admin)")
