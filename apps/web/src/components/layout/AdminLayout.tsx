@@ -181,7 +181,7 @@ function SidebarTooltip({ children, label, show }: { children: React.ReactNode; 
       {children}
       {visible && (
         <div className="absolute left-full top-1/2 -translate-y-1/2 ml-3 z-50 pointer-events-none">
-          <div className="bg-popover text-popover-foreground text-xs font-medium px-2.5 py-1.5 rounded-lg whitespace-nowrap shadow-lg border border-border">
+          <div className="bg-popover text-popover-foreground text-xs font-medium px-3 py-1.5 rounded-lg whitespace-nowrap shadow-xl border border-white/10 ring-1 ring-black/20">
             {label}
           </div>
         </div>
@@ -290,17 +290,17 @@ export default function AdminLayout() {
         <img src="/logo-icon.png" alt="MenuFácil" className="w-9 h-9 rounded-xl shrink-0 shadow-sm" />
         {(!collapsed || mobile) && (
           <div className="flex flex-col">
-            <span className="text-sm font-bold text-foreground whitespace-nowrap leading-tight">
+            <span className="text-sm font-bold text-white whitespace-nowrap leading-tight tracking-tight">
               MenuFacil
             </span>
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">
+            <span className="text-[10px] text-white/35 font-medium tracking-widest uppercase">
               Painel Admin
             </span>
           </div>
         )}
       </div>
 
-      <Separator />
+      <Separator className="opacity-30" />
 
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-0.5">
@@ -312,7 +312,7 @@ export default function AdminLayout() {
           if (collapsed && !mobile) {
             return (
               <div key={group.key} className="space-y-0.5 mb-1">
-                {!isSingleItem && <Separator className="mx-1 my-2" />}
+                {!isSingleItem && <Separator className="mx-1 my-2 opacity-20" />}
                 {group.items.map((item) => (
                   <SidebarTooltip key={item.to} label={item.label} show>
                     <NavLink
@@ -321,10 +321,10 @@ export default function AdminLayout() {
                       onClick={() => mobile && dispatch(closeMobileMenu())}
                       className={({ isActive: itemActive }) =>
                         cn(
-                          'flex items-center justify-center w-full p-2.5 rounded-xl transition-all duration-150',
+                          'flex items-center justify-center w-full p-2.5 rounded-xl transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-1 focus-visible:ring-offset-transparent',
                           itemActive
-                            ? 'bg-primary text-white shadow-sm'
-                            : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                            ? 'bg-primary/20 text-primary-light shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                            : 'text-white/40 hover:bg-white/8 hover:text-white/85',
                         )
                       }
                     >
@@ -347,15 +347,22 @@ export default function AdminLayout() {
                     onClick={() => mobile && dispatch(closeMobileMenu())}
                     className={({ isActive: itemActive }) =>
                       cn(
-                        'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150',
+                        'relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-1 focus-visible:ring-offset-transparent',
                         itemActive
-                          ? 'bg-primary text-white shadow-sm'
-                          : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                          ? 'bg-primary/20 text-primary-light font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                          : 'text-white/50 hover:bg-white/8 hover:text-white/90',
                       )
                     }
                   >
-                    <item.icon className="w-5 h-5 shrink-0" />
-                    <span>{item.label}</span>
+                    {({ isActive: itemActive }) => (
+                      <>
+                        {itemActive && (
+                          <span className="absolute left-0 top-2 bottom-2 w-0.5 bg-primary-light rounded-r-full" aria-hidden="true" />
+                        )}
+                        <item.icon className="w-5 h-5 shrink-0" />
+                        <span>{item.label}</span>
+                      </>
+                    )}
                   </NavLink>
                 ))}
               </div>
@@ -363,33 +370,33 @@ export default function AdminLayout() {
           }
 
           return (
-            <div key={group.key} className="pt-2 first:pt-0">
+            <div key={group.key} className="pt-3 first:pt-0">
               <button
                 onClick={() => toggleGroup(group.key)}
                 className={cn(
-                  'flex items-center justify-between w-full px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-colors',
+                  'flex items-center justify-between w-full px-2 py-1.5 rounded-lg text-[10px] font-semibold uppercase tracking-widest transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60',
                   isActive
-                    ? 'text-primary'
-                    : 'text-muted-foreground hover:text-foreground',
+                    ? 'text-primary-light/70'
+                    : 'text-white/30 hover:text-white/55',
                 )}
               >
                 <div className="flex items-center gap-2">
-                  <group.icon className="w-3.5 h-3.5" />
+                  <group.icon className="w-3 h-3" />
                   <span>{group.label}</span>
                 </div>
                 <ChevronDown
                   className={cn(
-                    'w-3.5 h-3.5 transition-transform duration-200',
+                    'w-3.5 h-3.5 transition-transform duration-200 motion-reduce:transition-none',
                     !isExpanded && '-rotate-90',
                   )}
                 />
               </button>
 
               <div className={cn(
-                'overflow-hidden transition-all duration-300 ease-in-out',
+                'overflow-hidden transition-all duration-250 ease-in-out motion-reduce:transition-none',
                 isExpanded ? 'max-h-[500px] opacity-100 mt-0.5' : 'max-h-0 opacity-0',
               )}>
-                <div className="ml-2 pl-2 border-l-2 border-border space-y-0.5">
+                <div className="ml-2 pl-2.5 border-l border-white/10 space-y-0.5 mt-0.5">
                   {group.items.map((item) => (
                     <NavLink
                       key={item.to}
@@ -398,15 +405,22 @@ export default function AdminLayout() {
                       onClick={() => mobile && dispatch(closeMobileMenu())}
                       className={({ isActive: itemActive }) =>
                         cn(
-                          'flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150',
+                          'relative flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-1 focus-visible:ring-offset-transparent',
                           itemActive
-                            ? 'bg-primary text-white shadow-sm'
-                            : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                            ? 'bg-primary/20 text-primary-light font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                            : 'text-white/45 hover:bg-white/8 hover:text-white/88',
                         )
                       }
                     >
-                      <item.icon className="w-4 h-4 shrink-0" />
-                      <span>{item.label}</span>
+                      {({ isActive: itemActive }) => (
+                        <>
+                          {itemActive && (
+                            <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 bg-primary-light rounded-r-full" aria-hidden="true" />
+                          )}
+                          <item.icon className="w-4 h-4 shrink-0" />
+                          <span>{item.label}</span>
+                        </>
+                      )}
                     </NavLink>
                   ))}
                 </div>
@@ -424,16 +438,16 @@ export default function AdminLayout() {
               dispatch(closeMobileMenu());
               navigate('/admin/plano');
             }}
-            className="w-full flex items-center gap-2.5 px-3.5 py-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200/80 dark:border-amber-700/50 text-sm font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors"
+            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-amber-400/8 border border-amber-400/20 text-sm font-medium hover:bg-amber-400/14 hover:border-amber-400/30 transition-all duration-150 group"
           >
-            <div className="flex items-center justify-center w-7 h-7 bg-amber-100 dark:bg-amber-800/50 rounded-lg">
-              <Crown className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            <div className="flex items-center justify-center w-7 h-7 bg-amber-400/15 rounded-lg shrink-0">
+              <Crown className="w-4 h-4 text-amber-400" />
             </div>
-            <div className="flex-1 text-left">
-              <p className="text-xs font-bold text-amber-800 dark:text-amber-200 leading-tight">Plano {plan.name}</p>
-              <p className="text-[10px] text-amber-600 dark:text-amber-400 leading-tight">Ver detalhes</p>
+            <div className="flex-1 text-left min-w-0">
+              <p className="text-xs font-semibold text-amber-300 leading-tight">Plano {plan.name}</p>
+              <p className="text-[10px] text-amber-400/60 leading-tight">Ver detalhes</p>
             </div>
-            <ChevronRight className="w-4 h-4 text-amber-400" />
+            <ChevronRight className="w-3.5 h-3.5 text-amber-400/40 group-hover:text-amber-400/70 transition-colors" />
           </button>
         </div>
       )}
@@ -443,7 +457,7 @@ export default function AdminLayout() {
           <SidebarTooltip label={`Plano ${plan.name}`} show>
             <button
               onClick={() => navigate('/admin/plano')}
-              className="flex items-center justify-center w-full p-2.5 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors"
+              className="flex items-center justify-center w-full p-2.5 rounded-xl bg-amber-400/10 text-amber-400 hover:bg-amber-400/18 transition-colors duration-150"
             >
               <Crown className="w-5 h-5" />
             </button>
@@ -451,22 +465,22 @@ export default function AdminLayout() {
         </div>
       )}
 
-      <Separator />
+      <Separator className="opacity-20" />
 
       {/* User section */}
       <div className="p-3 shrink-0">
         {(!collapsed || mobile) ? (
-          <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-muted/50">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center text-white font-semibold text-sm shrink-0">
+          <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/5 ring-1 ring-white/8">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-light to-primary-dark flex items-center justify-center text-white font-semibold text-sm shrink-0 shadow-sm">
               {user?.name?.charAt(0)?.toUpperCase() || 'A'}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-foreground truncate">{user?.name || 'Admin'}</p>
-              <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+              <p className="text-sm font-medium text-white/90 truncate leading-tight">{user?.name || 'Admin'}</p>
+              <p className="text-[11px] text-white/35 truncate leading-tight mt-0.5">{user?.email}</p>
             </div>
             <button
               onClick={handleLogout}
-              className="p-2 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
+              className="p-1.5 rounded-lg text-white/30 hover:bg-red-500/15 hover:text-red-400 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50"
               title="Sair"
             >
               <LogOut className="w-4 h-4" />
@@ -476,7 +490,7 @@ export default function AdminLayout() {
           <SidebarTooltip label="Sair" show>
             <button
               onClick={handleLogout}
-              className="flex items-center justify-center w-full p-2.5 rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
+              className="flex items-center justify-center w-full p-2.5 rounded-xl text-white/30 hover:bg-red-500/15 hover:text-red-400 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50"
             >
               <LogOut className="w-5 h-5" />
             </button>

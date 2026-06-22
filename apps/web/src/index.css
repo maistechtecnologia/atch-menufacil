@@ -141,11 +141,28 @@
 .admin-sidebar {
   --card: 147 27% 8%;
   --foreground: 0 0% 100%;
-  --muted: 150 16% 15%;
-  --muted-foreground: 150 8% 64%;
-  --accent: 150 18% 16%;
+  --muted: 150 16% 12%;
+  --muted-foreground: 150 10% 58%;
+  --accent: 150 14% 14%;
   --accent-foreground: 0 0% 100%;
-  --border: 150 12% 18%;
+  --border: 150 12% 16%;
+  --popover: 147 22% 13%;
+  --popover-foreground: 0 0% 96%;
+}
+
+/* Sidebar-scoped scrollbar: thinner, less visible on dark */
+.admin-sidebar nav::-webkit-scrollbar {
+  width: 4px;
+}
+.admin-sidebar nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+.admin-sidebar nav::-webkit-scrollbar-thumb {
+  background: rgba(255 255 255 / 0.08);
+  border-radius: 2px;
+}
+.admin-sidebar nav::-webkit-scrollbar-thumb:hover {
+  background: rgba(255 255 255 / 0.15);
 }
 
 * {
