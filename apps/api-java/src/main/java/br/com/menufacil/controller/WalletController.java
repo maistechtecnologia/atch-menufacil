@@ -29,19 +29,32 @@ public class WalletController {
 
     private final WalletService walletService;
 
-    @Operation(summary = "Consultar saldo do cliente (admin)")
-    @RequirePermissions("loyalty:read")
+    @Operation(summary = "Consultar saldo: customer autenticado (sem param) ou admin (com ?customerId=)")
     @GetMapping("/balance")
-    public ResponseEntity<WalletResponse> getBalance(@RequestParam UUID customerId) {
-        return ResponseEntity.ok(walletService.getBalance(customerId, TenantContext.getRequiredTenantUUID()));
+    public ResponseEntity<WalletResponse> getBalance(
+            @RequestParam(required = false) UUID customerId) {
+        UUID tenantId = TenantContext.getRequiredTenantUUID();
+        // Customer self-service: sem customerId no query param
+        if (customerId == null) {
+            UUID selfId = getCurrentCustomerId();
+            return ResponseEntity.ok(walletService.getBalance(selfId, tenantId));
+        }
+        // Admin path: requer permissao verificada inline
+        requireAdminPermission();
+        return ResponseEntity.ok(walletService.getBalance(customerId, tenantId));
     }
 
-    @Operation(summary = "Listar transações do cliente (admin)")
-    @RequirePermissions("loyalty:read")
+    @Operation(summary = "Listar transacoes: customer autenticado (sem param) ou admin (com ?customerId=)")
     @GetMapping("/transactions")
     public ResponseEntity<List<WalletTransactionResponse>> getTransactions(
-            @RequestParam UUID customerId) {
-        return ResponseEntity.ok(walletService.getTransactions(customerId, TenantContext.getRequiredTenantUUID()));
+            @RequestParam(required = false) UUID customerId) {
+        UUID tenantId = TenantContext.getRequiredTenantUUID();
+        if (customerId == null) {
+            UUID selfId = getCurrentCustomerId();
+            return ResponseEntity.ok(walletService.getTransactions(selfId, tenantId));
+        }
+        requireAdminPermission();
+        return ResponseEntity.ok(walletService.getTransactions(customerId, tenantId));
     }
 
     @Operation(summary = "Adicionar crédito à carteira (admin)")
@@ -55,7 +68,7 @@ public class WalletController {
                         request.getAmount(), request.getDescription()));
     }
 
-    @Operation(summary = "Consultar saldo da minha carteira (cliente)")
+    @Operation(summary = "Consultar saldo da minha carteira (cliente) — alias")
     @GetMapping("/my-balance")
     public ResponseEntity<WalletResponse> getMyBalance() {
         UUID customerId = getCurrentCustomerId();
@@ -63,12 +76,27 @@ public class WalletController {
         return ResponseEntity.ok(walletService.getBalance(customerId, tenantId));
     }
 
-    @Operation(summary = "Listar minhas transações da carteira (cliente)")
+    @Operation(summary = "Listar minhas transações da carteira (cliente) — alias")
     @GetMapping("/my-transactions")
     public ResponseEntity<List<WalletTransactionResponse>> getMyTransactions() {
         UUID customerId = getCurrentCustomerId();
         UUID tenantId = TenantContext.getRequiredTenantUUID();
         return ResponseEntity.ok(walletService.getTransactions(customerId, tenantId));
+    }
+
+    /**
+     * Verifica se o chamador tem role de admin/staff (nao e customer).
+     * Usado nos endpoints mistos onde o param customerId indica chamada admin.
+     */
+    private void requireAdminPermission() {
+        org.springframework.security.core.Authentication auth =
+                org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || auth.getAuthorities().stream()
+                .noneMatch(a -> a.getAuthority().equals("ROLE_ADMIN")
+                        || a.getAuthority().equals("ROLE_SUPER_ADMIN")
+                        || a.getAuthority().equals("ROLE_MANAGER"))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acesso negado");
+        }
     }
 
     /**

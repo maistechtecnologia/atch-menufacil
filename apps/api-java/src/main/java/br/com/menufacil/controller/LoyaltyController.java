@@ -116,6 +116,13 @@ public class LoyaltyController {
         return ResponseEntity.ok(loyaltyService.findRedemptionsByCustomer(customerId, TenantContext.getRequiredTenantUUID()));
     }
 
+    @Operation(summary = "Listar resgates do customer autenticado (alias storefront)")
+    @GetMapping("/redemptions/my")
+    public ResponseEntity<List<LoyaltyRedemptionResponse>> myRedemptionsAlias() {
+        UUID customerId = getCurrentCustomerId();
+        return ResponseEntity.ok(loyaltyService.findRedemptionsByCustomer(customerId, TenantContext.getRequiredTenantUUID()));
+    }
+
     // ---- Tiers ----
 
     @Operation(summary = "Listar tiers do programa de fidelidade (admin)")
