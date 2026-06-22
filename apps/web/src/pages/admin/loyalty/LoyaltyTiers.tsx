@@ -1,5 +1,19 @@
 import { useState } from 'react';
-import { Crown, Medal, Award, Plus, Pencil, Trash2, Sparkles, Star, AlertTriangle, Users, Gift, RefreshCw, TrendingUp } from 'lucide-react';
+import {
+  Crown,
+  Medal,
+  Award,
+  Plus,
+  Pencil,
+  Trash2,
+  Sparkles,
+  Star,
+  AlertTriangle,
+  Users,
+  Gift,
+  RefreshCw,
+  TrendingUp,
+} from 'lucide-react';
 import { useNotify } from '@/hooks/useNotify';
 import {
   useGetLoyaltyTiersQuery,
@@ -17,6 +31,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ListPageSkeleton } from '@/components/ui/Skeleton';
 import { Modal } from '@/components/ui/Modal';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { cn } from '@/utils/cn';
 
 const ICON_MAP: Record<string, typeof Crown> = {
@@ -41,8 +56,8 @@ const COLOR_OPTIONS = [
   { value: '#FFD700', label: 'Ouro' },
   { value: '#B9F2FF', label: 'Diamante' },
   { value: '#E5E4E2', label: 'Platina' },
-  { value: '#FF6B35', label: 'Laranja' },
-  { value: '#4F46E5', label: 'Indigo' },
+  { value: '#4F46E5', label: 'Índigo' },
+  { value: '#16A34A', label: 'Verde' },
 ];
 
 interface TierForm {
@@ -65,6 +80,8 @@ const defaultForm: TierForm = {
   sortOrder: 0,
 };
 
+// ── LoyaltyAISection ──────────────────────────────────────────────────────────
+// PRESERVED INTACT — do not modify logic or placement
 function LoyaltyAISection() {
   const { data, isLoading, isError, error, refetch, isFetching } = useGetLoyaltyInsightsQuery();
 
@@ -221,6 +238,7 @@ function LoyaltyAISection() {
     </div>
   );
 }
+// ── end LoyaltyAISection ──────────────────────────────────────────────────────
 
 export default function LoyaltyTiers() {
   const notify = useNotify();
@@ -293,7 +311,7 @@ export default function LoyaltyTiers() {
     if (!deleteId) return;
     try {
       await deleteTier(deleteId).unwrap();
-      notify.success('Tier excluido!');
+      notify.success('Tier excluído!');
     } catch (err: any) {
       notify.error(err?.data?.message || 'Erro ao excluir tier');
     } finally {
@@ -304,46 +322,61 @@ export default function LoyaltyTiers() {
   const handleSeed = async () => {
     try {
       await seedTiers().unwrap();
-      notify.success('Tiers padrao criados!');
+      notify.success('Tiers padrão criados!');
     } catch (err: any) {
-      notify.error(err?.data?.message || 'Erro ao criar tiers padrao');
+      notify.error(err?.data?.message || 'Erro ao criar tiers padrão');
     }
   };
 
   const getIcon = (iconName: string) => {
-    const IconComponent = ICON_MAP[iconName] || Medal;
-    return IconComponent;
+    return ICON_MAP[iconName] || Medal;
   };
 
   if (isLoading) return <ListPageSkeleton />;
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h2 className="text-lg font-bold text-gray-900">Tiers de Fidelidade</h2>
-          <p className="text-sm text-gray-500">Niveis de fidelidade com multiplicadores de pontos</p>
-        </div>
-        <div className="flex gap-2">
-          {tiers.length === 0 && (
-            <Button variant="outline" onClick={handleSeed} loading={seeding}>
-              <Sparkles className="w-4 h-4 mr-1" />
-              Gerar Tiers Padrao
+    <div className="space-y-5 animate-fade-in">
+      {/* Header */}
+      <PageHeader
+        title="Tiers de Fidelidade"
+        description="Níveis de fidelidade com multiplicadores de pontos e benefícios exclusivos"
+        actions={
+          <div className="flex gap-2">
+            {tiers.length === 0 && (
+              <Button variant="outline" onClick={handleSeed} loading={seeding}>
+                <Sparkles className="w-4 h-4" />
+                Gerar Tiers Padrão
+              </Button>
+            )}
+            <Button onClick={openCreate}>
+              <Plus className="w-4 h-4" />
+              Novo Tier
             </Button>
-          )}
-          <Button onClick={openCreate}>
-            <Plus className="w-4 h-4 mr-1" />
-            Novo Tier
-          </Button>
-        </div>
-      </div>
+          </div>
+        }
+      />
 
+      {/* Tier cards */}
       {tiers.length === 0 ? (
-        <EmptyState
-          icon={<Crown className="w-5 h-5" />}
-          title="Nenhum tier cadastrado"
-          description="Crie tiers de fidelidade para motivar seus clientes"
-        />
+        <div className="rounded-2xl border border-border bg-card shadow-sm">
+          <EmptyState
+            icon={<Crown className="w-6 h-6" />}
+            title="Nenhum tier cadastrado"
+            description="Crie tiers de fidelidade para motivar seus clientes com níveis e benefícios."
+            action={
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={handleSeed} loading={seeding}>
+                  <Sparkles className="w-4 h-4" />
+                  Gerar Tiers Padrão
+                </Button>
+                <Button onClick={openCreate}>
+                  <Plus className="w-4 h-4" />
+                  Novo Tier
+                </Button>
+              </div>
+            }
+          />
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {tiers.map((tier: any) => {
@@ -351,51 +384,60 @@ export default function LoyaltyTiers() {
             return (
               <div
                 key={tier.id}
-                className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 hover:shadow-md transition-all duration-200"
+                className="group rounded-2xl border border-border bg-card shadow-sm p-6 hover:shadow-md transition-all duration-200"
               >
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center gap-3">
                     <div
                       className="w-12 h-12 rounded-xl flex items-center justify-center"
-                      style={{ backgroundColor: `${tier.color}20` }}
+                      style={{ backgroundColor: `${tier.color}22` }}
                     >
                       <IconComp className="w-6 h-6" style={{ color: tier.color }} />
                     </div>
                     <div>
-                      <h3 className="font-bold text-gray-900">{tier.name}</h3>
-                      <p className="text-sm text-gray-500">{tier.minPoints} pontos min.</p>
+                      <h3 className="font-bold text-foreground leading-tight">{tier.name}</h3>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {tier.minPoints.toLocaleString('pt-BR')} pontos mín.
+                      </p>
                     </div>
                   </div>
-                  <div className="flex gap-1">
+                  <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-100">
                     <button
                       onClick={() => openEdit(tier)}
-                      className="p-1.5 rounded-lg text-gray-400 hover:text-primary hover:bg-primary-50 transition-colors"
+                      className="p-2 rounded-lg text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors"
+                      title="Editar tier"
                     >
-                      <Pencil className="w-4 h-4" />
+                      <Pencil className="w-3.5 h-3.5" />
                     </button>
                     <button
                       onClick={() => setDeleteId(tier.id)}
-                      className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                      className="p-2 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
+                      title="Excluir tier"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
 
+                {/* Multiplier badge */}
                 <div className="mb-4">
                   <span
                     className="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold"
-                    style={{ backgroundColor: `${tier.color}20`, color: tier.color }}
+                    style={{
+                      backgroundColor: `${tier.color}22`,
+                      color: tier.color,
+                    }}
                   >
                     {Number(tier.multiplier)}x pontos
                   </span>
                 </div>
 
+                {/* Benefits list */}
                 {tier.benefits && tier.benefits.length > 0 && (
-                  <ul className="space-y-1">
+                  <ul className="space-y-1.5 border-t border-border/60 pt-4">
                     {tier.benefits.map((b: string, i: number) => (
-                      <li key={i} className="text-sm text-gray-600 flex items-center gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                      <li key={i} className="text-sm text-muted-foreground flex items-center gap-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
                         {b}
                       </li>
                     ))}
@@ -407,36 +449,53 @@ export default function LoyaltyTiers() {
         </div>
       )}
 
-      {/* Create/Edit Modal */}
-      <Modal open={showModal} onClose={() => setShowModal(false)} title={editId ? 'Editar Tier' : 'Novo Tier'}>
-        <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }} className="space-y-4">
+      {/* AI Section — preserved intact */}
+      <LoyaltyAISection />
+
+      {/* Create / Edit Modal */}
+      <Modal
+        open={showModal}
+        onClose={() => setShowModal(false)}
+        title={editId ? 'Editar Tier' : 'Novo Tier'}
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSubmit();
+          }}
+          className="space-y-4"
+        >
+          {/* Name */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Nome</label>
+            <label className="block text-sm font-medium text-foreground mb-1.5">
+              Nome <span className="text-destructive">*</span>
+            </label>
             <input
-              className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-sm"
+              className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-sm transition-colors"
               value={form.name}
               onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
-              placeholder="Ex: Bronze"
+              placeholder="Ex: Bronze, Prata, Ouro..."
             />
           </div>
 
+          {/* Points + Multiplier */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Pontos Mínimos</label>
+              <label className="block text-sm font-medium text-foreground mb-1.5">Pontos mínimos</label>
               <input
                 type="number"
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-sm"
+                className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-sm transition-colors"
                 value={form.minPoints}
                 onChange={(e) => setForm((prev) => ({ ...prev, minPoints: Number(e.target.value) }))}
                 min={0}
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Multiplicador</label>
+              <label className="block text-sm font-medium text-foreground mb-1.5">Multiplicador</label>
               <input
                 type="number"
                 step="0.1"
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-sm"
+                className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-sm transition-colors"
                 value={form.multiplier}
                 onChange={(e) => setForm((prev) => ({ ...prev, multiplier: Number(e.target.value) }))}
                 min={1}
@@ -444,8 +503,9 @@ export default function LoyaltyTiers() {
             </div>
           </div>
 
+          {/* Icon picker */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Icone</label>
+            <label className="block text-sm font-medium text-foreground mb-1.5">Ícone</label>
             <div className="flex gap-2">
               {ICON_OPTIONS.map((opt) => {
                 const Icon = ICON_MAP[opt.value];
@@ -456,7 +516,9 @@ export default function LoyaltyTiers() {
                     onClick={() => setForm((prev) => ({ ...prev, icon: opt.value }))}
                     className={cn(
                       'p-3 rounded-xl border-2 transition-colors',
-                      form.icon === opt.value ? 'border-primary bg-primary-50' : 'border-gray-200 hover:border-gray-300',
+                      form.icon === opt.value
+                        ? 'border-primary bg-primary/10 text-primary'
+                        : 'border-border hover:border-border/80 text-muted-foreground',
                     )}
                     title={opt.label}
                   >
@@ -467,9 +529,10 @@ export default function LoyaltyTiers() {
             </div>
           </div>
 
+          {/* Color picker */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Cor</label>
-            <div className="flex gap-2">
+            <label className="block text-sm font-medium text-foreground mb-1.5">Cor</label>
+            <div className="flex gap-2 flex-wrap">
               {COLOR_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
@@ -477,7 +540,9 @@ export default function LoyaltyTiers() {
                   onClick={() => setForm((prev) => ({ ...prev, color: opt.value }))}
                   className={cn(
                     'w-10 h-10 rounded-xl border-2 transition-all',
-                    form.color === opt.value ? 'border-gray-900 scale-110' : 'border-gray-200',
+                    form.color === opt.value
+                      ? 'border-foreground scale-110 shadow-sm'
+                      : 'border-border hover:scale-105',
                   )}
                   style={{ backgroundColor: opt.value }}
                   title={opt.label}
@@ -486,28 +551,35 @@ export default function LoyaltyTiers() {
             </div>
           </div>
 
+          {/* Sort order */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Ordem</label>
+            <label className="block text-sm font-medium text-foreground mb-1.5">Ordem</label>
             <input
               type="number"
-              className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-sm"
+              className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-sm transition-colors"
               value={form.sortOrder}
               onChange={(e) => setForm((prev) => ({ ...prev, sortOrder: Number(e.target.value) }))}
               min={0}
             />
           </div>
 
+          {/* Benefits */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Beneficios</label>
+            <label className="block text-sm font-medium text-foreground mb-1.5">Benefícios</label>
             <div className="flex gap-2 mb-2">
               <input
-                className="flex-1 px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-sm"
+                className="flex-1 px-4 py-2.5 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-sm transition-colors"
                 value={benefitInput}
                 onChange={(e) => setBenefitInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addBenefit())}
-                placeholder="Adicionar beneficio"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addBenefit();
+                  }
+                }}
+                placeholder="Adicionar benefício e pressionar Enter"
               />
-              <Button variant="outline" size="sm" onClick={addBenefit}>
+              <Button type="button" variant="outline" size="sm" onClick={addBenefit}>
                 <Plus className="w-4 h-4" />
               </Button>
             </div>
@@ -516,10 +588,14 @@ export default function LoyaltyTiers() {
                 {form.benefits.map((b, i) => (
                   <span
                     key={i}
-                    className="inline-flex items-center gap-1 px-3 py-1 bg-gray-100 rounded-full text-sm text-gray-700"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 bg-muted rounded-full text-sm text-foreground"
                   >
                     {b}
-                    <button onClick={() => removeBenefit(i)} className="text-gray-400 hover:text-red-500">
+                    <button
+                      type="button"
+                      onClick={() => removeBenefit(i)}
+                      className="text-muted-foreground hover:text-destructive transition-colors"
+                    >
                       <Trash2 className="w-3 h-3" />
                     </button>
                   </span>
@@ -528,25 +604,24 @@ export default function LoyaltyTiers() {
             )}
           </div>
 
+          {/* Modal footer */}
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={() => setShowModal(false)}>
               Cancelar
             </Button>
             <Button type="submit" loading={creating || updating}>
-              {editId ? 'Salvar' : 'Criar'}
+              {editId ? 'Salvar alterações' : 'Criar tier'}
             </Button>
           </div>
         </form>
       </Modal>
-
-      <LoyaltyAISection />
 
       <ConfirmDialog
         open={!!deleteId}
         onClose={() => setDeleteId(null)}
         onConfirm={handleDelete}
         title="Excluir Tier"
-        message="Tem certeza que deseja excluir este tier de fidelidade?"
+        message="Tem certeza que deseja excluir este tier de fidelidade? Esta ação não pode ser desfeita."
       />
     </div>
   );
