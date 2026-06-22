@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.context.jdbc.SqlConfig;
 
 import java.util.List;
 import java.util.UUID;
@@ -29,7 +30,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * plpgsql e as 36 permissions, ja que o profile de teste desliga Flyway.
  */
 @Sql(scripts = "/integration-bootstrap.sql",
-        executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
+        executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD,
+        config = @SqlConfig(separator = "@@"))
 class TenantLifecycleIT extends BaseIntegrationTest {
 
     @Autowired

@@ -11,7 +11,12 @@
 -- Esta copia simplificada extrai apenas o necessario para os ITs.
 -- =============================================================================
 
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+-- IMPORTANTE: usa separator "@@" via @SqlConfig porque o ";" interno
+-- do PL/pgSQL ($$...$$) confunde o parser default do Spring @Sql, que
+-- divide statements em ";" e quebra a CREATE FUNCTION ao meio.
+-- Cada statement aqui DEVE terminar em "@@" (nao ";").
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto@@
 
 -- Seed dos 9 modulos (idempotente)
 INSERT INTO system_modules (id, key, name, description, version, created_at, updated_at)
@@ -25,7 +30,7 @@ VALUES
     (gen_random_uuid(), 'loyalty',  'Fidelidade', 'Modulo de fidelidade e pontos',  0, NOW(), NOW()),
     (gen_random_uuid(), 'kds',      'KDS',        'Kitchen display system',         0, NOW(), NOW()),
     (gen_random_uuid(), 'report',   'Relatorios', 'Relatorios e analytics',         0, NOW(), NOW())
-ON CONFLICT (key) DO NOTHING;
+ON CONFLICT (key) DO NOTHING@@
 
 -- Seed das 36 permissions (9 modulos x 4 acoes)
 WITH modules AS (
@@ -40,7 +45,7 @@ INSERT INTO permissions (id, key, name, module_id, version, created_at, updated_
 SELECT gen_random_uuid(), m.key || ':' || a.action,
        a.action_pt || ' ' || m.name, m.id, 0, NOW(), NOW()
 FROM modules m CROSS JOIN actions a
-ON CONFLICT (key) DO NOTHING;
+ON CONFLICT (key) DO NOTHING@@
 
 -- Funcao create_default_roles_for_tenant (extraida da V4)
 CREATE OR REPLACE FUNCTION create_default_roles_for_tenant(p_tenant_id UUID)
@@ -106,4 +111,4 @@ BEGIN
         ON CONFLICT DO NOTHING;
     END IF;
 END;
-$$;
+$$@@

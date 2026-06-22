@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.context.jdbc.SqlConfig;
 
 import java.util.Map;
 import java.util.UUID;
@@ -28,7 +29,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * permissoes e do TenantFilter.
  */
 @Sql(scripts = "/integration-bootstrap.sql",
-        executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
+        executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD,
+        config = @SqlConfig(separator = "@@"))
 class AuditLogPersistenceIT extends BaseIntegrationTest {
 
     @Autowired private JwtService jwtService;
