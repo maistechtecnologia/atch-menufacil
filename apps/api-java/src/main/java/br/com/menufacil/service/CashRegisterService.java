@@ -112,7 +112,7 @@ public class CashRegisterService {
                 .openingBalance(cash.getOpeningBalance())
                 .closingBalance(cash.getClosingBalance())
                 .notes(cash.getNotes())
-                .open(cash.isOpen())
+                .isOpen(cash.isOpen())
                 .build();
     }
 }
