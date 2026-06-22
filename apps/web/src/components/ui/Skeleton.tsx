@@ -2,7 +2,11 @@ import { cn } from '@/utils/cn';
 
 function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn('animate-pulse rounded-lg bg-muted', className)} {...props} />
+    <div
+      aria-hidden="true"
+      className={cn('skeleton-shimmer rounded-lg motion-reduce:animate-none motion-reduce:bg-muted', className)}
+      {...props}
+    />
   );
 }
 

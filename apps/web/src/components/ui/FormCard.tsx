@@ -9,10 +9,10 @@ interface FormCardProps {
 
 export function FormCard({ children, footer, className }: FormCardProps) {
   return (
-    <div className={cn('rounded-2xl border border-border bg-card shadow-sm', className)}>
+    <div className={cn('rounded-2xl border border-border bg-card shadow-sm overflow-hidden', className)}>
       <div className="p-6 space-y-5">{children}</div>
       {footer && (
-        <div className="px-6 py-4 bg-muted/50 border-t border-border rounded-b-2xl flex justify-end gap-3">
+        <div className="px-6 py-4 bg-muted/40 border-t border-border flex items-center justify-end gap-2.5">
           {footer}
         </div>
       )}
