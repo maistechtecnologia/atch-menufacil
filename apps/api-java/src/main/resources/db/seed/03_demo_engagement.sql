@@ -11,6 +11,10 @@
 -- já executados (produtos, clientes e pedidos do pizza-express presentes).
 --
 -- Re-runnable: limpa registros deste tenant antes de inserir (FK-safe).
+--
+-- Schema source-of-truth: Spring @Entity classes (Hibernate ddl-auto: update).
+-- Todas as tabelas herdam BaseEntity → id, tenant_id, version, created_at
+-- (NOT NULL), updated_at (NOT NULL), deleted_at (nullable).
 -- =============================================================================
 
 -- ── 0. Resolve tenant e configura RLS ─────────────────────────────────────────
@@ -62,10 +66,11 @@ WHERE tenant_id = (SELECT id FROM tenants WHERE slug = 'pizza-express');
 
 -- =============================================================================
 -- 2. COUPONS (~8 cupons)
--- Colunas (Spring model): id, tenant_id, version, created_at, updated_at,
---   deleted_at, code, discount_type (varchar: 'percent'/'fixed'),
---   discount_value, min_order_value, max_uses, current_uses, valid_from,
---   valid_to, is_active
+-- Entity: Coupon extends BaseEntity
+-- Columns: id, tenant_id, version, created_at (NN), updated_at (NN), deleted_at,
+--   code (NN unique), discount_type (NN), discount_value (NN),
+--   min_order_value, max_uses, current_uses (NN), valid_from, valid_to,
+--   is_active (NN) — field: active, @Column(name="is_active")
 -- =============================================================================
 INSERT INTO coupons (
     id, tenant_id, version, created_at, updated_at,
@@ -103,10 +108,10 @@ WHERE t.slug = 'pizza-express';
 
 -- =============================================================================
 -- 3. PROMOTIONS (~4 promoções)
--- Colunas: id, tenant_id, version, created_at, updated_at, deleted_at,
---   name, description, type (varchar), rules (jsonb), schedule (jsonb),
---   discount_type, discount_value, is_active, valid_from, valid_to
--- Tipos de promoção (enum): combo, happy_hour, weekday, buy_x_get_y, discount
+-- Entity: Promotion extends BaseEntity
+-- Columns: id, tenant_id, version, created_at (NN), updated_at (NN), deleted_at,
+--   name (NN), description, type (NN), rules (jsonb), schedule (jsonb),
+--   discount_type (NN), discount_value (NN), is_active (NN), valid_from, valid_to
 -- =============================================================================
 INSERT INTO promotions (
     id, tenant_id, version, created_at, updated_at,
@@ -184,9 +189,10 @@ WHERE t.slug = 'pizza-express';
 
 -- =============================================================================
 -- 4. REFERRALS (~30 indicações entre clientes seedados)
--- Colunas: id, tenant_id, version, created_at, updated_at, deleted_at,
---   referrer_id, referred_id, code (varchar 8 UNIQUE), reward_given, points_awarded
--- Estratégia: usar ROW_NUMBER sobre clientes para associar pares distintos
+-- Entity: Referral extends BaseEntity
+-- Columns: id, tenant_id, version, created_at (NN), updated_at (NN), deleted_at,
+--   referrer_id (NN), referred_id, code (NN unique length=8), reward_given (NN),
+--   points_awarded (NN)
 -- =============================================================================
 INSERT INTO referrals (
     id, tenant_id, version, created_at, updated_at,
@@ -228,9 +234,11 @@ FROM referral_pairs rp;
 
 -- =============================================================================
 -- 5. LOYALTY TIERS (Bronze / Prata / Ouro)
--- Tabela criada em V12 com colunas JSONB para benefits.
--- Colunas: id, tenant_id, version, created_at, updated_at, deleted_at,
---   name, min_points, multiplier, benefits (jsonb), icon, color, sort_order
+-- Entity: LoyaltyTier extends BaseEntity
+-- Columns: id, tenant_id, version, created_at (NN), updated_at (NN), deleted_at,
+--   name (NN length=120), min_points (NN), multiplier (NN precision=5,scale=2),
+--   benefits (jsonb NN), icon (NN length=60), color (NN length=20),
+--   sort_order (NN)
 -- =============================================================================
 INSERT INTO loyalty_tiers (
     id, tenant_id, version, created_at, updated_at,
@@ -259,19 +267,23 @@ WHERE t.slug = 'pizza-express';
 
 -- =============================================================================
 -- 6. LOYALTY REWARDS (recompensas resgatáveis)
--- Colunas (TypeORM entity): tenant_id, name, description, points_required,
---   reward_type (discount_percent / discount_fixed / free_product),
---   reward_value, is_active, max_redemptions_per_customer, cooldown_hours,
---   expiration_hours, created_at, updated_at
+-- Entity: LoyaltyReward extends BaseEntity
+-- Columns: id, tenant_id, version, created_at (NN), updated_at (NN), deleted_at,
+--   name (NN), description, points_required (NN), reward_type (NN),
+--   reward_value (precision=10,scale=2), product_id (uuid nullable),
+--   is_active (NN), cooldown_hours, expiration_hours,
+--   max_redemptions_per_customer
+-- NOTE: no "used_at" or "coupon_code" on this entity.
 -- =============================================================================
 INSERT INTO loyalty_rewards (
-    id, tenant_id, created_at, updated_at,
+    id, tenant_id, version, created_at, updated_at,
     name, description, points_required, reward_type, reward_value,
     is_active, max_redemptions_per_customer, cooldown_hours, expiration_hours
 )
 SELECT
     gen_random_uuid(),
     t.id,
+    0,
     NOW() AT TIME ZONE 'UTC',
     NOW() AT TIME ZONE 'UTC',
     lr.name,
@@ -295,13 +307,15 @@ WHERE t.slug = 'pizza-express';
 
 -- =============================================================================
 -- 7. LOYALTY REDEMPTIONS (~20 resgates de clientes)
--- Colunas (TypeORM entity): tenant_id, customer_id, reward_id, points_spent,
---   coupon_code, status, expires_at, used_at, created_at
+-- Entity: LoyaltyRedemption extends BaseEntity
+-- Columns: id, tenant_id, version, created_at (NN), updated_at (NN), deleted_at,
+--   customer_id (NN), reward_id (NN), points_spent (NN), status (NN),
+--   expires_at (nullable)
+-- REMOVED (not on entity): coupon_code, used_at
 -- =============================================================================
 INSERT INTO loyalty_redemptions (
-    id, tenant_id, created_at,
-    customer_id, reward_id, points_spent,
-    coupon_code, status, expires_at, used_at
+    id, tenant_id, version, created_at, updated_at,
+    customer_id, reward_id, points_spent, status, expires_at
 )
 WITH tenant AS (
     SELECT id FROM tenants WHERE slug = 'pizza-express'
@@ -326,31 +340,32 @@ reward_count AS (
 SELECT
     gen_random_uuid(),
     (SELECT id FROM tenant),
+    0,
+    NOW() AT TIME ZONE 'UTC' - (rc.rn * INTERVAL '3 days'),
     NOW() AT TIME ZONE 'UTC' - (rc.rn * INTERVAL '3 days'),
     rc.id,
     rr.id,
     rr.points_required,
-    -- cupom gerado pseudo-randomicamente
-    'LYL' || UPPER(SUBSTRING(MD5(rc.id::text || rr.id::text) FROM 1 FOR 5)),
     CASE
         WHEN rc.rn <= 12 THEN 'used'
         WHEN rc.rn <= 17 THEN 'pending'
         ELSE 'expired'
     END,
-    NOW() AT TIME ZONE 'UTC' + INTERVAL '72 hours',
-    CASE WHEN rc.rn <= 12 THEN NOW() AT TIME ZONE 'UTC' - (rc.rn * INTERVAL '1 day') ELSE NULL END
+    NOW() AT TIME ZONE 'UTC' + INTERVAL '72 hours'
 FROM ranked_customers rc
 JOIN ranked_rewards rr ON rr.rn = ((rc.rn - 1) % (SELECT cnt FROM reward_count)::int) + 1;
 
 -- =============================================================================
 -- 8. REVIEWS (~50 avaliações referenciando customers + orders do seed)
--- Colunas (TypeORM entity): order_id, customer_id, rating, comment, reply,
---   replied_at, tenant_id, created_at
--- Nota: a tabela reviews NOT tem version/updated_at/deleted_at na entidade
---   TypeORM (só created_at). Inserimos somente as colunas presentes.
+-- Entity: Review extends BaseEntity
+-- Columns: id, tenant_id, version, created_at (NN), updated_at (NN), deleted_at,
+--   order_id (NN), customer_id (NN), rating (NN), comment, reply, replied_at
+-- NOTE: Review DOES extend BaseEntity → must include version + updated_at.
+--   Previous seed comment claiming it lacked version/updated_at was wrong
+--   (was based on TypeORM assumption, not the Spring entity).
 -- =============================================================================
 INSERT INTO reviews (
-    id, tenant_id, created_at,
+    id, tenant_id, version, created_at, updated_at,
     order_id, customer_id, rating, comment, reply, replied_at
 )
 WITH tenant AS (
@@ -400,6 +415,8 @@ review_data AS (
 SELECT
     gen_random_uuid(),
     (SELECT id FROM tenant),
+    0,
+    NOW() AT TIME ZONE 'UTC' - (rd.rn * INTERVAL '1 day') - (rd.rn % 12 * INTERVAL '1 hour'),
     NOW() AT TIME ZONE 'UTC' - (rd.rn * INTERVAL '1 day') - (rd.rn % 12 * INTERVAL '1 hour'),
     rd.order_id,
     rd.customer_id,
@@ -411,17 +428,21 @@ FROM review_data rd;
 
 -- =============================================================================
 -- 9. WALLETS + WALLET_TRANSACTIONS (~15 clientes)
--- wallet: customer_id, balance, tenant_id
--- wallet_transaction: wallet_id, type (credit/debit), amount, description,
---   order_id, tenant_id
--- Implementado em dois passos para simplicidade e segurança.
+-- Entity: Wallet extends BaseEntity
+--   Columns: id, tenant_id, version, created_at (NN), updated_at (NN), deleted_at,
+--   customer_id (NN), balance (NN precision=10,scale=2)
+-- Entity: WalletTransaction extends BaseEntity
+--   Columns: id, tenant_id, version, created_at (NN), updated_at (NN), deleted_at,
+--   wallet_id (NN), type (NN), amount (NN precision=10,scale=2),
+--   description, order_id (uuid nullable)
 -- =============================================================================
 
 -- 9a. Wallets
-INSERT INTO wallets (id, tenant_id, created_at, updated_at, customer_id, balance)
+INSERT INTO wallets (id, tenant_id, version, created_at, updated_at, customer_id, balance)
 SELECT
     gen_random_uuid(),
     (SELECT id FROM tenants WHERE slug = 'pizza-express'),
+    0,
     NOW() AT TIME ZONE 'UTC' - (wc.rn * INTERVAL '5 days'),
     NOW() AT TIME ZONE 'UTC',
     wc.customer_id,
@@ -437,7 +458,7 @@ FROM (
 
 -- 9b. Wallet transactions (créditos de cashback e débitos)
 INSERT INTO wallet_transactions (
-    id, tenant_id, created_at, wallet_id, type, amount, description, order_id
+    id, tenant_id, version, created_at, updated_at, wallet_id, type, amount, description, order_id
 )
 WITH tenant AS (
     SELECT id FROM tenants WHERE slug = 'pizza-express'
@@ -461,6 +482,8 @@ customer_orders AS (
 SELECT
     gen_random_uuid(),
     (SELECT id FROM tenant),
+    0,
+    NOW() AT TIME ZONE 'UTC' - (wl.wrn * INTERVAL '3 days'),
     NOW() AT TIME ZONE 'UTC' - (wl.wrn * INTERVAL '3 days'),
     wl.wallet_id,
     'credit',
@@ -476,6 +499,8 @@ UNION ALL
 SELECT
     gen_random_uuid(),
     (SELECT id FROM tenant),
+    0,
+    NOW() AT TIME ZONE 'UTC' - (wl.wrn * INTERVAL '6 days'),
     NOW() AT TIME ZONE 'UTC' - (wl.wrn * INTERVAL '6 days'),
     wl.wallet_id,
     'credit',
@@ -491,6 +516,8 @@ UNION ALL
 SELECT
     gen_random_uuid(),
     (SELECT id FROM tenant),
+    0,
+    NOW() AT TIME ZONE 'UTC' - (wl.wrn * INTERVAL '1 day'),
     NOW() AT TIME ZONE 'UTC' - (wl.wrn * INTERVAL '1 day'),
     wl.wallet_id,
     'debit',
