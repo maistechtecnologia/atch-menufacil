@@ -7,7 +7,7 @@ export const superAdminApi = baseApi.injectEndpoints({
       { user: any; access_token: string; refresh_token: string },
       { email: string; password: string }
     >({
-      query: (body) => ({ url: '/auth/super-admin/login', method: 'POST', data: body }),
+      query: (body) => ({ url: '/auth/admin/login', method: 'POST', data: body }),
     }),
 
     // Dashboard
