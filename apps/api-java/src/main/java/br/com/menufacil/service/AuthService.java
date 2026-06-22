@@ -97,13 +97,13 @@ public class AuthService {
                             .id(user.getId().toString())
                             .name(user.getName())
                             .email(user.getEmail())
-                            .system_role(user.getSystemRole().name())
+                            .systemRole(user.getSystemRole().name())
                             .role(user.getSystemRole().name())
-                            .tenant_id(null)
+                            .tenantId(null)
                             .build())
-                    .access_token(accessToken)
-                    .refresh_token(refreshToken)
-                    .tenant_slug("")
+                    .accessToken(accessToken)
+                    .refreshToken(refreshToken)
+                    .tenantSlug("")
                     .modules(List.of())
                     .permissions(List.of())
                     .plan(null)
@@ -224,13 +224,13 @@ public class AuthService {
                         .id(user.getId().toString())
                         .name(user.getName())
                         .email(user.getEmail())
-                        .system_role(user.getSystemRole().name())
+                        .systemRole(user.getSystemRole().name())
                         .role(user.getSystemRole().name())
-                        .tenant_id(tenant.getId().toString())
+                        .tenantId(tenant.getId().toString())
                         .build())
-                .access_token(accessToken)
-                .refresh_token(refreshToken)
-                .tenant_slug(tenant.getSlug())
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .tenantSlug(tenant.getSlug())
                 .modules(modules)
                 .permissions(permissions)
                 .plan(planData)
@@ -721,30 +721,39 @@ public class AuthService {
                     String key = m.toString().trim().toLowerCase();
                     normalized.add(key);
                     // Mapeamentos singular <-> plural
-                    if (key.equals("product") || key.equals("products")) {
-                        normalized.add("product");
-                        normalized.add("products");
-                    } else if (key.equals("category") || key.equals("categories")) {
-                        normalized.add("category");
-                        normalized.add("categories");
-                    } else if (key.equals("order") || key.equals("orders")) {
-                        normalized.add("order");
-                        normalized.add("orders");
-                    } else if (key.equals("customer") || key.equals("customers")) {
-                        normalized.add("customer");
-                        normalized.add("customers");
-                    } else if (key.equals("coupon") || key.equals("coupons")) {
-                        normalized.add("coupon");
-                        normalized.add("coupons");
-                    } else if (key.equals("report") || key.equals("reports")) {
-                        normalized.add("report");
-                        normalized.add("reports");
-                    } else if (key.equals("delivery") || key.equals("deliveries")) {
-                        normalized.add("delivery");
-                        normalized.add("deliveries");
-                    } else if (key.equals("loyalty") || key.equals("loyalties")) {
-                        normalized.add("loyalty");
-                        normalized.add("loyalties");
+                    switch (key) {
+                        case "product", "products" -> {
+                            normalized.add("product");
+                            normalized.add("products");
+                        }
+                        case "category", "categories" -> {
+                            normalized.add("category");
+                            normalized.add("categories");
+                        }
+                        case "order", "orders" -> {
+                            normalized.add("order");
+                            normalized.add("orders");
+                        }
+                        case "customer", "customers" -> {
+                            normalized.add("customer");
+                            normalized.add("customers");
+                        }
+                        case "coupon", "coupons" -> {
+                            normalized.add("coupon");
+                            normalized.add("coupons");
+                        }
+                        case "report", "reports" -> {
+                            normalized.add("report");
+                            normalized.add("reports");
+                        }
+                        case "delivery", "deliveries" -> {
+                            normalized.add("delivery");
+                            normalized.add("deliveries");
+                        }
+                        case "loyalty", "loyalties" -> {
+                            normalized.add("loyalty");
+                            normalized.add("loyalties");
+                        }
                     }
                 }
             }
