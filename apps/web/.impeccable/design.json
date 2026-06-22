@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-06-21T00:00:00.000Z",
+  "title": "Design System: MenuFacil",
+  "extensions": {
+    "colorMeta": {
+      "primary": { "role": "primary", "displayName": "Service Orange", "canonical": "#FF6B35", "tonalRamp": ["#7A2D15", "#99371A", "#BF4520", "#E55A2B", "#FF6B35", "#FF8A5C", "#FFC5A8", "#FFE4D4", "#FFF3ED"] },
+      "secondary-ink": { "role": "secondary", "displayName": "Slate Ink", "canonical": "#2D3436", "tonalRamp": ["#16191A", "#1F2324", "#2D3436", "#454D4F", "#5E686B", "#7C878A", "#A3ABAD", "#CBD0D1", "#E8EAEB"] },
+      "accent-gold": { "role": "tertiary", "displayName": "Appetite Gold", "canonical": "#FDCB6E", "tonalRamp": ["#5C4410", "#7D5C16", "#A6791D", "#D29A2C", "#FDCB6E", "#FED890", "#FEE3AE", "#FFEECB", "#FFF7E6"] },
+      "background": { "role": "neutral", "displayName": "Canvas", "canonical": "#FAFAFA", "tonalRamp": ["#0A0E1A", "#1F242E", "#3A4150", "#5A6372", "#8A929E", "#B5BCC4", "#D7DBDF", "#EDEFF1", "#FAFAFA"] },
+      "muted-foreground": { "role": "neutral", "displayName": "Muted Ink", "canonical": "#6B7280", "tonalRamp": ["#1F2937", "#374151", "#4B5563", "#6B7280", "#9CA3AF", "#C4C8CF", "#D9DCE1", "#E9EBEE", "#F4F5F6"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Page titles and largest headings." },
+      "headline": { "displayName": "Headline", "purpose": "Section headings, page-header titles." },
+      "title": { "displayName": "Title", "purpose": "Card titles and panel headers." },
+      "body": { "displayName": "Body", "purpose": "Default text; cap prose at 65-75ch." },
+      "label": { "displayName": "Label", "purpose": "Form labels, button text, nav items." }
+    },
+    "shadows": [
+      { "name": "resting", "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)", "purpose": "Cards and panels at rest, paired with a hairline border." },
+      { "name": "lift", "value": "0 4px 6px -1px rgb(0 0 0 / 0.1)", "purpose": "Interactive cards on hover via transition-shadow." }
+    ],
+    "motion": [
+      { "name": "ease-standard", "value": "cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Default easing for state transitions (200ms)." },
+      { "name": "press", "value": "scale(0.98)", "purpose": "Active-state press feedback on buttons." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main call to action — orange fill, white text, tactile press feedback.",
+      "html": "<button class=\"ds-btn-primary\">Adicionar ao carrinho</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: 2.5rem; padding: 0 1rem; background: #FF6B35; color: #fff; font-family: Inter, system-ui, sans-serif; font-size: 0.875rem; font-weight: 600; border: none; border-radius: 0.75rem; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); cursor: pointer; transition: all 0.2s cubic-bezier(0.4,0,0.2,1); } .ds-btn-primary:hover { background: #E55A2B; } .ds-btn-primary:active { transform: scale(0.98); } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #FF6B35; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary action — bordered, fills with accent on hover.",
+      "html": "<button class=\"ds-btn-outline\">Cancelar</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: 2.5rem; padding: 0 1rem; background: #FAFAFA; color: #0A0E1A; font-family: Inter, system-ui, sans-serif; font-size: 0.875rem; font-weight: 600; border: 1px solid #E5E8EB; border-radius: 0.75rem; cursor: pointer; transition: all 0.2s cubic-bezier(0.4,0,0.2,1); } .ds-btn-outline:hover { background: #F1F3F5; } .ds-btn-outline:active { transform: scale(0.98); } .ds-btn-outline:focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #FF6B35; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Surface container — flat at rest, lifts on hover (storefront).",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">Pizza Margherita</div><div class=\"ds-card-desc\">Molho de tomate, mussarela, manjericão fresco</div></div>",
+      "css": ".ds-card { background: #fff; color: #0A0E1A; border: 1px solid #E5E8EB; border-radius: 1.5rem; padding: 1.5rem; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); transition: box-shadow 0.2s cubic-bezier(0.4,0,0.2,1); font-family: Inter, system-ui, sans-serif; } .ds-card:hover { box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); } .ds-card-title { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; } .ds-card-desc { margin-top: 0.375rem; font-size: 0.875rem; color: #6B7280; line-height: 1.5; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Standard field — hairline border, ring on focus.",
+      "html": "<input class=\"ds-input\" placeholder=\"Buscar no cardápio\" />",
+      "css": ".ds-input { display: flex; width: 100%; height: 2.75rem; padding: 0.75rem 1rem; background: #FAFAFA; color: #0A0E1A; font-family: Inter, system-ui, sans-serif; font-size: 0.875rem; border: 1px solid #E5E8EB; border-radius: 0.75rem; transition: box-shadow 0.2s, border-color 0.2s; } .ds-input::placeholder { color: #6B7280; } .ds-input:focus-visible { outline: none; border-color: transparent; box-shadow: 0 0 0 2px #FF6B35; }"
+    },
+    {
+      "name": "Badge",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "Status pill — tinted background, saturated text.",
+      "html": "<span class=\"ds-badge ds-badge-success\">Pago</span>",
+      "css": ".ds-badge { display: inline-flex; align-items: center; padding: 0.125rem 0.625rem; font-family: Inter, system-ui, sans-serif; font-size: 0.75rem; font-weight: 500; border-radius: 9999px; border: 1px solid transparent; } .ds-badge-success { background: rgb(16 185 129 / 0.15); color: #047857; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Warm Service Counter",
+    "overview": "MenuFacil is hospitality made digital. The same system serves two people at once: the diner, who should feel invited and cared for, and the operator, who needs to move fast and never second-guess a control during a rush. The signature orange (#FF6B35) carries appetite and warmth; structure, restraint, and earned familiarity carry the trust. The tool disappears into the task — quietly dense and calm in the admin, appetizing and reassuring on the storefront. It is multi-tenant by construction: customer-facing surfaces theme through var(--tenant-primary), while the admin keeps a consistent MenuFacil identity.",
+    "keyCharacteristics": [
+      "Warm orange accent on a clean neutral canvas — never a cream/sand body.",
+      "One typeface (Inter) doing all the work; weight and size carry hierarchy.",
+      "Confident, tactile components with real press feedback and full state coverage.",
+      "Flat at rest; soft shadow only as a response to state.",
+      "Dual posture: appetizing for diners, dense and fast for operators."
+    ],
+    "rules": [
+      { "name": "The Clean Counter Rule", "body": "The body background is a true neutral off-white (#FAFAFA), never a warm cream/sand/parchment. Warmth is carried by the orange accent, food imagery, and type — never by tinting the canvas.", "section": "colors" },
+      { "name": "The Tenant Variable Rule", "body": "On any customer-facing surface, brand color comes from var(--tenant-primary). Hardcoding #FF6B35 into a storefront component breaks multi-tenant theming.", "section": "colors" },
+      { "name": "The Fixed-Scale Rule", "body": "Type sizes are a fixed rem scale, not clamp(). Product UI is viewed at consistent DPI; a heading that shrinks inside a sidebar looks worse.", "section": "typography" },
+      { "name": "The Flat-By-Default Rule", "body": "A surface is flat at rest. A resting shadow heavier than shadow-sm means it's floating (modal, dropdown) or it's wrong.", "section": "elevation" },
+      { "name": "The No Ghost-Card Rule", "body": "Never pair a 1px border with a wide soft drop shadow (blur >= 16px) on the same element as decoration. Pick one.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep the body background a true neutral off-white (#FAFAFA); carry warmth through the orange accent, type, and food imagery.",
+      "Do use var(--tenant-primary) on every customer-facing surface so multi-tenant theming works.",
+      "Do ship every interactive component with all states: default, hover, focus-visible, active, disabled, loading, error.",
+      "Do keep one consistent component vocabulary across admin and storefront.",
+      "Do use skeleton shimmer for loading and empty states that teach the interface.",
+      "Do cap card radius at rounded-2xl (24px) and button radius at rounded-xl (12px).",
+      "Do keep display letter-spacing at -0.02em; never tighter."
+    ],
+    "donts": [
+      "Don't make it look like a cluttered legacy POS — dated, gray, dense enterprise restaurant software.",
+      "Don't ship the generic AI/SaaS template: identical card grids, gradient-text heroes, hero-metric clichés, or a tiny uppercase tracked eyebrow above every section.",
+      "Don't over-design into gimmicky, toy-like, or overly cute UI that undermines operator trust mid-service.",
+      "Don't go cold and corporate — sterile enterprise with no warmth or hospitality character.",
+      "Don't tint the canvas warm into cream/sand/parchment. Off-white at near-zero chroma only.",
+      "Don't use gradient text, decorative glassmorphism, or colored side-stripe borders > 1px.",
+      "Don't nest cards, or pair a 1px border with a wide soft drop shadow on the same element.",
+      "Don't hardcode #FF6B35 into storefront components — it breaks tenant theming."
+    ]
+  }
+}
