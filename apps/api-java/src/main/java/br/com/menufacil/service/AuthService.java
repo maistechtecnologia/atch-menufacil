@@ -661,6 +661,7 @@ public class AuthService {
         return RefreshTokenResponse.builder()
                 .accessToken(newAccessToken)
                 .refreshToken(newRefreshToken)
+                .subjectType(JwtService.SUBJECT_TYPE_ADMIN)
                 .build();
     }
 
@@ -705,6 +706,7 @@ public class AuthService {
         return RefreshTokenResponse.builder()
                 .accessToken(newAccessToken)
                 .refreshToken(newRefreshToken)
+                .subjectType(JwtService.SUBJECT_TYPE_CUSTOMER)
                 .build();
     }
 
