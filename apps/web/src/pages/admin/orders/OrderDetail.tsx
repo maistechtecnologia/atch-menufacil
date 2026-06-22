@@ -72,6 +72,16 @@ const STATUS_CONFIG: Record<
     icon: <Check className="w-3 h-3" />,
     variant: 'success',
   },
+  picked_up: {
+    label: 'Retirado',
+    icon: <Check className="w-3 h-3" />,
+    variant: 'success',
+  },
+  served: {
+    label: 'Servido',
+    icon: <Check className="w-3 h-3" />,
+    variant: 'success',
+  },
   cancelled: {
     label: 'Cancelado',
     icon: <XCircle className="w-3 h-3" />,
@@ -91,7 +101,14 @@ const STATUS_FLOW_PICKUP: Record<string, string> = {
   pending: 'confirmed',
   confirmed: 'preparing',
   preparing: 'ready',
-  ready: 'delivered',
+  ready: 'picked_up',
+};
+
+const STATUS_FLOW_DINE_IN: Record<string, string> = {
+  pending: 'confirmed',
+  confirmed: 'preparing',
+  preparing: 'ready',
+  ready: 'served',
 };
 
 const ORDER_TYPE_LABELS: Record<string, string> = {
@@ -138,7 +155,15 @@ const PICKUP_STEPS: StepDef[] = [
   { status: 'confirmed', label: 'Confirmado',      description: 'O restaurante aceitou o pedido',       Icon: Check,        timestampKey: 'confirmedAt' },
   { status: 'preparing', label: 'Em preparo',      description: 'O pedido está sendo preparado',        Icon: ChefHat,      timestampKey: 'preparingAt' },
   { status: 'ready',     label: 'Pronto',          description: 'Aguardando retirada',                  Icon: Package,      timestampKey: 'readyAt' },
-  { status: 'delivered', label: 'Finalizado',      description: 'Pedido retirado com sucesso',          Icon: CheckCircle2, timestampKey: 'deliveredAt' },
+  { status: 'picked_up', label: 'Retirado',        description: 'Pedido retirado com sucesso',          Icon: CheckCircle2, timestampKey: 'deliveredAt' },
+];
+
+const DINE_IN_STEPS: StepDef[] = [
+  { status: 'pending',   label: 'Pedido recebido', description: 'Aguardando confirmação do restaurante', Icon: Clock,        timestampKey: 'createdAt' },
+  { status: 'confirmed', label: 'Confirmado',      description: 'O restaurante aceitou o pedido',       Icon: Check,        timestampKey: 'confirmedAt' },
+  { status: 'preparing', label: 'Em preparo',      description: 'O pedido está sendo preparado',        Icon: ChefHat,      timestampKey: 'preparingAt' },
+  { status: 'ready',     label: 'Pronto',          description: 'Pronto para servir',                   Icon: Package,      timestampKey: 'readyAt' },
+  { status: 'served',    label: 'Servido',         description: 'Pedido servido com sucesso',           Icon: CheckCircle2, timestampKey: 'deliveredAt' },
 ];
 
 function getStepIndex(steps: StepDef[], status: string) {
@@ -148,7 +173,11 @@ function getStepIndex(steps: StepDef[], status: string) {
 // ─── Status Stepper ───────────────────────────────────────────────────────────
 
 function StatusStepper({ order, isDeliveryOrder }: { order: any; isDeliveryOrder: boolean }) {
-  const steps = isDeliveryOrder ? DELIVERY_STEPS : PICKUP_STEPS;
+  const steps = isDeliveryOrder
+    ? DELIVERY_STEPS
+    : order.orderType === 'dine_in'
+      ? DINE_IN_STEPS
+      : PICKUP_STEPS;
   const isCancelled = order.status === 'cancelled';
   const currentIndex = isCancelled ? -1 : getStepIndex(steps, order.status);
 
@@ -277,7 +306,11 @@ export default function OrderDetail() {
   if (isLoading || !order) return <DetailPageSkeleton />;
 
   const isDeliveryOrder = !order?.orderType || order?.orderType === 'delivery';
-  const statusFlow = isDeliveryOrder ? STATUS_FLOW : STATUS_FLOW_PICKUP;
+  const statusFlow = isDeliveryOrder
+    ? STATUS_FLOW
+    : order?.orderType === 'dine_in'
+      ? STATUS_FLOW_DINE_IN
+      : STATUS_FLOW_PICKUP;
   const config = STATUS_CONFIG[order.status] || STATUS_CONFIG.pending;
   const nextStatus = statusFlow[order.status];
   const activeDeliveryPersons = deliveryPersons.filter((p: any) => p.isActive);
@@ -340,7 +373,7 @@ export default function OrderDetail() {
                 Marcar como {STATUS_CONFIG[nextStatus]?.label}
               </Button>
             )}
-            {order.status !== 'cancelled' && order.status !== 'delivered' && (
+            {!['cancelled', 'delivered', 'picked_up', 'served'].includes(order.status) && (
               <Button variant="danger" onClick={handleCancel} disabled={isUpdating}>
                 <XCircle className="w-4 h-4" />
                 Cancelar
@@ -378,7 +411,7 @@ export default function OrderDetail() {
                 >
                   {order.status === 'cancelled' ? (
                     <XCircle className="w-5 h-5" />
-                  ) : order.status === 'delivered' ? (
+                  ) : ['delivered', 'picked_up', 'served'].includes(order.status) ? (
                     <CheckCircle2 className="w-5 h-5" />
                   ) : (
                     <ShoppingCart className="w-5 h-5" />
