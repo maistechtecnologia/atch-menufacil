@@ -6,15 +6,17 @@ export function TriggerNode({ data, selected }: NodeProps) {
   return (
     <div
       className={cn(
-        'min-w-[200px] rounded-xl border-2 border-blue-300 bg-blue-50 shadow-sm p-3',
-        selected && 'ring-2 ring-blue-500 ring-offset-2',
+        'min-w-[200px] max-w-[240px] rounded-xl border border-blue-200 bg-blue-50 shadow-sm overflow-hidden',
+        selected && 'ring-2 ring-blue-400 ring-offset-1',
       )}
     >
-      <div className="flex items-center gap-2 mb-1">
-        <Zap className="w-4 h-4 text-blue-600" />
-        <span className="text-xs font-semibold text-blue-700 uppercase">Gatilho</span>
+      <div className="flex items-center gap-2 px-3 py-2 bg-blue-50">
+        <Zap className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+        <span className="text-[10px] font-semibold text-blue-700 uppercase tracking-wide truncate">Gatilho</span>
       </div>
-      <p className="text-sm text-blue-900 font-medium">{data.label as string || 'Trigger'}</p>
+      <div className="px-3 py-2">
+        <p className="text-xs text-foreground/80 truncate">{(data.label as string) || 'Trigger'}</p>
+      </div>
       <Handle type="source" position={Position.Bottom} className="!bg-blue-500 !w-3 !h-3" />
     </div>
   );

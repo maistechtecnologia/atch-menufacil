@@ -3,7 +3,6 @@ import { Send, MessageCircle, ArrowLeft } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { cn } from '@/utils/cn';
 import { formatPhone } from '@/utils/formatPhone';
@@ -17,6 +16,39 @@ import { io } from 'socket.io-client';
 import { env } from '@/config/env';
 
 const WHATSAPP_MESSAGE_NEW = 'whatsapp:message-new';
+
+function getInitials(name: string): string {
+  return (
+    name
+      .split(' ')
+      .slice(0, 2)
+      .map((w) => w[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2) || '?'
+  );
+}
+
+function formatConvTime(dateStr: string): string {
+  const d = new Date(dateStr);
+  const now = new Date();
+  const isToday = d.toDateString() === now.toDateString();
+  return isToday
+    ? d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+}
+
+function SkeletonRow() {
+  return (
+    <div className="animate-pulse flex items-center gap-3 p-4">
+      <div className="w-9 h-9 rounded-full bg-muted shrink-0" />
+      <div className="flex-1 space-y-1.5">
+        <div className="h-3 bg-muted rounded w-3/4" />
+        <div className="h-2.5 bg-muted rounded w-1/2" />
+      </div>
+    </div>
+  );
+}
 
 export default function ConversationsTab() {
   const [selectedConv, setSelectedConv] = useState<{ phone: string; customerName?: string } | null>(null);
@@ -38,7 +70,7 @@ export default function ConversationsTab() {
           <ChatArea phone={selectedConv.phone} customerName={selectedConv.customerName} onBack={() => setSelectedConv(null)} />
         ) : (
           <div className="flex-1 flex items-center justify-center">
-            <EmptyState title="Selecione uma conversa" description="Escolha uma conversa na lista ao lado." />
+            <EmptyState title="Selecione uma conversa" description="Selecione uma conversa para começar a responder seus clientes." />
           </div>
         )}
       </Card>
@@ -49,10 +81,22 @@ export default function ConversationsTab() {
 function ConversationList({ selectedPhone, onSelect }: { selectedPhone: string | null; onSelect: (phone: string) => void }) {
   const { data: conversations, isLoading } = useGetWhatsappConversationsQuery();
 
-  if (isLoading) return <div className="p-4 flex justify-center"><Spinner /></div>;
+  if (isLoading) {
+    return (
+      <div>
+        <SkeletonRow />
+        <SkeletonRow />
+        <SkeletonRow />
+      </div>
+    );
+  }
 
   if (!conversations?.length) {
-    return <div className="p-4"><EmptyState title="Sem conversas" description="As conversas aparecerao aqui." /></div>;
+    return (
+      <div className="p-4">
+        <EmptyState title="Sem conversas" description="As conversas com seus clientes aparecerão aqui." />
+      </div>
+    );
   }
 
   return (
@@ -63,29 +107,45 @@ function ConversationList({ selectedPhone, onSelect }: { selectedPhone: string |
           onClick={() => onSelect(conv.phone)}
           className={cn(
             'w-full text-left p-4 hover:bg-muted transition-colors',
-            selectedPhone === conv.phone && 'bg-primary/5'
+            selectedPhone === conv.phone && 'bg-primary/10 border-l-[3px] border-primary',
           )}
         >
-          <div className="flex items-center justify-between mb-1">
-            <div className="flex flex-col min-w-0">
-              {conv.customer?.name && (
-                <span className="font-medium text-sm text-foreground truncate">{conv.customer.name}</span>
-              )}
-              <span className={cn(
-                'text-sm truncate',
-                conv.customer?.name ? 'text-xs text-muted-foreground' : 'font-medium text-foreground'
-              )}>
-                {formatPhone(conv.phone)}
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+              <span className="text-xs font-semibold text-primary">
+                {getInitials(conv.customer?.name || conv.phone)}
               </span>
             </div>
-            <span className="text-xs text-muted-foreground shrink-0 ml-2">
-              {new Date(conv.lastMessageAt).toLocaleDateString('pt-BR')}
-            </span>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between mb-1">
+                <div className="flex flex-col min-w-0">
+                  {conv.customer?.name && (
+                    <span className="font-medium text-sm text-foreground truncate">{conv.customer.name}</span>
+                  )}
+                  <span
+                    className={cn(
+                      'text-sm truncate',
+                      conv.customer?.name ? 'text-xs text-muted-foreground' : 'font-medium text-foreground',
+                    )}
+                  >
+                    {formatPhone(conv.phone)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                  {conv?.unreadCount > 0 && (
+                    <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
+                  )}
+                  <span className="text-xs text-muted-foreground">
+                    {formatConvTime(conv.lastMessageAt)}
+                  </span>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground truncate">
+                {conv.lastDirection === 'outbound' && 'Você: '}
+                {conv.lastMessage}
+              </p>
+            </div>
           </div>
-          <p className="text-xs text-muted-foreground truncate">
-            {conv.lastDirection === 'outbound' && 'Voce: '}
-            {conv.lastMessage}
-          </p>
         </button>
       ))}
     </div>
@@ -111,7 +171,9 @@ function ChatArea({ phone, customerName, onBack }: { phone: string; customerName
     socket.on(WHATSAPP_MESSAGE_NEW, (msg: any) => {
       if (msg.customerPhone === phone) refetch();
     });
-    return () => { socket.disconnect(); };
+    return () => {
+      socket.disconnect();
+    };
   }, [tenantId, phone, refetch]);
 
   const handleSend = async () => {
@@ -123,10 +185,19 @@ function ChatArea({ phone, customerName, onBack }: { phone: string; customerName
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
   };
 
-  if (isLoading) return <div className="flex-1 flex items-center justify-center"><Spinner /></div>;
+  if (isLoading) {
+    return (
+      <div className="flex-1 flex items-center justify-center">
+        <SkeletonRow />
+      </div>
+    );
+  }
 
   return (
     <>
@@ -135,6 +206,7 @@ function ChatArea({ phone, customerName, onBack }: { phone: string; customerName
           <ArrowLeft className="w-5 h-5" />
         </button>
         <MessageCircle className="w-5 h-5 text-primary" />
+        <div className="w-2.5 h-2.5 rounded-full bg-green-500 shrink-0" />
         <div className="flex flex-col min-w-0">
           <span className="font-medium text-foreground">{customerName || formatPhone(phone)}</span>
           {customerName && (
@@ -150,15 +222,17 @@ function ChatArea({ phone, customerName, onBack }: { phone: string; customerName
             className={cn(
               'max-w-[75%] rounded-2xl px-4 py-2',
               msg.direction === 'outbound'
-                ? 'ml-auto bg-primary text-primary-foreground'
-                : 'mr-auto bg-muted text-foreground'
+                ? 'ml-auto bg-primary text-primary-foreground rounded-br-sm'
+                : 'mr-auto bg-muted text-foreground rounded-bl-sm',
             )}
           >
             <p className="text-sm">{msg.content}</p>
-            <p className={cn(
-              'text-xs mt-1',
-              msg.direction === 'outbound' ? 'text-primary-foreground/70' : 'text-muted-foreground'
-            )}>
+            <p
+              className={cn(
+                'text-xs mt-1',
+                msg.direction === 'outbound' ? 'text-primary-foreground/70' : 'text-muted-foreground',
+              )}
+            >
               {new Date(msg.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
             </p>
           </div>
@@ -175,9 +249,11 @@ function ChatArea({ phone, customerName, onBack }: { phone: string; customerName
             placeholder="Digite sua mensagem..."
             className="flex-1"
           />
-          <Button onClick={handleSend} disabled={!inputValue.trim() || sending} loading={sending}>
-            <Send className="w-4 h-4" />
-          </Button>
+          <div className="shrink-0">
+            <Button onClick={handleSend} disabled={!inputValue.trim() || sending} loading={sending}>
+              <Send className="w-4 h-4" />
+            </Button>
+          </div>
         </div>
       </div>
     </>

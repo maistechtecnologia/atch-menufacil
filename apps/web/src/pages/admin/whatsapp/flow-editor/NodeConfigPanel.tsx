@@ -181,7 +181,7 @@ function SendMenuConfig({ data, updateData }: { data: Record<string, any>; updat
                 <span className="text-xs font-semibold text-muted-foreground">Opcao {index + 1}</span>
                 <button
                   onClick={() => removeOption(index)}
-                  className="text-red-400 hover:text-red-600 transition-colors"
+                  className="text-muted-foreground hover:text-destructive transition-colors"
                 >
                   <Trash2 className="w-3 h-3" />
                 </button>
@@ -514,7 +514,7 @@ export function NodeConfigPanel({ selectedNode, onUpdateNode, onClose, className
       case 'sendMenuLink':
       case 'transferHuman':
         return (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground italic">
             Este componente não possui configurações adicionais.
           </p>
         );
@@ -525,7 +525,7 @@ export function NodeConfigPanel({ selectedNode, onUpdateNode, onClose, className
   };
 
   return (
-    <div className={cn('w-80 bg-white border-l border-border overflow-y-auto', className)}>
+    <div className={cn('w-80 bg-card border-l border-border overflow-y-auto', className)}>
       <div className="flex items-center justify-between p-4 border-b border-border">
         <h3 className="text-sm font-semibold text-foreground">
           {NODE_TITLES[nodeType] || 'Configuracao'}
@@ -537,7 +537,7 @@ export function NodeConfigPanel({ selectedNode, onUpdateNode, onClose, className
           <X className="w-4 h-4" />
         </button>
       </div>
-      <div className="p-4">{renderConfig()}</div>
+      <div className="p-4 space-y-1">{renderConfig()}</div>
     </div>
   );
 }

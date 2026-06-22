@@ -24,6 +24,9 @@ export default function WhatsappPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="WhatsApp" backTo="/admin/settings" />
+      <p className="text-sm text-muted-foreground -mt-2">
+        Gerencie conversas, templates e fluxos automatizados.
+      </p>
       <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
       {activeTab === 'conversas' && <ConversationsTab />}
       {activeTab === 'templates' && <TemplatesTab />}

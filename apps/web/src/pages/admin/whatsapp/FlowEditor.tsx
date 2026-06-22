@@ -279,26 +279,26 @@ export default function FlowEditor() {
   }
 
   return (
-    <div className="h-screen flex flex-col bg-gray-50">
+    <div className="h-screen flex flex-col bg-muted/30">
       {/* Toolbar */}
-      <div className="h-14 border-b border-gray-200 bg-white flex items-center justify-between px-4 shrink-0 z-10">
+      <div className="h-14 border-b border-border bg-card flex items-center justify-between px-4 shrink-0 z-10">
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate('/admin/whatsapp')}
-            className="text-gray-400 hover:text-gray-700 transition-colors p-1 rounded-lg hover:bg-gray-100"
+            className="text-muted-foreground hover:text-foreground transition-colors p-1 rounded-lg hover:bg-muted"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <Input
             value={flowName}
             onChange={(e) => setFlowName(e.target.value)}
-            className="w-64 h-8 text-sm font-medium"
+            className="w-64 h-8 text-sm font-medium border-transparent hover:border-input focus:border-input bg-transparent"
             placeholder="Nome do fluxo"
           />
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-500">Ativo</span>
+            <span className="text-xs text-muted-foreground">Ativo</span>
             <Toggle checked={isActive} onChange={setIsActive} />
           </div>
           <Button variant="outline" size="sm" onClick={handleValidate} loading={isValidating}>
@@ -350,7 +350,7 @@ export default function FlowEditor() {
           {paletteOpen && <NodePalette />}
           <button
             onClick={() => setPaletteOpen((v) => !v)}
-            className="absolute top-2 -right-6 z-10 bg-white border border-gray-200 rounded-r-lg p-1 text-gray-400 hover:text-gray-700 transition-colors shadow-sm"
+            className="absolute top-2 -right-6 z-10 bg-card border border-border rounded-r-lg p-1 text-muted-foreground hover:text-foreground transition-colors shadow-sm"
           >
             {paletteOpen ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
           </button>
@@ -377,7 +377,7 @@ export default function FlowEditor() {
             <Controls />
             <MiniMap
               nodeStrokeWidth={3}
-              className="!bg-white !border !border-gray-200 !rounded-xl !shadow-sm"
+              className="!bg-card !border !border-border !rounded-xl !shadow-sm"
             />
           </ReactFlow>
         </div>

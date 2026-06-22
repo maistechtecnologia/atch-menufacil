@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Toggle } from '@/components/ui/Toggle';
-import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import {
@@ -30,6 +29,18 @@ const TRIGGER_VARIANTS: Record<string, 'default' | 'success' | 'warning' | 'info
   scheduled: 'warning',
   newCustomer: 'default',
 };
+
+function SkeletonFlowRow() {
+  return (
+    <div className="animate-pulse p-4 bg-card rounded-2xl border border-border">
+      <div className="flex items-center gap-2 mb-2">
+        <div className="h-4 bg-muted rounded w-40" />
+        <div className="h-5 bg-muted rounded-full w-20" />
+      </div>
+      <div className="h-3 bg-muted rounded w-20" />
+    </div>
+  );
+}
 
 export default function FlowsTab() {
   const navigate = useNavigate();
@@ -89,8 +100,10 @@ export default function FlowsTab() {
 
   if (isLoading) {
     return (
-      <div className="flex justify-center py-12">
-        <Spinner />
+      <div className="space-y-3">
+        {[0, 1, 2].map((i) => (
+          <SkeletonFlowRow key={i} />
+        ))}
       </div>
     );
   }
@@ -108,12 +121,12 @@ export default function FlowsTab() {
         <EmptyState
           icon={<Workflow className="w-8 h-8" />}
           title="Nenhum fluxo criado"
-          description="Crie fluxos automatizados para interagir com seus clientes via WhatsApp."
+          description="Crie fluxos automatizados de WhatsApp. Um fluxo define quando e como sua loja responde automaticamente para seus clientes."
         />
       ) : (
         <div className="space-y-3">
           {flows.map((flow: any) => (
-            <Card key={flow.id} className="p-4">
+            <Card key={flow.id} className="p-4 hover:shadow-md transition-shadow">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
@@ -127,12 +140,15 @@ export default function FlowsTab() {
                   </p>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  <Toggle
-                    checked={flow.isActive}
-                    onChange={(checked) =>
-                      updateFlow({ id: flow.id, data: { isActive: checked } })
-                    }
-                  />
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-muted-foreground">{flow.isActive ? 'Ativo' : 'Inativo'}</span>
+                    <Toggle
+                      checked={flow.isActive}
+                      onChange={(checked) =>
+                        updateFlow({ id: flow.id, data: { isActive: checked } })
+                      }
+                    />
+                  </div>
                   <button
                     onClick={() => navigate(`/admin/whatsapp/flows/${flow.id}`)}
                     className="text-muted-foreground hover:text-foreground transition-colors"
