@@ -1,157 +1,198 @@
-import { AlertTriangle, Package, TrendingDown, ShoppingCart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { AlertTriangle, TrendingDown, ShoppingCart, Package } from 'lucide-react';
 import { useGetReorderSuggestionsQuery } from '@/api/adminApi';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { cn } from '@/utils/cn';
+import { ListPageSkeleton } from '@/components/ui/Skeleton';
 import { formatPrice } from '@/utils/formatPrice';
+import { cn } from '@/utils/cn';
 
 export default function LowStockAlerts() {
   const navigate = useNavigate();
   const { data: suggestions = [], isLoading } = useGetReorderSuggestionsQuery();
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Spinner />
-      </div>
-    );
-  }
+  if (isLoading) return <ListPageSkeleton />;
+
+  const criticalCount = suggestions.filter((s) => s.currentStock === 0).length;
+  const totalCost = suggestions.reduce((sum, s) => sum + s.estimatedCost, 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 animate-fade-in">
       <PageHeader
-        title="Alertas de Estoque Baixo"
-        description={`${suggestions.length} item(ns) abaixo do estoque mínimo`}
+        title="Alertas de estoque baixo"
+        description={
+          suggestions.length > 0
+            ? `${suggestions.length} item${suggestions.length !== 1 ? 'ns' : ''} abaixo do estoque mínimo`
+            : undefined
+        }
         backTo="/admin/inventory"
       />
 
       {suggestions.length === 0 ? (
-        <EmptyState
-          icon={<Package className="w-12 h-12 text-gray-300" />}
-          title="Estoque em dia!"
-          description="Nenhum item abaixo do estoque mínimo."
-        />
+        <div className="rounded-2xl border border-border bg-card">
+          <EmptyState
+            icon={<Package className="w-6 h-6" />}
+            title="Tudo abastecido!"
+            description="Nenhum item está abaixo do estoque mínimo. Continue assim!"
+          />
+        </div>
       ) : (
         <>
-          {/* Summary Cards */}
+          {/* Summary strip */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Card>
-              <CardContent className="p-4 flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-red-50">
-                  <AlertTriangle className="w-5 h-5 text-red-500" />
-                </div>
-                <div>
-                  <p className="text-xs text-gray-500">Itens Criticos</p>
-                  <p className="text-lg font-bold text-gray-900">
-                    {suggestions.filter((s) => s.currentStock === 0).length}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4 flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-orange-50">
-                  <TrendingDown className="w-5 h-5 text-orange-500" />
-                </div>
-                <div>
-                  <p className="text-xs text-gray-500">Estoque Baixo</p>
-                  <p className="text-lg font-bold text-gray-900">{suggestions.length}</p>
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4 flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-blue-50">
-                  <ShoppingCart className="w-5 h-5 text-blue-500" />
-                </div>
-                <div>
-                  <p className="text-xs text-gray-500">Custo Reposicao</p>
-                  <p className="text-lg font-bold text-gray-900">
-                    {formatPrice(suggestions.reduce((sum, s) => sum + s.estimatedCost, 0))}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+            <div className="rounded-2xl border border-border bg-card shadow-sm px-5 py-4 flex items-center gap-3">
+              <div className="p-2 rounded-xl bg-red-500/10 flex-shrink-0">
+                <AlertTriangle className="w-4 h-4 text-red-500" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Itens zerados</p>
+                <p className="text-lg font-bold text-foreground tabular-nums">
+                  {criticalCount}
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-border bg-card shadow-sm px-5 py-4 flex items-center gap-3">
+              <div className="p-2 rounded-xl bg-amber-500/10 flex-shrink-0">
+                <TrendingDown className="w-4 h-4 text-amber-600" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Estoque baixo</p>
+                <p className="text-lg font-bold text-foreground tabular-nums">
+                  {suggestions.length}
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-border bg-card shadow-sm px-5 py-4 flex items-center gap-3">
+              <div className="p-2 rounded-xl bg-blue-500/10 flex-shrink-0">
+                <ShoppingCart className="w-4 h-4 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Custo de reposição</p>
+                <p className="text-lg font-bold text-foreground tabular-nums">
+                  {formatPrice(totalCost)}
+                </p>
+              </div>
+            </div>
           </div>
 
-          {/* Table */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Sugestoes de Reposicao</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-gray-100 text-left">
-                      <th className="pb-3 font-medium text-gray-500">Item</th>
-                      <th className="pb-3 font-medium text-gray-500 text-center">Qtd Atual</th>
-                      <th className="pb-3 font-medium text-gray-500 text-center">Mínimo</th>
-                      <th className="pb-3 font-medium text-gray-500 text-center">Deficit</th>
-                      <th className="pb-3 font-medium text-gray-500 text-center">Consumo/Dia</th>
-                      <th className="pb-3 font-medium text-gray-500 text-center">Sugestao (7d)</th>
-                      <th className="pb-3 font-medium text-gray-500 text-right">Custo Est.</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {suggestions.map((item) => (
+          {/* Suggestions table */}
+          <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-sm">
+            <div className="px-5 py-3.5 border-b border-border bg-muted/20">
+              <h2 className="text-sm font-semibold text-foreground">
+                Sugestões de reposição
+              </h2>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border bg-muted/10">
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                      Item
+                    </th>
+                    <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                      Atual
+                    </th>
+                    <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                      Mínimo
+                    </th>
+                    <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                      Déficit
+                    </th>
+                    <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                      Consumo/dia
+                    </th>
+                    <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                      Sugestão (7d)
+                    </th>
+                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                      Custo est.
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/60">
+                  {suggestions.map((item) => {
+                    const isOut = item.currentStock === 0;
+                    return (
                       <tr
                         key={item.id}
-                        className="border-b border-gray-50 hover:bg-gray-50 transition-colors cursor-pointer"
+                        className="group hover:bg-muted/40 transition-colors duration-100 cursor-pointer"
                         onClick={() => navigate(`/admin/inventory/${item.id}`)}
                       >
-                        <td className="py-3">
-                          <div className="flex items-center gap-2">
+                        {/* Item name + meta */}
+                        <td className="px-4 py-3.5">
+                          <div className="flex items-center gap-2.5">
                             <div
                               className={cn(
-                                'w-2 h-2 rounded-full',
-                                item.currentStock === 0 ? 'bg-red-500' : 'bg-orange-400',
+                                'w-2 h-2 rounded-full flex-shrink-0',
+                                isOut ? 'bg-red-500' : 'bg-amber-400',
                               )}
                             />
                             <div>
-                              <p className="font-medium text-gray-900">{item.name}</p>
-                              <p className="text-xs text-gray-400">
-                                {item.sku ? `${item.sku} - ` : ''}{item.category || 'Sem categoria'}
-                                {item.supplier ? ` | ${item.supplier}` : ''}
+                              <p className="font-medium text-foreground leading-snug">
+                                {item.name}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {item.sku ? `${item.sku} · ` : ''}
+                                {item.category || 'Sem categoria'}
+                                {item.supplier ? ` · ${item.supplier}` : ''}
                               </p>
                             </div>
                           </div>
                         </td>
-                        <td className="py-3 text-center">
-                          <Badge variant={item.currentStock === 0 ? 'danger' : 'warning'}>
+
+                        {/* Current stock */}
+                        <td className="px-4 py-3.5 text-center">
+                          <Badge variant={isOut ? 'danger' : 'warning'}>
                             {item.currentStock} {item.unit}
                           </Badge>
                         </td>
-                        <td className="py-3 text-center text-gray-600">
+
+                        {/* Min stock */}
+                        <td className="px-4 py-3.5 text-center text-sm text-muted-foreground tabular-nums">
                           {item.minStock} {item.unit}
                         </td>
-                        <td className="py-3 text-center">
-                          <span className="font-medium text-red-600">
+
+                        {/* Deficit */}
+                        <td className="px-4 py-3.5 text-center">
+                          <span className="text-sm font-semibold text-red-600 tabular-nums">
                             -{item.deficit} {item.unit}
                           </span>
                         </td>
-                        <td className="py-3 text-center text-gray-600">
+
+                        {/* Avg daily consumption */}
+                        <td className="px-4 py-3.5 text-center text-sm text-muted-foreground tabular-nums">
                           {item.avgDailyConsumption} {item.unit}
                         </td>
-                        <td className="py-3 text-center">
-                          <span className="font-semibold text-primary">
+
+                        {/* Suggested reorder */}
+                        <td className="px-4 py-3.5 text-center">
+                          <span className="text-sm font-semibold text-primary tabular-nums">
                             {item.suggestedReorder} {item.unit}
                           </span>
                         </td>
-                        <td className="py-3 text-right text-gray-700">
+
+                        {/* Estimated cost */}
+                        <td className="px-4 py-3.5 text-right text-sm text-foreground tabular-nums">
                           {formatPrice(item.estimatedCost)}
                         </td>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </CardContent>
-          </Card>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Footer */}
+            <div className="px-4 py-2.5 border-t border-border/60 bg-muted/20">
+              <span className="text-xs text-muted-foreground">
+                {suggestions.length} item{suggestions.length !== 1 ? 'ns' : ''} abaixo do mínimo
+              </span>
+            </div>
+          </div>
         </>
       )}
     </div>

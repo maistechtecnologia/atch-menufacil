@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   ShoppingCart,
   Clock,
@@ -25,58 +25,54 @@ import { usePermission } from '@/hooks/usePermission';
 import { SearchInput } from '@/components/ui/SearchInput';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { Tabs } from '@/components/ui/Tabs';
 import { ListPageSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { formatPrice } from '@/utils/formatPrice';
 import { formatPhone } from '@/utils/formatPhone';
 import { cn } from '@/utils/cn';
 import { useNotify } from '@/hooks/useNotify';
+import { Link } from 'react-router-dom';
+
+// ─── Status configuration ─────────────────────────────────────────────────────
 
 const STATUS_CONFIG: Record<
   string,
-  { label: string; color: string; icon: React.ReactNode; variant: 'default' | 'success' | 'warning' | 'danger' | 'info' }
+  { label: string; icon: React.ReactNode; variant: 'default' | 'success' | 'warning' | 'danger' | 'info' }
 > = {
   pending: {
     label: 'Pendente',
-    color: 'bg-yellow-100 text-yellow-700',
     icon: <Clock className="w-3 h-3" />,
     variant: 'warning',
   },
   confirmed: {
     label: 'Confirmado',
-    color: 'bg-blue-100 text-blue-700',
     icon: <Check className="w-3 h-3" />,
     variant: 'info',
   },
   preparing: {
     label: 'Preparando',
-    color: 'bg-indigo-100 text-indigo-700',
     icon: <ChefHat className="w-3 h-3" />,
     variant: 'info',
   },
   ready: {
     label: 'Pronto',
-    color: 'bg-green-100 text-green-700',
     icon: <Package className="w-3 h-3" />,
     variant: 'success',
   },
   out_for_delivery: {
     label: 'Em Entrega',
-    color: 'bg-purple-100 text-purple-700',
     icon: <Truck className="w-3 h-3" />,
     variant: 'default',
   },
   delivered: {
     label: 'Entregue',
-    color: 'bg-emerald-100 text-emerald-700',
     icon: <Check className="w-3 h-3" />,
     variant: 'success',
   },
   cancelled: {
     label: 'Cancelado',
-    color: 'bg-red-100 text-red-700',
     icon: <XCircle className="w-3 h-3" />,
     variant: 'danger',
   },
@@ -112,6 +108,10 @@ const STATUS_TABS = [
   { key: 'cancelled', label: 'Cancelados' },
 ];
 
+const BULK_ELIGIBLE_STATUSES = ['pending', 'confirmed', 'preparing', 'ready', 'out_for_delivery'];
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
 function getElapsedTime(order: any): string | null {
   if (order.status === 'delivered' && order.deliveredAt && order.createdAt) {
     const diff = Math.round((new Date(order.deliveredAt).getTime() - new Date(order.createdAt).getTime()) / 60000);
@@ -127,16 +127,217 @@ function getElapsedTime(order: any): string | null {
 }
 
 function getTimeColor(order: any): string {
-  if (order.status === 'delivered') return 'text-green-600';
-  if (!order.createdAt) return 'text-gray-400';
+  if (order.status === 'delivered') return 'text-emerald-600';
+  if (!order.createdAt) return 'text-muted-foreground';
   const diff = Math.round((Date.now() - new Date(order.createdAt).getTime()) / 60000);
   if (diff >= 30) return 'text-red-600';
   if (diff >= 15) return 'text-amber-600';
-  return 'text-gray-500';
+  return 'text-muted-foreground';
 }
 
-// Orders that can be bulk-acted upon (not finished/cancelled)
-const BULK_ELIGIBLE_STATUSES = ['pending', 'confirmed', 'preparing', 'ready', 'out_for_delivery'];
+// ─── Status filter chips ──────────────────────────────────────────────────────
+
+function StatusChips({
+  activeTab,
+  onChange,
+  counts,
+}: {
+  activeTab: string;
+  onChange: (key: string) => void;
+  counts: Record<string, number>;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {STATUS_TABS.map((tab) => {
+        const isActive = activeTab === tab.key;
+        const count = counts[tab.key] ?? 0;
+        return (
+          <button
+            key={tab.key}
+            type="button"
+            onClick={() => onChange(tab.key)}
+            className={cn(
+              'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-150',
+              isActive
+                ? 'bg-primary text-white shadow-sm'
+                : 'bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground',
+            )}
+          >
+            {tab.label}
+            {tab.key !== 'all' && count > 0 && (
+              <span
+                className={cn(
+                  'inline-flex items-center justify-center min-w-[18px] h-[18px] rounded-full text-[10px] font-bold px-1',
+                  isActive ? 'bg-white/20 text-white' : 'bg-border text-muted-foreground',
+                )}
+              >
+                {count}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─── Order row ────────────────────────────────────────────────────────────────
+
+interface OrderRowProps {
+  order: any;
+  isSelected: boolean;
+  isEligible: boolean;
+  isUpdating: boolean;
+  onToggleSelect: (id: string) => void;
+  onAdvanceStatus: (orderId: string, status: string, orderType?: string) => void;
+  onCancel: (orderId: string) => void;
+}
+
+function OrderRow({
+  order,
+  isSelected,
+  isEligible,
+  isUpdating,
+  onToggleSelect,
+  onAdvanceStatus,
+  onCancel,
+}: OrderRowProps) {
+  const config = STATUS_CONFIG[order.status] || STATUS_CONFIG.pending;
+  const flow = getStatusFlow(order.orderType);
+  const nextStatus = flow[order.status];
+  const elapsed = getElapsedTime(order);
+  const timeColor = getTimeColor(order);
+
+  const customerLabel =
+    order.customer?.name ||
+    order.customerName ||
+    (order.orderType === 'dine_in' && order.table ? `Mesa ${order.table.number}` : 'Cliente não informado');
+
+  return (
+    <tr
+      className={cn(
+        'group hover:bg-muted/40 transition-colors duration-100',
+        isSelected && 'bg-primary/5',
+      )}
+    >
+      {/* Checkbox */}
+      <td className="px-3 py-3.5 w-10">
+        {isEligible ? (
+          <button
+            type="button"
+            onClick={() => onToggleSelect(order.id)}
+            className="p-1 rounded text-muted-foreground hover:text-foreground transition-colors"
+          >
+            {isSelected ? (
+              <CheckSquare className="w-4 h-4 text-primary" />
+            ) : (
+              <Square className="w-4 h-4" />
+            )}
+          </button>
+        ) : (
+          <div className="w-6 h-6" />
+        )}
+      </td>
+
+      {/* Order number */}
+      <td className="px-4 py-3.5">
+        <Link
+          to={`/admin/orders/${order.id}`}
+          className="font-semibold text-sm text-primary hover:underline tabular-nums"
+        >
+          #{order.orderNumber}
+        </Link>
+      </td>
+
+      {/* Customer */}
+      <td className="px-4 py-3.5 text-sm text-foreground">
+        <span className="font-medium">{customerLabel}</span>
+      </td>
+
+      {/* Items count */}
+      <td className="px-4 py-3.5 text-sm text-muted-foreground tabular-nums">
+        {order.items?.length ?? 0} {order.items?.length === 1 ? 'item' : 'itens'}
+      </td>
+
+      {/* Total */}
+      <td className="px-4 py-3.5 text-sm font-semibold text-foreground tabular-nums">
+        {formatPrice(order.total || 0)}
+      </td>
+
+      {/* Status badge */}
+      <td className="px-4 py-3.5">
+        <Badge variant={config.variant}>
+          {config.icon}
+          {config.label}
+        </Badge>
+      </td>
+
+      {/* Elapsed time */}
+      <td className="px-4 py-3.5">
+        {elapsed ? (
+          <span className={cn('text-xs font-semibold flex items-center gap-1', timeColor)}>
+            <Timer className="w-3 h-3 shrink-0" />
+            {elapsed}
+          </span>
+        ) : (
+          <span className="text-xs text-muted-foreground">—</span>
+        )}
+      </td>
+
+      {/* Date */}
+      <td className="px-4 py-3.5 text-xs text-muted-foreground tabular-nums">
+        {order.createdAt
+          ? new Date(order.createdAt).toLocaleDateString('pt-BR', {
+              day: '2-digit',
+              month: '2-digit',
+              year: '2-digit',
+              hour: '2-digit',
+              minute: '2-digit',
+            })
+          : '—'}
+      </td>
+
+      {/* Row actions */}
+      <td className="px-4 py-3.5">
+        <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-100">
+          {nextStatus && order.status !== 'cancelled' && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => onAdvanceStatus(order.id, order.status, order.orderType)}
+              disabled={isUpdating}
+              className="text-xs"
+            >
+              {order.status === 'pending' ? (
+                <>
+                  <ShoppingCart className="w-3 h-3" />
+                  Ver pedido
+                </>
+              ) : (
+                <>
+                  {STATUS_CONFIG[nextStatus]?.icon}
+                  {STATUS_CONFIG[nextStatus]?.label}
+                </>
+              )}
+            </Button>
+          )}
+          {order.status !== 'cancelled' && order.status !== 'delivered' && (
+            <button
+              onClick={() => onCancel(order.id)}
+              disabled={isUpdating}
+              className="p-2 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors disabled:opacity-50"
+              title="Cancelar pedido"
+            >
+              <XCircle className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+// ─── Main component ───────────────────────────────────────────────────────────
 
 export default function OrderList() {
   const [search, setSearch] = useState('');
@@ -155,14 +356,13 @@ export default function OrderList() {
   const { data: deliveryPersons = [] } = useGetDeliveryPersonsQuery();
   const [bulkOrderStatus, { isLoading: isBulkLoading }] = useBulkOrderStatusMutation();
 
+  // Live timer tick every 30s
   useEffect(() => {
     const interval = setInterval(() => setTick((t) => t + 1), 30000);
     return () => clearInterval(interval);
   }, []);
 
-  const handleRefetch = useCallback(() => {
-    refetch();
-  }, [refetch]);
+  const handleRefetch = useCallback(() => { refetch(); }, [refetch]);
 
   useSocket({
     handlers: {
@@ -173,11 +373,9 @@ export default function OrderList() {
 
   const filtered = useMemo(() => {
     let result = orders;
-
     if (statusFilter !== 'all') {
       result = result.filter((o: any) => o.status === statusFilter);
     }
-
     if (search.trim()) {
       const term = search.toLowerCase();
       result = result.filter(
@@ -186,27 +384,37 @@ export default function OrderList() {
           String(o.orderNumber)?.includes(term),
       );
     }
-
     return result;
   }, [orders, statusFilter, search]);
 
-  // Only eligible orders for bulk actions
-  const eligibleFiltered = useMemo(() => {
-    return filtered.filter((o: any) => BULK_ELIGIBLE_STATUSES.includes(o.status));
-  }, [filtered]);
+  const eligibleFiltered = useMemo(
+    () => filtered.filter((o: any) => BULK_ELIGIBLE_STATUSES.includes(o.status)),
+    [filtered],
+  );
+
+  // Status counts for chips
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    STATUS_TABS.forEach((tab) => {
+      counts[tab.key] = tab.key === 'all'
+        ? orders.length
+        : orders.filter((o: any) => o.status === tab.key).length;
+    });
+    return counts;
+  }, [orders]);
+
+  // ─── Handlers ─────────────────────────────────────────────────────────────
 
   const handleAdvanceStatus = async (orderId: string, currentStatus: string, orderType?: string) => {
     const flow = getStatusFlow(orderType);
     const nextStatus = flow[currentStatus];
     if (!nextStatus) return;
 
-    // If pending, navigate to detail to review the order first
     if (currentStatus === 'pending') {
       navigate(`/admin/orders/${orderId}`);
       return;
     }
 
-    // If ready -> out_for_delivery, require delivery person (only for delivery orders)
     if (nextStatus === 'out_for_delivery') {
       setSelectedDeliveryPerson('');
       setDeliveryModal({ orderId, currentStatus });
@@ -297,42 +505,66 @@ export default function OrderList() {
 
   const allEligibleSelected = eligibleFiltered.length > 0 && selectedIds.length === eligibleFiltered.length;
   const someSelected = selectedIds.length > 0;
+  const isFiltering = !!(search || statusFilter !== 'all');
 
   return (
-    <div className="animate-fade-in">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-foreground">Pedidos</h1>
-      </div>
+    <div className="space-y-5 animate-fade-in">
+      {/* Header */}
+      <PageHeader
+        title="Pedidos"
+        description={
+          orders.length > 0
+            ? `${orders.length} pedido${orders.length !== 1 ? 's' : ''} no total`
+            : undefined
+        }
+      />
 
-      <div className="mb-4">
-        <Tabs tabs={STATUS_TABS} activeTab={statusFilter} onChange={setStatusFilter} />
-      </div>
+      {/* Status filter chips */}
+      <StatusChips
+        activeTab={statusFilter}
+        onChange={setStatusFilter}
+        counts={statusCounts}
+      />
 
-      <div className="mb-6">
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder="Buscar por cliente ou numero do pedido..."
-        />
-      </div>
+      {/* Search */}
+      <SearchInput
+        value={search}
+        onChange={setSearch}
+        placeholder="Buscar por cliente ou número do pedido..."
+        className="max-w-sm"
+      />
 
+      {/* Content */}
       {filtered.length === 0 ? (
-        <EmptyState
-          icon={<ShoppingCart className="w-12 h-12" />}
-          title="Nenhum pedido encontrado"
-          description={
-            search || statusFilter !== 'all'
-              ? 'Tente buscar com outros termos ou altere o filtro.'
-              : 'Ainda nao ha pedidos registrados.'
-          }
-        />
+        <div className="rounded-2xl border border-border bg-card">
+          <EmptyState
+            icon={<ShoppingCart className="w-6 h-6" />}
+            title="Nenhum pedido encontrado"
+            description={
+              isFiltering
+                ? 'Tente outros termos ou limpe os filtros para ver todos os pedidos.'
+                : 'Ainda não há pedidos registrados.'
+            }
+            action={
+              isFiltering ? (
+                <Button
+                  variant="outline"
+                  onClick={() => { setSearch(''); setStatusFilter('all'); }}
+                >
+                  Limpar filtros
+                </Button>
+              ) : undefined
+            }
+          />
+        </div>
       ) : (
-        <div className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden">
+        <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-border">
-                  <th className="w-10 px-3 py-4">
+                <tr className="border-b border-border bg-muted/30">
+                  {/* Select-all */}
+                  <th className="w-10 px-3 py-3">
                     <button
                       type="button"
                       onClick={toggleSelectAll}
@@ -347,197 +579,113 @@ export default function OrderList() {
                       )}
                     </button>
                   </th>
-                  <th className="text-left px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Pedido
                   </th>
-                  <th className="text-left px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Cliente
                   </th>
-                  <th className="text-left px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Itens
                   </th>
-                  <th className="text-left px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Total
                   </th>
-                  <th className="text-left px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Status
                   </th>
-                  <th className="text-left px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Tempo
                   </th>
-                  <th className="text-left px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Data
                   </th>
-                  <th className="text-right px-6 py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Ações
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="divide-y divide-border/60">
                 {filtered.map((order: any) => {
-                  const config = STATUS_CONFIG[order.status] || STATUS_CONFIG.pending;
-                  const flow = getStatusFlow(order.orderType);
-                  const nextStatus = flow[order.status];
                   const isEligible = BULK_ELIGIBLE_STATUSES.includes(order.status);
                   const isSelected = selectedIds.includes(order.id);
-
                   return (
-                    <tr
+                    <OrderRow
                       key={order.id}
-                      className={cn(
-                        'hover:bg-muted/50 transition-colors',
-                        isSelected && 'bg-primary/5',
-                      )}
-                    >
-                      <td className="px-3 py-4 w-10">
-                        {isEligible ? (
-                          <button
-                            type="button"
-                            onClick={() => toggleSelect(order.id)}
-                            className="p-1 rounded text-muted-foreground hover:text-foreground transition-colors"
-                          >
-                            {isSelected ? (
-                              <CheckSquare className="w-4 h-4 text-primary" />
-                            ) : (
-                              <Square className="w-4 h-4" />
-                            )}
-                          </button>
-                        ) : (
-                          <div className="w-6 h-6" />
-                        )}
-                      </td>
-                      <td className="px-6 py-4">
-                        <Link
-                          to={`/admin/orders/${order.id}`}
-                          className="font-medium text-primary hover:underline"
-                        >
-                          #{order.orderNumber}
-                        </Link>
-                      </td>
-                      <td className="px-6 py-4 text-sm text-foreground">
-                        {order.customer?.name || order.customerName || (order.orderType === 'dine_in' && order.table ? `Mesa ${order.table.number}` : 'Cliente nao informado')}
-                      </td>
-                      <td className="px-6 py-4 text-sm text-muted-foreground">
-                        {order.items?.length || 0} item(s)
-                      </td>
-                      <td className="px-6 py-4 text-sm font-medium text-foreground">
-                        {formatPrice(order.total || 0)}
-                      </td>
-                      <td className="px-6 py-4">
-                        <Badge className={config.color}>
-                          {config.icon}
-                          <span className="ml-1">{config.label}</span>
-                        </Badge>
-                      </td>
-                      <td className="px-6 py-4">
-                        {(() => {
-                          const elapsed = getElapsedTime(order);
-                          if (!elapsed) return <span className="text-xs text-muted-foreground">-</span>;
-                          const color = getTimeColor(order);
-                          return (
-                            <span className={`text-xs font-semibold flex items-center gap-1 ${color}`}>
-                              <Timer className="w-3 h-3" />
-                              {elapsed}
-                            </span>
-                          );
-                        })()}
-                      </td>
-                      <td className="px-6 py-4 text-sm text-muted-foreground">
-                        {order.createdAt
-                          ? new Date(order.createdAt).toLocaleDateString('pt-BR', {
-                              day: '2-digit',
-                              month: '2-digit',
-                              year: '2-digit',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })
-                          : '-'}
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center justify-end gap-1">
-                          {nextStatus && order.status !== 'cancelled' && (
-                            <Button
-                              size="sm"
-                              variant={order.status === 'pending' ? 'outline' : 'outline'}
-                              onClick={() => handleAdvanceStatus(order.id, order.status, order.orderType)}
-                              disabled={isUpdating}
-                            >
-                              {order.status === 'pending' ? (
-                                <>
-                                  <ShoppingCart className="w-3 h-3" />
-                                  <span className="ml-1">Ver pedido</span>
-                                </>
-                              ) : (
-                                <>
-                                  {STATUS_CONFIG[nextStatus]?.icon}
-                                  <span className="ml-1">{STATUS_CONFIG[nextStatus]?.label}</span>
-                                </>
-                              )}
-                            </Button>
-                          )}
-                          {order.status !== 'cancelled' && order.status !== 'delivered' && (
-                            <Button
-                              size="sm"
-                              variant="danger"
-                              onClick={() => handleCancel(order.id)}
-                              disabled={isUpdating}
-                            >
-                              <XCircle className="w-3 h-3" />
-                            </Button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
+                      order={order}
+                      isSelected={isSelected}
+                      isEligible={isEligible}
+                      isUpdating={isUpdating}
+                      onToggleSelect={toggleSelect}
+                      onAdvanceStatus={handleAdvanceStatus}
+                      onCancel={handleCancel}
+                    />
                   );
                 })}
               </tbody>
             </table>
+          </div>
+
+          {/* Table footer */}
+          <div className="px-4 py-2.5 border-t border-border/60 bg-muted/20 flex items-center justify-between">
+            <span className="text-xs text-muted-foreground">
+              {filtered.length} pedido{filtered.length !== 1 ? 's' : ''}
+              {isFiltering && orders.length !== filtered.length && (
+                <> de {orders.length} total</>
+              )}
+            </span>
+            {someSelected && (
+              <span className="text-xs text-muted-foreground">
+                {selectedIds.length} selecionado{selectedIds.length !== 1 ? 's' : ''}
+              </span>
+            )}
           </div>
         </div>
       )}
 
       {/* Floating Bulk Action Bar */}
       {someSelected && hasPermission('order:update') && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-2xl bg-gray-900 px-6 py-3 text-white shadow-2xl">
-          <span className="text-sm font-medium whitespace-nowrap">
-            {selectedIds.length} pedido(s) selecionado(s)
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 rounded-2xl bg-gray-900 px-5 py-2.5 text-white shadow-2xl ring-1 ring-white/10">
+          <span className="text-xs font-semibold text-gray-300 whitespace-nowrap pr-1">
+            {selectedIds.length} selecionado{selectedIds.length !== 1 ? 's' : ''}
           </span>
-          <div className="w-px h-6 bg-gray-700" />
+          <div className="w-px h-5 bg-gray-700 mx-1" />
           <Button
             size="sm"
             variant="ghost"
-            className="text-white hover:bg-gray-800"
+            className="text-white hover:bg-gray-800 hover:text-white text-xs"
             onClick={() => handleBulkStatusUpdate('preparing')}
             disabled={isBulkLoading}
           >
-            <ChefHat className="w-4 h-4" />
-            <span className="ml-1">Preparando</span>
+            <ChefHat className="w-3.5 h-3.5" />
+            Preparando
           </Button>
           <Button
             size="sm"
             variant="ghost"
-            className="text-white hover:bg-gray-800"
+            className="text-white hover:bg-gray-800 hover:text-white text-xs"
             onClick={() => handleBulkStatusUpdate('ready')}
             disabled={isBulkLoading}
           >
-            <Package className="w-4 h-4" />
-            <span className="ml-1">Pronto</span>
+            <Package className="w-3.5 h-3.5" />
+            Pronto
           </Button>
           <Button
             size="sm"
             variant="ghost"
-            className="text-red-400 hover:bg-red-900/30 hover:text-red-300"
+            className="text-red-400 hover:bg-red-900/30 hover:text-red-300 text-xs"
             onClick={() => setBulkCancelConfirm(true)}
             disabled={isBulkLoading}
           >
-            <XCircle className="w-4 h-4" />
-            <span className="ml-1">Cancelar</span>
+            <XCircle className="w-3.5 h-3.5" />
+            Cancelar
           </Button>
           <button
             onClick={() => setSelectedIds([])}
-            className="p-1.5 rounded-lg hover:bg-gray-800 transition-colors ml-1"
+            className="ml-1 p-1.5 rounded-lg hover:bg-gray-800 transition-colors text-gray-400 hover:text-white"
+            title="Desmarcar todos"
           >
-            <X className="w-4 h-4" />
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
@@ -553,7 +701,7 @@ export default function OrderList() {
         loading={isBulkLoading}
       />
 
-      {/* Modal: Selecionar Entregador */}
+      {/* Modal: Select Delivery Person */}
       {deliveryModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div className="absolute inset-0 bg-black/50" onClick={() => setDeliveryModal(null)} />
@@ -568,13 +716,13 @@ export default function OrderList() {
             <div className="flex items-center justify-between px-6 py-4 border-b border-border">
               <div className="flex items-center gap-2">
                 <Truck className="w-5 h-5 text-primary" />
-                <h3 className="text-lg font-semibold text-foreground">Selecionar Entregador</h3>
+                <h3 className="text-base font-semibold text-foreground">Selecionar Entregador</h3>
               </div>
               <button
                 onClick={() => setDeliveryModal(null)}
-                className="p-1 hover:bg-muted/50 rounded-lg transition-colors"
+                className="p-1.5 hover:bg-muted/50 rounded-lg transition-colors"
               >
-                <X className="w-5 h-5 text-muted-foreground" />
+                <X className="w-4 h-4 text-muted-foreground" />
               </button>
             </div>
 
@@ -585,7 +733,7 @@ export default function OrderList() {
 
               {activeDeliveryPersons.length === 0 ? (
                 <div className="text-center py-6">
-                  <Truck className="w-10 h-10 text-gray-300 mx-auto mb-2" />
+                  <Truck className="w-10 h-10 text-muted-foreground/20 mx-auto mb-2" />
                   <p className="text-sm text-muted-foreground">Nenhum entregador ativo cadastrado.</p>
                   <Link
                     to="/admin/delivery-persons"
@@ -599,11 +747,12 @@ export default function OrderList() {
                   {activeDeliveryPersons.map((person: any) => (
                     <label
                       key={person.id}
-                      className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all ${
+                      className={cn(
+                        'flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all',
                         selectedDeliveryPerson === person.id
                           ? 'border-primary bg-primary/5'
-                          : 'border-border hover:border-border/80'
-                      }`}
+                          : 'border-border hover:border-primary/40',
+                      )}
                     >
                       <input
                         type="radio"
@@ -613,9 +762,14 @@ export default function OrderList() {
                         onChange={() => setSelectedDeliveryPerson(person.id)}
                         className="sr-only"
                       />
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                        selectedDeliveryPerson === person.id ? 'bg-primary text-white' : 'bg-muted text-muted-foreground'
-                      }`}>
+                      <div
+                        className={cn(
+                          'w-10 h-10 rounded-full flex items-center justify-center transition-colors',
+                          selectedDeliveryPerson === person.id
+                            ? 'bg-primary text-white'
+                            : 'bg-muted text-muted-foreground',
+                        )}
+                      >
                         <Truck className="w-5 h-5" />
                       </div>
                       <div className="flex-1">
@@ -626,7 +780,7 @@ export default function OrderList() {
                         </p>
                       </div>
                       {selectedDeliveryPerson === person.id && (
-                        <Check className="w-5 h-5 text-primary" />
+                        <Check className="w-4 h-4 text-primary" />
                       )}
                     </label>
                   ))}
@@ -634,7 +788,7 @@ export default function OrderList() {
               )}
             </div>
 
-            <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-border bg-muted">
+            <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-border bg-muted/30">
               <Button variant="outline" onClick={() => setDeliveryModal(null)}>
                 Cancelar
               </Button>
@@ -644,7 +798,7 @@ export default function OrderList() {
                 loading={isUpdating}
               >
                 <Truck className="w-4 h-4" />
-                <span className="ml-1">Enviar para entrega</span>
+                Enviar para entrega
               </Button>
             </div>
           </div>
