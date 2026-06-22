@@ -475,10 +475,10 @@ function ProductsTab({
                 {data.topProducts?.map((p: any, i: number) => (
                   <tr key={p.id || i} className="hover:bg-muted/40 transition-colors">
                     <td className="py-3 px-5 font-medium text-foreground">{p.name}</td>
-                    <td className="py-3 px-5 text-muted-foreground">{p.category}</td>
-                    <td className="py-3 px-5 text-right text-foreground tabular-nums">{p.quantity}</td>
+                    <td className="py-3 px-5 text-muted-foreground">{p.category ?? '—'}</td>
+                    <td className="py-3 px-5 text-right text-foreground tabular-nums">{p.quantity ?? 0}</td>
                     <td className="py-3 px-5 text-right font-semibold text-foreground tabular-nums">
-                      {formatCurrency(p.revenue)}
+                      {formatCurrency(p.revenue ?? 0)}
                     </td>
                   </tr>
                 ))}
@@ -566,13 +566,13 @@ function ProductsTab({
                   <tr key={p.id || i} className="hover:bg-muted/40 transition-colors">
                     <td className="py-3 px-5 font-medium text-foreground">{p.name}</td>
                     <td className="py-3 px-5 text-right text-foreground tabular-nums">
-                      {formatCurrency(p.revenue)}
+                      {formatCurrency(p.revenue ?? 0)}
                     </td>
                     <td className="py-3 px-5 text-right text-muted-foreground tabular-nums">
-                      {formatCurrency(p.cost)}
+                      {formatCurrency(p.cost ?? 0)}
                     </td>
                     <td className="py-3 px-5 text-right font-semibold text-foreground tabular-nums">
-                      {formatCurrency(p.margin)}
+                      {formatCurrency(p.margin ?? 0)}
                     </td>
                     <td
                       className={cn(
@@ -580,7 +580,7 @@ function ProductsTab({
                         p.marginPercent < 30 ? 'text-red-600' : 'text-primary',
                       )}
                     >
-                      {p.marginPercent.toFixed(1)}%
+                      {(p.marginPercent ?? 0).toFixed(1)}%
                     </td>
                   </tr>
                 ))}
@@ -636,7 +636,7 @@ function CustomersTab({
               Frequência Média
             </span>
             <p className="text-2xl font-bold tracking-tight text-foreground mt-1">
-              {data.avgOrderFrequency} pedidos
+              {data.avgOrderFrequency ?? '—'} pedidos
             </p>
           </div>
           <div className="flex items-center px-5 py-4">
@@ -899,10 +899,10 @@ function DeliveryTab({
                       {dp.avgTime != null ? `${dp.avgTime} min` : '—'}
                     </td>
                     <td className="py-3 px-5 text-right text-foreground tabular-nums">
-                      {dp.completionRate}%
+                      {dp.completionRate != null ? `${dp.completionRate}%` : '—'}
                     </td>
                     <td className="py-3 px-5 text-right font-semibold text-foreground tabular-nums">
-                      {formatCurrency(dp.totalCommission)}
+                      {formatCurrency(dp.totalCommission ?? 0)}
                     </td>
                   </tr>
                 ))}
