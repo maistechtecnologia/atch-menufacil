@@ -26,14 +26,21 @@ export function FormField<T extends FieldValues>({ control, name, label, require
       render={({ field, fieldState }) => (
         <div className={cn('space-y-1.5', className)}>
           {label && (
-            <label className="block text-sm font-medium text-foreground">
+            <label className="block text-sm font-medium text-foreground leading-none">
               {label}
-              {required && <span className="text-destructive ml-0.5">*</span>}
+              {required && (
+                <span className="text-destructive ml-0.5" aria-hidden="true">
+                  *
+                </span>
+              )}
             </label>
           )}
           {children(field)}
           {fieldState.error && (
-            <p className="text-xs text-destructive">{fieldState.error.message}</p>
+            <p role="alert" className="flex items-center gap-1 text-xs font-medium text-destructive">
+              <span aria-hidden="true" className="inline-block h-3 w-3 rounded-full bg-destructive/20 text-destructive flex items-center justify-center text-[0.5rem] font-bold leading-none">!</span>
+              {fieldState.error.message}
+            </p>
           )}
         </div>
       )}
