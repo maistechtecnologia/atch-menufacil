@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { FolderTree, ImageIcon } from 'lucide-react';
 import { useGetCategoryQuery, useCreateCategoryMutation, useUpdateCategoryMutation } from '@/api/adminApi';
 import { categorySchema, type CategoryFormData } from '@/schemas/admin/categorySchema';
 import { FormField } from '@/components/ui/FormField';
@@ -70,85 +71,118 @@ export default function CategoryForm() {
   if (isEditing && isLoadingCategory) return <FormPageSkeleton />;
 
   return (
-    <div>
+    <div className="space-y-5 animate-fade-in">
       <PageHeader
-        title={isEditing ? 'Editar Categoria' : 'Nova Categoria'}
+        title={isEditing ? 'Editar categoria' : 'Nova categoria'}
+        description={
+          isEditing
+            ? 'Atualize as informações da categoria.'
+            : 'Preencha as informações para criar uma nova categoria no cardápio.'
+        }
         backTo="/admin/categories"
       />
 
       {!!error && (
         <ErrorAlert
           message="Ocorreu um erro ao salvar a categoria. Tente novamente."
-          className="mb-6"
         />
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)}>
-        <FormCard
-          footer={
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => navigate('/admin/categories')}
-              >
-                Cancelar
-              </Button>
-              <Button type="submit" loading={isSaving}>
-                {isEditing ? 'Salvar Alteracoes' : 'Criar Categoria'}
-              </Button>
-            </>
-          }
-        >
-          <FormField control={control} name="name" label="Nome" required>
-            {(field) => (
-              <Input
-                {...field}
-                placeholder="Ex: Pizzas, Bebidas, Sobremesas..."
-              />
-            )}
-          </FormField>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        {/* ── Section 1: Informações Básicas ── */}
+        <FormCard>
+          <div className="flex items-center gap-2.5 pb-1">
+            <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+              <FolderTree className="w-3.5 h-3.5 text-primary" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-foreground leading-tight">Informações básicas</h2>
+              <p className="text-xs text-muted-foreground">Nome, descrição e visibilidade</p>
+            </div>
+          </div>
 
-          <FormField control={control} name="description" label="Descricao">
-            {(field) => (
-              <Textarea
-                {...field}
-                value={field.value ?? ''}
-                placeholder="Descricao da categoria (opcional)"
-                rows={3}
-              />
-            )}
-          </FormField>
+          <div className="grid grid-cols-1 gap-5">
+            <FormField control={control} name="name" label="Nome da categoria" required>
+              {(field) => (
+                <Input
+                  {...field}
+                  placeholder="Ex: Pizzas, Bebidas, Sobremesas..."
+                  autoFocus={!isEditing}
+                />
+              )}
+            </FormField>
 
-          <FormField control={control} name="imageUrl" label="Imagem">
-            {(field) => (
-              <ImageUpload
-                value={field.value}
-                onChange={field.onChange}
-              />
-            )}
-          </FormField>
+            <FormField control={control} name="description" label="Descrição">
+              {(field) => (
+                <Textarea
+                  {...field}
+                  value={field.value ?? ''}
+                  placeholder="Descreva brevemente esta categoria... (opcional)"
+                  rows={3}
+                />
+              )}
+            </FormField>
+          </div>
 
-          <FormField control={control} name="sortOrder" label="Ordem de exibicao">
-            {(field) => (
-              <Input
-                {...field}
-                type="number"
-                min={0}
-                placeholder="0"
-              />
-            )}
-          </FormField>
+          {/* Status + Sort order inline */}
+          <div className="flex flex-col sm:flex-row sm:items-start gap-5 pt-1 border-t border-border/60">
+            <div className="flex items-center justify-between sm:flex-col sm:items-start sm:justify-start gap-1.5">
+              <label className="text-sm font-medium text-foreground">Categoria ativa</label>
+              <p className="text-xs text-muted-foreground hidden sm:block">Visível no cardápio</p>
+              <FormField control={control} name="isActive" label="">
+                {(field) => (
+                  <Toggle checked={field.value} onChange={field.onChange} />
+                )}
+              </FormField>
+            </div>
+            <div className="flex-1 max-w-[180px]">
+              <FormField control={control} name="sortOrder" label="Ordem de exibição">
+                {(field) => (
+                  <Input
+                    {...field}
+                    type="number"
+                    min={0}
+                    placeholder="0"
+                  />
+                )}
+              </FormField>
+              <p className="text-xs text-muted-foreground mt-1">Menor número = aparece primeiro</p>
+            </div>
+          </div>
+        </FormCard>
 
-          <FormField control={control} name="isActive" label="Categoria ativa">
+        {/* ── Section 2: Imagem ── */}
+        <FormCard>
+          <div className="flex items-center gap-2.5 pb-1">
+            <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+              <ImageIcon className="w-3.5 h-3.5 text-primary" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-foreground leading-tight">Imagem</h2>
+              <p className="text-xs text-muted-foreground">Foto da categoria exibida no cardápio</p>
+            </div>
+          </div>
+
+          <FormField control={control} name="imageUrl" label="">
             {(field) => (
-              <Toggle
-                checked={field.value}
-                onChange={field.onChange}
-              />
+              <ImageUpload value={field.value} onChange={field.onChange} />
             )}
           </FormField>
         </FormCard>
+
+        {/* ── Footer actions ── */}
+        <div className="flex items-center justify-end gap-2.5 pt-1 pb-6">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => navigate('/admin/categories')}
+          >
+            Cancelar
+          </Button>
+          <Button type="submit" loading={isSaving}>
+            {isEditing ? 'Salvar alterações' : 'Criar categoria'}
+          </Button>
+        </div>
       </form>
     </div>
   );
