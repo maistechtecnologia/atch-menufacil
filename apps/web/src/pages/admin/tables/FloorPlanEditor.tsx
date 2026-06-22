@@ -6,19 +6,21 @@ import {
   Users,
   Circle,
   Square,
-  GripVertical,
   X,
   LayoutGrid,
+  Grid3x3,
+  CheckCircle2,
+  AlertCircle,
+  Clock,
+  Wrench,
+  ChevronDown,
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
-import { Select } from '@/components/ui/Select';
 import { FormPageSkeleton } from '@/components/ui/Skeleton';
-import { EmptyState } from '@/components/ui/EmptyState';
 import {
   useGetTablesQuery,
   useGetFloorPlansQuery,
@@ -68,34 +70,45 @@ interface DragState {
 // Constants
 // ---------------------------------------------------------------------------
 
-const STATUS_COLORS: Record<Table['status'], { bg: string; border: string; text: string }> = {
+const STATUS_COLORS: Record<Table['status'], { bg: string; border: string; text: string; ring: string }> = {
   available: {
-    bg: 'bg-success/20 dark:bg-success/30',
-    border: 'border-success',
-    text: 'text-success dark:text-green-400',
+    bg: 'bg-emerald-500/12',
+    border: 'border-emerald-500/50',
+    text: 'text-emerald-700 dark:text-emerald-400',
+    ring: 'ring-emerald-500/40',
   },
   occupied: {
-    bg: 'bg-danger/20 dark:bg-danger/30',
-    border: 'border-danger',
-    text: 'text-danger dark:text-red-400',
+    bg: 'bg-red-500/12',
+    border: 'border-red-500/50',
+    text: 'text-red-700 dark:text-red-400',
+    ring: 'ring-red-500/40',
   },
   reserved: {
-    bg: 'bg-yellow-500/15 dark:bg-yellow-500/30',
-    border: 'border-yellow-500/60 dark:border-yellow-500',
-    text: 'text-yellow-700 dark:text-yellow-400',
+    bg: 'bg-amber-500/12',
+    border: 'border-amber-500/50',
+    text: 'text-amber-700 dark:text-amber-400',
+    ring: 'ring-amber-500/40',
   },
   maintenance: {
     bg: 'bg-muted',
-    border: 'border-gray-400 dark:border-gray-500',
+    border: 'border-border',
     text: 'text-muted-foreground',
+    ring: 'ring-border',
   },
 };
 
 const STATUS_LABELS: Record<Table['status'], string> = {
-  available: 'Disponivel',
+  available: 'Disponível',
   occupied: 'Ocupada',
   reserved: 'Reservada',
-  maintenance: 'Manutencao',
+  maintenance: 'Manutenção',
+};
+
+const STATUS_ICONS: Record<Table['status'], typeof CheckCircle2> = {
+  available: CheckCircle2,
+  occupied: AlertCircle,
+  reserved: Clock,
+  maintenance: Wrench,
 };
 
 const BADGE_VARIANT: Record<Table['status'], 'success' | 'danger' | 'warning' | 'default'> = {
@@ -108,11 +121,399 @@ const BADGE_VARIANT: Record<Table['status'], 'success' | 'danger' | 'warning' | 
 const DEFAULT_ITEM_SIZE = 80;
 
 // ---------------------------------------------------------------------------
-// Component
+// Sub-components
+// ---------------------------------------------------------------------------
+
+/** Dot-grid canvas background — pure CSS, no heavy DOM */
+function CanvasGrid() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="absolute inset-0 w-full h-full pointer-events-none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <defs>
+        <pattern id="dot-grid" x="0" y="0" width="24" height="24" patternUnits="userSpaceOnUse">
+          <circle cx="1" cy="1" r="1" className="fill-border opacity-60" />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#dot-grid)" />
+    </svg>
+  );
+}
+
+/** Plan selector rendered as a styled dropdown row */
+function PlanSelector({
+  plans,
+  selectedId,
+  onChange,
+  hasUnsaved,
+  onNewPlan,
+}: {
+  plans: FloorPlan[];
+  selectedId: string | null;
+  onChange: (id: string) => void;
+  hasUnsaved: boolean;
+  onNewPlan: () => void;
+}) {
+  return (
+    <div className="flex items-center gap-3 px-4 py-2.5 border-b border-border bg-card/60">
+      {/* Plan tabs */}
+      <div className="flex items-center gap-1 flex-1 min-w-0 overflow-x-auto scrollbar-none">
+        {plans.map((plan) => (
+          <button
+            key={plan.id}
+            onClick={() => onChange(plan.id)}
+            className={cn(
+              'flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150',
+              selectedId === plan.id
+                ? 'bg-primary text-primary-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground hover:bg-muted',
+            )}
+          >
+            {plan.name}
+          </button>
+        ))}
+        <button
+          onClick={onNewPlan}
+          className="flex-shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-all duration-150"
+          aria-label="Nova planta"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          Nova
+        </button>
+      </div>
+
+      {/* Unsaved indicator */}
+      {hasUnsaved && (
+        <div className="flex-shrink-0 flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400 font-medium">
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse motion-reduce:animate-none" />
+          Não salvo
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A single table token on the canvas */
+function TableToken({
+  item,
+  table,
+  isSelected,
+  isDragging,
+  onMouseDown,
+  onClick,
+}: {
+  item: FloorPlanItem;
+  table: Table;
+  isSelected: boolean;
+  isDragging: boolean;
+  onMouseDown: (e: React.MouseEvent) => void;
+  onClick: (e: React.MouseEvent) => void;
+}) {
+  const colors = STATUS_COLORS[table.status];
+
+  return (
+    <div
+      className={cn(
+        'absolute flex flex-col items-center justify-center border-2 select-none',
+        'transition-[box-shadow,transform] duration-100 motion-reduce:transition-none',
+        colors.bg,
+        colors.border,
+        item.shape === 'circle' ? 'rounded-full' : 'rounded-xl',
+        isSelected && [
+          'ring-[3px]',
+          colors.ring,
+          'ring-offset-2 ring-offset-background',
+        ],
+        isDragging
+          ? 'cursor-grabbing shadow-xl scale-105 z-20'
+          : 'cursor-grab z-10 hover:shadow-md hover:-translate-y-px',
+      )}
+      style={{
+        left: item.x,
+        top: item.y,
+        width: item.width,
+        height: item.height,
+      }}
+      onMouseDown={onMouseDown}
+      onClick={onClick}
+      role="button"
+      aria-label={`Mesa ${table.number} — ${STATUS_LABELS[table.status]}`}
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') onClick(e as any);
+      }}
+    >
+      <span className={cn('text-base font-bold leading-none tabular-nums', colors.text)}>
+        {table.number}
+      </span>
+      <span className="text-[10px] text-muted-foreground mt-0.5 leading-none">
+        {table.capacity}p
+      </span>
+    </div>
+  );
+}
+
+/** Right sidebar: selected table inspector */
+function TableInspector({
+  table,
+  item,
+  onClose,
+  onToggleShape,
+  onRemove,
+}: {
+  table: Table;
+  item: FloorPlanItem;
+  onClose: () => void;
+  onToggleShape: (id: string) => void;
+  onRemove: (id: string) => void;
+}) {
+  const StatusIcon = STATUS_ICONS[table.status];
+  const colors = STATUS_COLORS[table.status];
+
+  return (
+    <div className="rounded-2xl border border-border bg-card overflow-hidden animate-scale-in motion-reduce:animate-none">
+      {/* Inspector header */}
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/40">
+        <div className="flex items-center gap-2">
+          <div
+            className={cn(
+              'w-7 h-7 rounded-lg flex items-center justify-center border',
+              colors.bg,
+              colors.border,
+            )}
+          >
+            <span className={cn('text-xs font-bold tabular-nums', colors.text)}>
+              {table.number}
+            </span>
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-foreground leading-none">
+              Mesa {table.number}
+            </p>
+            {table.label && (
+              <p className="text-xs text-muted-foreground mt-0.5">{table.label}</p>
+            )}
+          </div>
+        </div>
+        <button
+          onClick={onClose}
+          className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition-colors duration-150"
+          aria-label="Fechar inspetor"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      {/* Properties */}
+      <div className="px-4 py-3 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-muted-foreground">Status</span>
+          <div className="flex items-center gap-1.5">
+            <StatusIcon className={cn('w-3.5 h-3.5', colors.text)} />
+            <Badge variant={BADGE_VARIANT[table.status]}>
+              {STATUS_LABELS[table.status]}
+            </Badge>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-muted-foreground">Capacidade</span>
+          <span className="text-xs font-semibold text-foreground flex items-center gap-1">
+            <Users className="w-3 h-3 text-muted-foreground" />
+            {table.capacity} pessoas
+          </span>
+        </div>
+
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-muted-foreground">Formato</span>
+          <span className="text-xs font-semibold text-foreground capitalize">
+            {item.shape === 'rectangle' ? 'Retângulo' : 'Círculo'}
+          </span>
+        </div>
+
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-muted-foreground">Posição</span>
+          <span className="text-xs font-mono text-muted-foreground">
+            {item.x}×{item.y}
+          </span>
+        </div>
+      </div>
+
+      {/* Actions */}
+      <div className="px-4 pb-4 flex gap-2">
+        <Button
+          variant="secondary"
+          size="sm"
+          className="flex-1"
+          onClick={() => onToggleShape(table.id)}
+        >
+          {item.shape === 'rectangle' ? (
+            <Circle className="w-3.5 h-3.5" />
+          ) : (
+            <Square className="w-3.5 h-3.5" />
+          )}
+          {item.shape === 'rectangle' ? 'Círculo' : 'Retângulo'}
+        </Button>
+        <Button
+          variant="danger"
+          size="sm"
+          className="flex-1"
+          onClick={() => onRemove(table.id)}
+        >
+          <X className="w-3.5 h-3.5" />
+          Remover
+        </Button>
+      </div>
+
+      {/* Occupied notice */}
+      {table.status === 'occupied' && (
+        <div className="mx-4 mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900">
+          <p className="text-xs font-semibold text-red-700 dark:text-red-400">
+            Mesa com sessão ativa
+          </p>
+          <p className="text-xs text-red-600/80 dark:text-red-400/70 mt-0.5">
+            Verifique os pedidos no painel de pedidos.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Legend strip */
+function StatusLegend() {
+  return (
+    <div className="rounded-2xl border border-border bg-card px-4 py-3">
+      <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-2.5">
+        Legenda
+      </p>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+        {(Object.entries(STATUS_LABELS) as [Table['status'], string][]).map(([status, label]) => {
+          const StatusIcon = STATUS_ICONS[status];
+          const colors = STATUS_COLORS[status];
+          return (
+            <div key={status} className="flex items-center gap-2">
+              <div
+                className={cn(
+                  'w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0',
+                  colors.bg,
+                  colors.border,
+                )}
+              >
+                <StatusIcon className={cn('w-3 h-3', colors.text)} />
+              </div>
+              <span className="text-xs text-muted-foreground">{label}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Unplaced tables palette panel */
+function TablePalette({
+  unplacedTables,
+  activeTables,
+  selectedPlanId,
+  onAdd,
+}: {
+  unplacedTables: Table[];
+  activeTables: Table[];
+  selectedPlanId: string | null;
+  onAdd: (id: string) => void;
+}) {
+  return (
+    <div className="rounded-2xl border border-border bg-card overflow-hidden flex flex-col flex-1 min-h-0">
+      {/* Header */}
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+        <div className="flex items-center gap-2">
+          <Grid3x3 className="w-4 h-4 text-muted-foreground" />
+          <span className="text-sm font-semibold text-foreground">Mesas disponíveis</span>
+        </div>
+        <span className="text-xs font-bold tabular-nums text-muted-foreground bg-muted rounded-full w-6 h-6 flex items-center justify-center">
+          {unplacedTables.length}
+        </span>
+      </div>
+
+      {/* List */}
+      {unplacedTables.length === 0 ? (
+        <div className="flex-1 flex flex-col items-center justify-center gap-2 py-8 px-4 text-center">
+          <CheckCircle2 className="w-8 h-8 text-emerald-500/40" />
+          <p className="text-xs text-muted-foreground">
+            {activeTables.length === 0
+              ? 'Nenhuma mesa cadastrada'
+              : 'Todas as mesas estão posicionadas'}
+          </p>
+        </div>
+      ) : (
+        <div className="flex-1 overflow-y-auto divide-y divide-border">
+          {unplacedTables.map((table) => {
+            const colors = STATUS_COLORS[table.status];
+            const StatusIcon = STATUS_ICONS[table.status];
+            return (
+              <div
+                key={table.id}
+                className="flex items-center gap-3 px-4 py-3 hover:bg-muted/40 transition-colors duration-100 group"
+              >
+                {/* Table token preview */}
+                <div
+                  className={cn(
+                    'w-9 h-9 rounded-lg flex items-center justify-center border flex-shrink-0',
+                    colors.bg,
+                    colors.border,
+                  )}
+                >
+                  <span className={cn('text-sm font-bold tabular-nums', colors.text)}>
+                    {table.number}
+                  </span>
+                </div>
+
+                {/* Info */}
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-foreground leading-none truncate">
+                    Mesa {table.number}
+                    {table.label ? (
+                      <span className="text-muted-foreground font-normal"> · {table.label}</span>
+                    ) : null}
+                  </p>
+                  <div className="flex items-center gap-1.5 mt-1">
+                    <Users className="w-3 h-3 text-muted-foreground" />
+                    <span className="text-xs text-muted-foreground">{table.capacity}</span>
+                    <StatusIcon className={cn('w-3 h-3 ml-0.5', colors.text)} />
+                    <span className={cn('text-xs', colors.text)}>{STATUS_LABELS[table.status]}</span>
+                  </div>
+                </div>
+
+                {/* Add button */}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onAdd(table.id)}
+                  disabled={!selectedPlanId}
+                  title="Adicionar ao mapa"
+                  className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex-shrink-0"
+                >
+                  <MapPin className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Main component
 // ---------------------------------------------------------------------------
 
 export default function FloorPlanEditor() {
   const notify = useNotify();
+
   // --- API hooks ---
   const { data: tables = [], isLoading: tablesLoading } = useGetTablesQuery();
   const { data: floorPlans = [], isLoading: plansLoading } = useGetFloorPlansQuery();
@@ -184,8 +585,14 @@ export default function FloorPlanEditor() {
       if (!dragState || !canvasRef.current) return;
 
       const rect = canvasRef.current.getBoundingClientRect();
-      const newX = Math.max(0, Math.min(e.clientX - rect.left - dragState.offsetX, rect.width - DEFAULT_ITEM_SIZE));
-      const newY = Math.max(0, Math.min(e.clientY - rect.top - dragState.offsetY, rect.height - DEFAULT_ITEM_SIZE));
+      const newX = Math.max(
+        0,
+        Math.min(e.clientX - rect.left - dragState.offsetX, rect.width - DEFAULT_ITEM_SIZE),
+      );
+      const newY = Math.max(
+        0,
+        Math.min(e.clientY - rect.top - dragState.offsetY, rect.height - DEFAULT_ITEM_SIZE),
+      );
 
       setLayoutItems((prev) =>
         prev.map((item) =>
@@ -230,19 +637,16 @@ export default function FloorPlanEditor() {
     [selectedTableId],
   );
 
-  const handleToggleShape = useCallback(
-    (tableId: string) => {
-      setLayoutItems((prev) =>
-        prev.map((item) =>
-          item.tableId === tableId
-            ? { ...item, shape: item.shape === 'rectangle' ? 'circle' : 'rectangle' }
-            : item,
-        ),
-      );
-      setHasUnsavedChanges(true);
-    },
-    [],
-  );
+  const handleToggleShape = useCallback((tableId: string) => {
+    setLayoutItems((prev) =>
+      prev.map((item) =>
+        item.tableId === tableId
+          ? { ...item, shape: item.shape === 'rectangle' ? 'circle' : 'rectangle' }
+          : item,
+      ),
+    );
+    setHasUnsavedChanges(true);
+  }, []);
 
   const handleSave = useCallback(async () => {
     if (!selectedPlanId) return;
@@ -287,21 +691,27 @@ export default function FloorPlanEditor() {
     ? layoutItems.find((i) => i.tableId === selectedTableId)
     : null;
 
+  const plans = floorPlans as FloorPlan[];
+  const hasPlans = plans.length > 0;
+
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
+      {/* ── Page Header ── */}
       <PageHeader
-        title="Mapa do Salao"
+        title="Mapa do Salão"
+        description="Posicione e organize as mesas do seu espaço"
         actions={
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setNewPlanModalOpen(true)}
-            >
-              <Plus className="w-4 h-4" />
-              Novo Mapa
-            </Button>
+            {!hasPlans && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setNewPlanModalOpen(true)}
+              >
+                <Plus className="w-4 h-4" />
+                Nova Planta
+              </Button>
+            )}
             <Button
               size="sm"
               onClick={handleSave}
@@ -309,365 +719,156 @@ export default function FloorPlanEditor() {
               disabled={!selectedPlanId || !hasUnsavedChanges}
             >
               <Save className="w-4 h-4" />
-              Salvar Layout
+              {saving ? 'Salvando…' : 'Salvar'}
             </Button>
           </div>
         }
       />
 
+      {/* ── Body ── */}
       <div className="flex flex-col lg:flex-row gap-4 flex-1 min-h-0">
-        {/* Left: Canvas */}
-        <div className="flex-1 flex flex-col gap-4">
-          {/* Floor plan selector */}
-          {(floorPlans as FloorPlan[]).length > 0 && (
-            <div className="flex items-center gap-3">
-              <label className="text-sm font-medium text-foreground whitespace-nowrap">
-                Planta:
-              </label>
-              <Select
-                value={selectedPlanId ?? ''}
-                onChange={(e) => setSelectedPlanId(e.target.value || null)}
-                className="max-w-xs"
-              >
-                <option value="" disabled>
-                  Selecione uma planta
-                </option>
-                {(floorPlans as FloorPlan[]).map((plan) => (
-                  <option key={plan.id} value={plan.id}>
-                    {plan.name}
-                  </option>
-                ))}
-              </Select>
-              {hasUnsavedChanges && (
-                <Badge variant="warning">Alteracoes nao salvas</Badge>
-              )}
-            </div>
+
+        {/* ── Left: Canvas column ── */}
+        <div className="flex-1 flex flex-col min-h-0 rounded-2xl border border-border bg-card overflow-hidden">
+
+          {/* Plan selector tab bar */}
+          {hasPlans && (
+            <PlanSelector
+              plans={plans}
+              selectedId={selectedPlanId}
+              onChange={setSelectedPlanId}
+              hasUnsaved={hasUnsavedChanges}
+              onNewPlan={() => setNewPlanModalOpen(true)}
+            />
           )}
 
-          {/* Canvas area */}
+          {/* Canvas or empty state */}
           {!selectedPlanId ? (
-            <Card className="flex-1 flex items-center justify-center min-h-[500px]">
-              <EmptyState
-                icon={<LayoutGrid className="w-12 h-12" />}
-                title="Nenhuma planta selecionada"
-                description="Selecione uma planta existente ou crie uma nova para comecar."
-                action={
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => setNewPlanModalOpen(true)}
-                  >
-                    <Plus className="w-4 h-4" />
-                    Criar Planta
-                  </Button>
-                }
-              />
-            </Card>
+            /* No plans at all */
+            <div className="flex-1 flex flex-col items-center justify-center gap-4 p-8 text-center">
+              <div className="w-14 h-14 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center">
+                <LayoutGrid className="w-7 h-7 text-primary" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground">Nenhuma planta criada</p>
+                <p className="text-xs text-muted-foreground mt-1 max-w-[28ch] text-wrap-balance">
+                  Crie uma planta para começar a posicionar as mesas do seu salão.
+                </p>
+              </div>
+              <Button
+                size="sm"
+                onClick={() => setNewPlanModalOpen(true)}
+              >
+                <Plus className="w-4 h-4" />
+                Criar Planta
+              </Button>
+            </div>
           ) : (
+            /* The drag canvas */
             <div
               ref={canvasRef}
               className={cn(
-                'relative min-h-[500px] flex-1 rounded-2xl border-2 border-dashed',
-                'bg-muted border-border',
-                'overflow-hidden select-none',
+                'relative flex-1 overflow-hidden select-none',
+                'bg-background',
                 dragState && 'cursor-grabbing',
               )}
               onMouseMove={handleMouseMove}
               onMouseUp={handleMouseUp}
               onMouseLeave={handleMouseUp}
               onClick={handleCanvasClick}
+              role="application"
+              aria-label="Canvas do mapa de salão"
             >
-              {/* Grid pattern hint */}
-              <div
-                className="absolute inset-0 opacity-[0.03] dark:opacity-[0.05]"
-                style={{
-                  backgroundImage:
-                    'radial-gradient(circle, currentColor 1px, transparent 1px)',
-                  backgroundSize: '20px 20px',
-                }}
-              />
+              {/* Dot grid */}
+              <CanvasGrid />
 
+              {/* Empty canvas hint */}
               {layoutItems.length === 0 && (
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 pointer-events-none">
+                  <div className="w-12 h-12 rounded-2xl bg-muted border border-border flex items-center justify-center opacity-60">
+                    <MapPin className="w-5 h-5 text-muted-foreground" />
+                  </div>
                   <p className="text-sm text-muted-foreground">
-                    Arraste mesas do painel lateral para posiciona-las
+                    Clique em <ChevronDown className="inline w-3.5 h-3.5 -mt-0.5" /> nas mesas do painel para adicioná-las
                   </p>
                 </div>
               )}
 
-              {/* Rendered table shapes */}
+              {/* Rendered table tokens */}
               {layoutItems.map((item) => {
                 const table = getTable(item.tableId);
                 if (!table) return null;
 
-                const colors = STATUS_COLORS[table.status];
-                const isSelected = selectedTableId === item.tableId;
-                const isDragging = dragState?.tableId === item.tableId;
-
                 return (
-                  <div
+                  <TableToken
                     key={item.tableId}
-                    className={cn(
-                      'absolute flex flex-col items-center justify-center border-2 transition-shadow duration-150',
-                      colors.bg,
-                      colors.border,
-                      item.shape === 'circle' ? 'rounded-full' : 'rounded-xl',
-                      isSelected && 'ring-2 ring-primary ring-offset-2 dark:ring-offset-slate-900',
-                      isDragging ? 'cursor-grabbing shadow-lg z-20' : 'cursor-grab z-10',
-                      'hover:shadow-md',
-                    )}
-                    style={{
-                      left: item.x,
-                      top: item.y,
-                      width: item.width,
-                      height: item.height,
-                    }}
+                    item={item}
+                    table={table}
+                    isSelected={selectedTableId === item.tableId}
+                    isDragging={dragState?.tableId === item.tableId}
                     onMouseDown={(e) => handleMouseDown(e, item.tableId)}
                     onClick={(e) => {
                       e.stopPropagation();
                       setSelectedTableId(item.tableId);
                     }}
-                  >
-                    <span
-                      className={cn(
-                        'text-base font-bold leading-none',
-                        colors.text,
-                      )}
-                    >
-                      {table.number}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground mt-0.5">
-                      {table.capacity}p
-                    </span>
-                  </div>
+                  />
                 );
               })}
             </div>
           )}
         </div>
 
-        {/* Right: Sidebar */}
-        <div className="w-full lg:w-80 flex flex-col gap-4">
-          {/* Selected table detail panel */}
+        {/* ── Right: Sidebar ── */}
+        <div className="w-full lg:w-72 flex flex-col gap-3">
+
+          {/* Selected table inspector */}
           {selectedTable && selectedItem && (
-            <Card className="p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold text-foreground">
-                  Mesa {selectedTable.number}
-                </h3>
-                <button
-                  onClick={() => setSelectedTableId(null)}
-                  className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="space-y-2 text-sm">
-                {selectedTable.label && (
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Rotulo</span>
-                    <span className="text-foreground font-medium">
-                      {selectedTable.label}
-                    </span>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Capacidade</span>
-                  <span className="text-foreground font-medium">
-                    {selectedTable.capacity} pessoas
-                  </span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">Status</span>
-                  <Badge variant={BADGE_VARIANT[selectedTable.status]}>
-                    {STATUS_LABELS[selectedTable.status]}
-                  </Badge>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Formato</span>
-                  <span className="text-foreground font-medium capitalize">
-                    {selectedItem.shape === 'rectangle' ? 'Retangulo' : 'Circulo'}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Posicao</span>
-                  <span className="text-foreground font-medium text-xs">
-                    x:{selectedItem.x} y:{selectedItem.y}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex gap-2 mt-4">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="flex-1"
-                  onClick={() => handleToggleShape(selectedTable.id)}
-                >
-                  {selectedItem.shape === 'rectangle' ? (
-                    <Circle className="w-4 h-4" />
-                  ) : (
-                    <Square className="w-4 h-4" />
-                  )}
-                  {selectedItem.shape === 'rectangle' ? 'Circulo' : 'Retangulo'}
-                </Button>
-                <Button
-                  variant="danger"
-                  size="sm"
-                  className="flex-1"
-                  onClick={() => handleRemoveFromCanvas(selectedTable.id)}
-                >
-                  <X className="w-4 h-4" />
-                  Remover
-                </Button>
-              </div>
-
-              {selectedTable.status === 'occupied' && (
-                <div className="mt-3 p-3 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800">
-                  <p className="text-xs font-medium text-red-700 dark:text-red-400">
-                    Mesa ocupada - sessao ativa
-                  </p>
-                  <p className="text-xs text-red-500 dark:text-red-400/70 mt-0.5">
-                    Verifique os pedidos desta mesa no painel de pedidos.
-                  </p>
-                </div>
-              )}
-            </Card>
+            <TableInspector
+              table={selectedTable}
+              item={selectedItem}
+              onClose={() => setSelectedTableId(null)}
+              onToggleShape={handleToggleShape}
+              onRemove={handleRemoveFromCanvas}
+            />
           )}
 
-          {/* Unplaced tables */}
-          <Card className="p-4 flex-1 overflow-hidden flex flex-col">
-            <div className="flex items-center gap-2 mb-3">
-              <GripVertical className="w-4 h-4 text-muted-foreground" />
-              <h3 className="text-sm font-semibold text-foreground">
-                Mesas Disponiveis
-              </h3>
-              <Badge variant="default" className="ml-auto">
-                {unplacedTables.length}
-              </Badge>
-            </div>
-
-            {unplacedTables.length === 0 ? (
-              <div className="flex-1 flex items-center justify-center">
-                <p className="text-xs text-muted-foreground text-center">
-                  {activeTables.length === 0
-                    ? 'Nenhuma mesa cadastrada'
-                    : 'Todas as mesas foram posicionadas'}
-                </p>
-              </div>
-            ) : (
-              <div className="flex-1 overflow-y-auto space-y-2 pr-1">
-                {unplacedTables.map((table) => {
-                  const colors = STATUS_COLORS[table.status];
-                  return (
-                    <div
-                      key={table.id}
-                      className={cn(
-                        'flex items-center justify-between p-3 rounded-xl border transition-colors',
-                        'bg-card',
-                        'border-border',
-                        'hover:border-input',
-                      )}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div
-                          className={cn(
-                            'w-9 h-9 rounded-lg flex items-center justify-center border',
-                            colors.bg,
-                            colors.border,
-                          )}
-                        >
-                          <span className={cn('text-sm font-bold', colors.text)}>
-                            {table.number}
-                          </span>
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-foreground">
-                            Mesa {table.number}
-                            {table.label ? ` - ${table.label}` : ''}
-                          </p>
-                          <div className="flex items-center gap-2 mt-0.5">
-                            <Users className="w-3 h-3 text-muted-foreground" />
-                            <span className="text-xs text-muted-foreground">
-                              {table.capacity}
-                            </span>
-                            <Badge
-                              variant={BADGE_VARIANT[table.status]}
-                              className="text-[10px] px-1.5 py-0"
-                            >
-                              {STATUS_LABELS[table.status]}
-                            </Badge>
-                          </div>
-                        </div>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleAddToCanvas(table.id)}
-                        disabled={!selectedPlanId}
-                        title="Adicionar ao Mapa"
-                      >
-                        <MapPin className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </Card>
+          {/* Table palette */}
+          <TablePalette
+            unplacedTables={unplacedTables}
+            activeTables={activeTables}
+            selectedPlanId={selectedPlanId}
+            onAdd={handleAddToCanvas}
+          />
 
           {/* Legend */}
-          <Card className="p-4">
-            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
-              Legenda
-            </h3>
-            <div className="grid grid-cols-2 gap-2">
-              {(Object.entries(STATUS_LABELS) as [Table['status'], string][]).map(
-                ([status, label]) => (
-                  <div key={status} className="flex items-center gap-2">
-                    <div
-                      className={cn(
-                        'w-3 h-3 rounded-sm border',
-                        STATUS_COLORS[status].bg,
-                        STATUS_COLORS[status].border,
-                      )}
-                    />
-                    <span className="text-xs text-muted-foreground">
-                      {label}
-                    </span>
-                  </div>
-                ),
-              )}
-            </div>
-          </Card>
+          <StatusLegend />
         </div>
       </div>
 
-      {/* New Floor Plan Modal */}
+      {/* ── New Floor Plan Modal ── */}
       <Modal
         open={newPlanModalOpen}
         onClose={() => {
           setNewPlanModalOpen(false);
           setNewPlanName('');
         }}
-        title="Novo Mapa"
+        title="Nova Planta"
       >
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-foreground mb-1">
-              Nome da Planta
+            <label className="block text-sm font-medium text-foreground mb-1.5">
+              Nome da planta
             </label>
             <input
               type="text"
               value={newPlanName}
               onChange={(e) => setNewPlanName(e.target.value)}
-              placeholder="Ex: Salao Principal, Terraco, Area VIP..."
+              placeholder="Ex: Salão Principal, Terraço, Área VIP…"
               className={cn(
                 'w-full px-4 py-3 border border-input rounded-xl',
-                'text-foreground bg-card',
+                'text-foreground bg-card text-sm',
                 'focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent',
-                'transition-all placeholder:text-muted-foreground',
+                'transition-all duration-150 placeholder:text-muted-foreground',
               )}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && newPlanName.trim()) handleCreatePlan();
