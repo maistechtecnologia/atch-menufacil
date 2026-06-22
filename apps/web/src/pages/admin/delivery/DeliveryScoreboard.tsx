@@ -267,7 +267,7 @@ export default function DeliveryScoreboard() {
                               <p className="font-medium text-foreground">{person.name}</p>
                               <p className="text-xs text-muted-foreground">
                                 {person.vehicle || 'Sem veículo'}
-                                {!person.isActive && (
+                                {!person.active && (
                                   <span className="ml-1 text-red-500">(Inativo)</span>
                                 )}
                               </p>

@@ -403,7 +403,7 @@ export default function Reports() {
 
             <select value={deliveryPersonFilter} onChange={(e) => setDeliveryPersonFilter(e.target.value)} className={selectClass}>
               <option value="">Todos os entregadores</option>
-              {allDeliveryPersons.filter((dp: any) => dp.isActive).map((dp: any) => (
+              {allDeliveryPersons.filter((dp: any) => dp.active).map((dp: any) => (
                 <option key={dp.id} value={dp.id}>{dp.name}</option>
               ))}
             </select>

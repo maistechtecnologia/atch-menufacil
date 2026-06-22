@@ -48,7 +48,7 @@ export default function CategoryForm() {
         description: category.description ?? '',
         imageUrl: category.imageUrl ?? null,
         sortOrder: category.sortOrder ?? 0,
-        isActive: category.isActive ?? true,
+        isActive: category.active ?? true,
       });
     }
   }, [category, reset]);

@@ -175,7 +175,7 @@ export default function StaffList() {
 
                     {/* Status */}
                     <td className="px-4 py-3.5">
-                      {member.isActive ? (
+                      {member.active ? (
                         <Badge variant="success">Ativo</Badge>
                       ) : (
                         <Badge variant="danger">Inativo</Badge>

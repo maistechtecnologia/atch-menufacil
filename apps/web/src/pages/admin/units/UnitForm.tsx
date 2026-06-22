@@ -87,7 +87,7 @@ export default function UnitForm() {
         slug: unit.slug,
         address: unit.address || '',
         phone: unit.phone || '',
-        isActive: unit.isActive,
+        isActive: unit.active,
       });
       if (unit.businessHours && Object.keys(unit.businessHours).length > 0) {
         setBusinessHours({ ...DEFAULT_HOURS, ...unit.businessHours });

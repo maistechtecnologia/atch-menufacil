@@ -145,7 +145,7 @@ export default function DeliveryPersonList() {
                       )}
                     </td>
                     <td className="px-4 py-3.5">
-                      {person.isActive ? (
+                      {person.active ? (
                         <Badge variant="success">Ativo</Badge>
                       ) : (
                         <Badge variant="default">Inativo</Badge>

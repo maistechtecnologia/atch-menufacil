@@ -121,7 +121,7 @@ export default function ProductForm() {
         basePrice: product.basePrice ?? 0,
         categoryId: product.categoryId ?? '',
         imageUrl: product.imageUrl ?? null,
-        isActive: product.isActive ?? true,
+        isActive: product.active ?? true,
         sortOrder: product.sortOrder ?? 0,
         minVariations: product.minVariations ?? 0,
         maxVariations: product.maxVariations ?? 0,

@@ -66,7 +66,7 @@ export default function LoyaltyList() {
   const handleToggleActive = async (reward: any) => {
     await updateLoyaltyReward({
       id: reward.id,
-      data: { isActive: !reward.isActive },
+      data: { isActive: !reward.active },
     });
   };
 
@@ -86,7 +86,7 @@ export default function LoyaltyList() {
     return 'Produto';
   };
 
-  const activeCount = rewards.filter((r: any) => r.isActive).length;
+  const activeCount = rewards.filter((r: any) => r.active).length;
   const pendingCount = redemptions.filter((r: any) => r.status === 'pending').length;
   const totalPoints = redemptions.reduce((sum: number, r: any) => sum + (r.pointsSpent || 0), 0);
 
@@ -197,12 +197,12 @@ export default function LoyaltyList() {
                           key={reward.id}
                           className={cn(
                             'group hover:bg-muted/40 transition-colors duration-100',
-                            !reward.isActive && 'opacity-60',
+                            !reward.active && 'opacity-60',
                           )}
                         >
                           <td className="px-4 py-3.5">
                             <Toggle
-                              checked={reward.isActive}
+                              checked={reward.active}
                               onChange={() => handleToggleActive(reward)}
                             />
                           </td>

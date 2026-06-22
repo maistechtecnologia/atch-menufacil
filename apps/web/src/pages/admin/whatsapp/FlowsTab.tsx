@@ -141,9 +141,9 @@ export default function FlowsTab() {
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground">{flow.isActive ? 'Ativo' : 'Inativo'}</span>
+                    <span className="text-xs text-muted-foreground">{flow.active ? 'Ativo' : 'Inativo'}</span>
                     <Toggle
-                      checked={flow.isActive}
+                      checked={flow.active}
                       onChange={(checked) =>
                         updateFlow({ id: flow.id, data: { isActive: checked } })
                       }

@@ -59,8 +59,8 @@ export default function PromotionList() {
 
   const handleToggleActive = async (promo: any) => {
     try {
-      await updatePromotion({ id: promo.id, data: { isActive: !promo.isActive } }).unwrap();
-      notify.success(promo.isActive ? 'Promoção desativada.' : 'Promoção ativada!');
+      await updatePromotion({ id: promo.id, data: { isActive: !promo.active } }).unwrap();
+      notify.success(promo.active ? 'Promoção desativada.' : 'Promoção ativada!');
     } catch {
       notify.error('Erro ao atualizar promoção.');
     }
@@ -153,7 +153,7 @@ export default function PromotionList() {
                     key={promo.id}
                     className={cn(
                       'group hover:bg-muted/40 transition-colors duration-100',
-                      !promo.isActive && 'opacity-60',
+                      !promo.active && 'opacity-60',
                     )}
                   >
                     {/* Name + description */}
@@ -225,7 +225,7 @@ export default function PromotionList() {
 
                     {/* Status badge */}
                     <td className="px-5 py-4">
-                      {promo.isActive ? (
+                      {promo.active ? (
                         <Badge variant="success">
                           <Eye className="w-3 h-3" />
                           Ativa
@@ -245,13 +245,13 @@ export default function PromotionList() {
                           onClick={() => handleToggleActive(promo)}
                           className={cn(
                             'p-2 rounded-lg transition-colors',
-                            promo.isActive
+                            promo.active
                               ? 'text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20'
                               : 'text-muted-foreground hover:bg-muted',
                           )}
-                          title={promo.isActive ? 'Desativar' : 'Ativar'}
+                          title={promo.active ? 'Desativar' : 'Ativar'}
                         >
-                          {promo.isActive ? (
+                          {promo.active ? (
                             <ToggleRight className="w-4 h-4" />
                           ) : (
                             <ToggleLeft className="w-4 h-4" />

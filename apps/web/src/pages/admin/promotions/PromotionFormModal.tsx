@@ -70,7 +70,7 @@ export default function PromotionFormModal({ open, onClose, promotion }: Props) 
       setType(promotion.type || 'discount');
       setDiscountType(promotion.discountType || 'percent');
       setDiscountValue(String(promotion.discountValue || ''));
-      setIsActive(promotion.isActive ?? true);
+      setIsActive(promotion.active ?? true);
       setValidFrom(promotion.validFrom ? promotion.validFrom.slice(0, 16) : '');
       setValidTo(promotion.validTo ? promotion.validTo.slice(0, 16) : '');
       setSelectedProducts(promotion.rules?.products || []);

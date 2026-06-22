@@ -519,7 +519,7 @@ export default function POS() {
   // ── Derived ──
   const filteredProducts = useMemo(() => {
     return products.filter((p: any) => {
-      if (p.isActive === false) return false;
+      if (p.active === false) return false;
       if (selectedCategory && p.categoryId !== selectedCategory) return false;
       if (search && !p.name.toLowerCase().includes(search.toLowerCase())) return false;
       return true;
@@ -1032,7 +1032,7 @@ export default function POS() {
                   Todos
                 </button>
                 {categories
-                  .filter((c: any) => c.isActive !== false)
+                  .filter((c: any) => c.active !== false)
                   .map((cat: any) => (
                     <button
                       key={cat.id}
@@ -1174,7 +1174,7 @@ export default function POS() {
                   >
                     <option value="">Selecionar mesa…</option>
                     {tables
-                      .filter((t: any) => t.isActive)
+                      .filter((t: any) => t.active)
                       .map((t: any) => (
                         <option key={t.id} value={t.id}>
                           Mesa {t.number}{t.label ? ` · ${t.label}` : ''}

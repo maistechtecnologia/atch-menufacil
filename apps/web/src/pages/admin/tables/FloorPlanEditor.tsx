@@ -57,7 +57,7 @@ interface Table {
   label: string | null;
   capacity: number;
   status: 'available' | 'occupied' | 'reserved' | 'maintenance';
-  isActive: boolean;
+  active: boolean;
 }
 
 interface DragState {
@@ -534,7 +534,7 @@ export default function FloorPlanEditor() {
   // --- Derived data ---
   const selectedPlan = (floorPlans as FloorPlan[]).find((p) => p.id === selectedPlanId) ?? null;
   const placedTableIds = new Set(layoutItems.map((item) => item.tableId));
-  const activeTables = (tables as Table[]).filter((t) => t.isActive);
+  const activeTables = (tables as Table[]).filter((t) => t.active);
   const unplacedTables = activeTables.filter((t) => !placedTableIds.has(t.id));
 
   const getTable = useCallback(

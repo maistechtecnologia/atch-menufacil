@@ -106,7 +106,7 @@ function SortableCategoryRow({ category, disableDrag, onDelete }: SortableCatego
 
       {/* Status badge */}
       <td className="px-4 py-3.5">
-        {category.isActive ? (
+        {category.active ? (
           <Badge variant="success">
             <Eye className="w-3 h-3" />
             Ativa

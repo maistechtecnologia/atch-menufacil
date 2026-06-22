@@ -313,7 +313,7 @@ export default function OrderDetail() {
       : STATUS_FLOW_PICKUP;
   const config = STATUS_CONFIG[order.status] || STATUS_CONFIG.pending;
   const nextStatus = statusFlow[order.status];
-  const activeDeliveryPersons = deliveryPersons.filter((p: any) => p.isActive);
+  const activeDeliveryPersons = deliveryPersons.filter((p: any) => p.active);
 
   // ─── Handlers ────────────────────────────────────────────────────────────
 
