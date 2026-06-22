@@ -35,18 +35,18 @@ import { ListPageSkeleton } from '@/components/ui/Skeleton';
 
 // --- Types ---
 
-type ReservationStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'no_show';
+type ReservationStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'noShow';
 
 interface Reservation {
   id: string;
-  customer_name: string;
-  customer_phone: string;
-  party_size: number;
+  customerName: string;
+  customerPhone: string;
+  partySize: number;
   date: string;
-  time_start: string;
+  timeStart: string;
   status: ReservationStatus;
   notes?: string;
-  created_at: string;
+  createdAt: string;
 }
 
 // --- Constants ---
@@ -57,7 +57,7 @@ const STATUS_TABS = [
   { key: 'confirmed', label: 'Confirmadas' },
   { key: 'cancelled', label: 'Canceladas' },
   { key: 'completed', label: 'Concluidas' },
-  { key: 'no_show', label: 'No-show' },
+  { key: 'noShow', label: 'No-show' },
 ];
 
 const STATUS_CONFIG: Record<
@@ -68,17 +68,17 @@ const STATUS_CONFIG: Record<
   confirmed: { label: 'Confirmada', variant: 'success' },
   cancelled: { label: 'Cancelada', variant: 'danger' },
   completed: { label: 'Concluida', variant: 'info' },
-  no_show: { label: 'No-show', variant: 'default' },
+  noShow: { label: 'No-show', variant: 'default' },
 };
 
 // --- Form Schema ---
 
 const reservationSchema = z.object({
-  customer_name: z.string().min(2, 'Nome deve ter pelo menos 2 caracteres'),
-  customer_phone: z.string().min(8, 'Telefone inválido'),
-  party_size: z.coerce.number().min(1, 'Mínimo 1 pessoa').max(100, 'Máximo 100 pessoas'),
+  customerName: z.string().min(2, 'Nome deve ter pelo menos 2 caracteres'),
+  customerPhone: z.string().min(8, 'Telefone inválido'),
+  partySize: z.coerce.number().min(1, 'Mínimo 1 pessoa').max(100, 'Máximo 100 pessoas'),
   date: z.string().min(1, 'Data obrigatória'),
-  time_start: z.string().min(1, 'Horário obrigatório'),
+  timeStart: z.string().min(1, 'Horário obrigatório'),
   notes: z.string().optional(),
 });
 
@@ -107,11 +107,11 @@ export default function ReservationList() {
   const { control, handleSubmit, reset } = useForm<ReservationFormData>({
     resolver: zodResolver(reservationSchema),
     defaultValues: {
-      customer_name: '',
-      customer_phone: '',
-      party_size: 2,
+      customerName: '',
+      customerPhone: '',
+      partySize: 2,
       date: '',
-      time_start: '',
+      timeStart: '',
       notes: '',
     },
   });
@@ -120,11 +120,11 @@ export default function ReservationList() {
 
   const handleOpenModal = () => {
     reset({
-      customer_name: '',
-      customer_phone: '',
-      party_size: 2,
+      customerName: '',
+      customerPhone: '',
+      partySize: 2,
       date: '',
-      time_start: '',
+      timeStart: '',
       notes: '',
     });
     setIsModalOpen(true);
@@ -161,21 +161,21 @@ export default function ReservationList() {
       header: 'Cliente',
       render: (r: Reservation) => (
         <div>
-          <p className="font-medium text-foreground">{r.customer_name}</p>
+          <p className="font-medium text-foreground">{r.customerName}</p>
           <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
             <Phone className="w-3 h-3" />
-            {r.customer_phone}
+            {r.customerPhone}
           </p>
         </div>
       ),
     },
     {
-      key: 'party_size',
+      key: 'partySize',
       header: 'Pessoas',
       render: (r: Reservation) => (
         <span className="inline-flex items-center gap-1 text-foreground">
           <Users className="w-4 h-4 text-muted-foreground" />
-          {r.party_size}
+          {r.partySize}
         </span>
       ),
     },
@@ -198,7 +198,7 @@ export default function ReservationList() {
       render: (r: Reservation) => (
         <span className="inline-flex items-center gap-1 text-foreground">
           <Clock className="w-4 h-4 text-muted-foreground" />
-          {r.time_start}
+          {r.timeStart}
         </span>
       ),
     },
@@ -268,7 +268,7 @@ export default function ReservationList() {
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => handleUpdateStatus(r.id, 'no_show')}
+                onClick={() => handleUpdateStatus(r.id, 'noShow')}
                 disabled={isUpdating}
                 title="No-show"
               >
@@ -368,7 +368,7 @@ export default function ReservationList() {
               </>
             }
           >
-            <FormField control={control} name="customer_name" label="Nome do cliente" required>
+            <FormField control={control} name="customerName" label="Nome do cliente" required>
               {(field) => (
                 <Input
                   {...field}
@@ -378,7 +378,7 @@ export default function ReservationList() {
               )}
             </FormField>
 
-            <FormField control={control} name="customer_phone" label="Telefone" required>
+            <FormField control={control} name="customerPhone" label="Telefone" required>
               {(field) => (
                 <Input
                   {...field}
@@ -388,7 +388,7 @@ export default function ReservationList() {
               )}
             </FormField>
 
-            <FormField control={control} name="party_size" label="Numero de pessoas" required>
+            <FormField control={control} name="partySize" label="Numero de pessoas" required>
               {(field) => (
                 <Input
                   {...field}
@@ -410,7 +410,7 @@ export default function ReservationList() {
                 )}
               </FormField>
 
-              <FormField control={control} name="time_start" label="Horario" required>
+              <FormField control={control} name="timeStart" label="Horario" required>
                 {(field) => (
                   <Input
                     {...field}

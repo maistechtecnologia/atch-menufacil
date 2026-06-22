@@ -48,7 +48,7 @@ interface Address {
   neighborhood: string;
   city: string;
   state: string;
-  zip_code: string;
+  zipCode: string;
 }
 
 const PAYMENT_METHODS: {
@@ -183,7 +183,7 @@ function OrderSummary({
 }) {
   const getItemTotal = (item: any) => {
     const extrasTotal = item.extras.reduce((s: number, e: any) => s + e.price, 0);
-    return (item.unit_price + extrasTotal) * item.quantity;
+    return (item.unitPrice + extrasTotal) * item.quantity;
   };
 
   return (
@@ -201,10 +201,10 @@ function OrderSummary({
               <div className="flex-1 min-w-0">
                 <p className="text-gray-900 font-medium leading-snug">
                   <span className="text-[var(--tenant-primary)] font-bold">{item.quantity}×</span>{' '}
-                  {item.product_name}
+                  {item.productName}
                 </p>
-                {item.variation_name && (
-                  <p className="text-xs text-gray-400 mt-0.5">{item.variation_name}</p>
+                {item.variationName && (
+                  <p className="text-xs text-gray-400 mt-0.5">{item.variationName}</p>
                 )}
                 {item.extras.length > 0 && (
                   <p className="text-xs text-gray-400 mt-0.5">
@@ -378,7 +378,7 @@ export default function Checkout() {
   const tableNumber = useAppSelector(selectTableNumber);
 
   // Determine available order modes from tenant
-  const orderModes = tenant?.order_modes || { delivery: true, pickup: false, dine_in: false };
+  const orderModes = tenant?.orderModes || { delivery: true, pickup: false, dine_in: false };
   const availableModes: { key: OrderMode; label: string; icon: typeof Truck }[] = [
     ...(orderModes.delivery ? [{ key: 'delivery' as OrderMode, label: 'Entrega', icon: Truck }] : []),
     ...(orderModes.pickup ? [{ key: 'pickup' as OrderMode, label: 'Retirada', icon: ShoppingBag }] : []),
@@ -426,7 +426,7 @@ export default function Checkout() {
     neighborhood: '',
     city: '',
     state: '',
-    zip_code: '',
+    zipCode: '',
   });
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
   const [isAddingNewAddress, setIsAddingNewAddress] = useState(false);
@@ -455,7 +455,7 @@ export default function Checkout() {
   // Calculate totals
   const subtotal = cartItems.reduce((sum, item) => {
     const extrasTotal = item.extras.reduce((s, e) => s + e.price, 0);
-    return sum + (item.unit_price + extrasTotal) * item.quantity;
+    return sum + (item.unitPrice + extrasTotal) * item.quantity;
   }, 0);
   const effectiveDeliveryFee = isDelivery ? deliveryFee : 0;
   const total = subtotal + effectiveDeliveryFee - couponDiscount;
@@ -463,7 +463,7 @@ export default function Checkout() {
   // Get item total
   const getItemTotal = (item: typeof cartItems[0]) => {
     const extrasTotal = item.extras.reduce((s, e) => s + e.price, 0);
-    return (item.unit_price + extrasTotal) * item.quantity;
+    return (item.unitPrice + extrasTotal) * item.quantity;
   };
 
   // Extract available neighborhoods from delivery zones
@@ -506,10 +506,10 @@ export default function Checkout() {
     }
 
     if (matchedZone) {
-      setDeliveryFee(Number(matchedZone.fee || matchedZone.delivery_fee) || 0);
+      setDeliveryFee(Number(matchedZone.fee || matchedZone.deliveryFee) || 0);
       setDeliveryTime(
-        matchedZone.min_delivery_time && matchedZone.max_delivery_time
-          ? `${matchedZone.min_delivery_time}-${matchedZone.max_delivery_time} min`
+        matchedZone.minDeliveryTime && matchedZone.maxDeliveryTime
+          ? `${matchedZone.minDeliveryTime}-${matchedZone.maxDeliveryTime} min`
           : '',
       );
       setZoneNotFound(false);
@@ -543,7 +543,7 @@ export default function Checkout() {
 
   const handleAddressChange = (field: keyof Address, value: string) => {
     setAddress((prev) => ({ ...prev, [field]: value }));
-    if (field === 'zip_code') {
+    if (field === 'zipCode') {
       const cleanCep = value.replace(/\D/g, '');
       if (cleanCep.length === 8) {
         fetchViaCep(cleanCep);
@@ -566,7 +566,7 @@ export default function Checkout() {
       neighborhood: addr.neighborhood,
       city: addr.city,
       state: addr.state,
-      zip_code: addr.zipcode,
+      zipCode: addr.zipcode,
     });
     lookupDeliveryFee(addr.neighborhood);
   };
@@ -607,7 +607,7 @@ export default function Checkout() {
       neighborhood: '',
       city: '',
       state: '',
-      zip_code: '',
+      zipCode: '',
     });
     setDeliveryFee(0);
     setZoneNotFound(false);
@@ -627,7 +627,7 @@ export default function Checkout() {
           neighborhood: '',
           city: '',
           state: '',
-          zip_code: '',
+          zipCode: '',
         });
       }
     }
@@ -679,7 +679,7 @@ export default function Checkout() {
   // Auto-select address when profile loads
   useEffect(() => {
     if (customerProfile?.addresses && customerProfile.addresses.length > 0 && !selectedAddressId && !isAddingNewAddress) {
-      const defaultAddr = customerProfile.addresses.find((a: any) => a.is_default) || customerProfile.addresses[0];
+      const defaultAddr = customerProfile.addresses.find((a: any) => a.isDefault) || customerProfile.addresses[0];
       handleSelectAddress(defaultAddr);
     } else if ((!customerProfile?.addresses || customerProfile.addresses.length === 0) && customerAuth.isAuthenticated) {
       setIsAddingNewAddress(true);
@@ -726,7 +726,7 @@ export default function Checkout() {
             neighborhood: address.neighborhood,
             city: address.city,
             state: address.state,
-            zipcode: address.zip_code,
+            zipcode: address.zipCode,
           },
         });
       }
@@ -737,23 +737,23 @@ export default function Checkout() {
 
       const orderData = {
         items: cartItems.map((item) => ({
-          product_id: item.product_id,
-          variation_id: item.variation_id,
-          variation_ids: item.variation_ids,
-          variation_quantities: item.variation_quantities,
+          productId: item.productId,
+          variationId: item.variationId,
+          variationIds: item.variationIds,
+          variationQuantities: item.variationQuantities,
           quantity: item.quantity,
           notes: item.notes,
           extras: item.extras,
         })),
-        order_type: effectiveOrderType,
-        address_id: isDelivery ? selectedAddressId : undefined,
+        orderType: effectiveOrderType,
+        addressId: isDelivery ? selectedAddressId : undefined,
         address: isDelivery ? (selectedAddressId ? undefined : address) : undefined,
-        payment_method: paymentMethod,
-        coupon_code: appliedCoupon || undefined,
-        change_for: changeFor,
-        table_id: tableId || undefined,
-        table_session_id: tableSessionId || undefined,
-        customer_name: effectiveOrderType === 'dine_in' && customerName.trim() ? customerName.trim() : undefined,
+        paymentMethod: paymentMethod,
+        couponCode: appliedCoupon || undefined,
+        changeFor: changeFor,
+        tableId: tableId || undefined,
+        tableSessionId: tableSessionId || undefined,
+        customerName: effectiveOrderType === 'dine_in' && customerName.trim() ? customerName.trim() : undefined,
       };
 
       const result = await createOrder({ slug: slug!, data: orderData }).unwrap();
@@ -767,7 +767,7 @@ export default function Checkout() {
   };
 
   // ── Guard: store closed ────────────────────────────────────────────────────
-  if (tenant && !tenant.is_open) {
+  if (tenant && !tenant.isOpen) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-sm">
@@ -779,12 +779,12 @@ export default function Checkout() {
             <p className="text-sm text-gray-500 mb-2">
               No momento nao estamos recebendo pedidos.
             </p>
-            {tenant.next_open_label && (
+            {tenant.nextOpenLabel && (
               <p className="text-sm font-semibold mb-6" style={{ color: 'var(--tenant-primary)' }}>
-                {tenant.next_open_label}
+                {tenant.nextOpenLabel}
               </p>
             )}
-            {!tenant.next_open_label && <div className="mb-6" />}
+            {!tenant.nextOpenLabel && <div className="mb-6" />}
             <button
               onClick={() => navigate(`/${slug}`)}
               className="btn-primary w-full"
@@ -909,7 +909,7 @@ export default function Checkout() {
               <button
                 type="button"
                 onClick={isAddingNewAddress ? () => {
-                  const defaultAddr = customer.addresses?.find((a: any) => a.is_default) || customer.addresses?.[0];
+                  const defaultAddr = customer.addresses?.find((a: any) => a.isDefault) || customer.addresses?.[0];
                   if (defaultAddr) handleSelectAddress(defaultAddr);
                 } : handleAddNewAddress}
                 className="text-xs font-semibold transition-colors hover:opacity-75"
@@ -1002,8 +1002,8 @@ export default function Checkout() {
                 <div className="relative">
                   <input
                     type="text"
-                    value={address.zip_code}
-                    onChange={(e) => handleAddressChange('zip_code', maskCep(e.target.value))}
+                    value={address.zipCode}
+                    onChange={(e) => handleAddressChange('zipCode', maskCep(e.target.value))}
                     placeholder="00000-000"
                     maxLength={9}
                     className="input-field text-sm pr-10"
@@ -1313,10 +1313,10 @@ export default function Checkout() {
                 <div className="flex-1 min-w-0">
                   <p className="text-gray-900 font-medium">
                     <span className="text-[var(--tenant-primary)] font-bold">{item.quantity}×</span>{' '}
-                    {item.product_name}
+                    {item.productName}
                   </p>
-                  {item.variation_name && (
-                    <p className="text-xs text-gray-400 mt-0.5">{item.variation_name}</p>
+                  {item.variationName && (
+                    <p className="text-xs text-gray-400 mt-0.5">{item.variationName}</p>
                   )}
                   {item.extras.length > 0 && (
                     <p className="text-xs text-gray-400 mt-0.5">
@@ -1455,10 +1455,10 @@ export default function Checkout() {
               >
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-gray-800 truncate">
-                    {order.items?.map((i: any) => `${i.quantity}x ${i.product?.name || i.product_name || 'Produto'}`).join(', ') || `Pedido #${order.id.slice(-6)}`}
+                    {order.items?.map((i: any) => `${i.quantity}x ${i.product?.name || i.productName || 'Produto'}`).join(', ') || `Pedido #${order.id.slice(-6)}`}
                   </p>
                   <p className="text-xs text-gray-400 mt-0.5">
-                    {new Date(order.created_at).toLocaleDateString('pt-BR')}
+                    {new Date(order.createdAt).toLocaleDateString('pt-BR')}
                   </p>
                 </div>
                 <span className="text-sm font-bold ml-3 whitespace-nowrap tabular-nums" style={{ color: 'var(--tenant-primary)' }}>

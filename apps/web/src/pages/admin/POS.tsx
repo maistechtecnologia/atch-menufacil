@@ -33,12 +33,12 @@ import { formatPrice } from '@/utils/formatPrice';
 import { generatePixPayload, generatePixQrCodeDataUrl } from '@/utils/pixQrCode';
 
 interface CartItem {
-  product_id: string;
-  product_name: string;
-  product_image?: string;
-  variation_id?: string;
-  variation_name?: string;
-  unit_price: number;
+  productId: string;
+  productName: string;
+  productImage?: string;
+  variationId?: string;
+  variationName?: string;
+  unitPrice: number;
   quantity: number;
   extras: { name: string; price: number }[];
   notes?: string;
@@ -73,8 +73,8 @@ function ProductModal({
   onAdd: (item: CartItem) => void;
 }) {
   const hasVariations = product.variations && product.variations.length > 0;
-  const minVariations = product.min_variations ?? 0;
-  const maxVariations = product.max_variations ?? 0;
+  const minVariations = product.minVariations ?? 0;
+  const maxVariations = product.maxVariations ?? 0;
   const isMultiSelect = maxVariations > 1;
   const isRequired = minVariations > 0;
 
@@ -129,7 +129,7 @@ function ProductModal({
       if (next.has(extra.id)) { next.delete(extra.id); }
       else {
         const selectedInGroup = group.extras.filter((e: any) => next.has(e.id)).length;
-        if (group.max_select && selectedInGroup >= group.max_select) return prev;
+        if (group.maxSelect && selectedInGroup >= group.maxSelect) return prev;
         next.set(extra.id, { name: extra.name, price: Number(extra.price) });
       }
       return next;
@@ -137,10 +137,10 @@ function ProductModal({
   };
 
   const getBasePrice = () => {
-    if (selectedVariations.size === 0) return Number(product.base_price);
+    if (selectedVariations.size === 0) return Number(product.basePrice);
     if (isMultiSelect && totalSelectedParts > 0) {
-      // Multi-select (pizza rule): use base_price or highest variation if more expensive
-      const basePrice = Number(product.base_price);
+      // Multi-select (pizza rule): use basePrice or highest variation if more expensive
+      const basePrice = Number(product.basePrice);
       let maxVarPrice = 0;
       for (const [varId] of selectedVariations) {
         const variation = product.variations?.find((v: any) => v.id === varId);
@@ -152,7 +152,7 @@ function ProductModal({
       return Math.max(basePrice, maxVarPrice);
     }
     const selected = product.variations?.find((v: any) => selectedVariations.has(v.id));
-    return selected ? Number(selected.price) : Number(product.base_price);
+    return selected ? Number(selected.price) : Number(product.basePrice);
   };
 
   const unitPrice = getBasePrice();
@@ -167,11 +167,11 @@ function ProductModal({
       if (!isMultiSelect && selectedVariations.size === 0) errs.push('Selecione uma opção');
       else if (isMultiSelect && totalSelectedParts < minVariations) errs.push(`Selecione pelo menos ${minVariations} ${minVariations === 1 ? 'parte' : 'partes'}`);
     }
-    if (product.extra_groups) {
-      for (const group of product.extra_groups) {
-        if (group.is_required) {
+    if (product.extraGroups) {
+      for (const group of product.extraGroups) {
+        if (group.isRequired) {
           const selectedInGroup = group.extras.filter((e: any) => selectedExtras.has(e.id)).length;
-          if (selectedInGroup < (group.min_select || 1)) errs.push(`Selecione pelo menos ${group.min_select || 1} item em "${group.name}"`);
+          if (selectedInGroup < (group.minSelect || 1)) errs.push(`Selecione pelo menos ${group.minSelect || 1} item em "${group.name}"`);
         }
       }
     }
@@ -190,8 +190,8 @@ function ProductModal({
       variationName = selected.map((v: any) => v.name).join(' / ') || undefined;
     }
     onAdd({
-      product_id: product.id, product_name: product.name, product_image: product.image_url,
-      variation_id: selected[0]?.id, variation_name: variationName, unit_price: unitPrice,
+      productId: product.id, productName: product.name, productImage: product.imageUrl,
+      variationId: selected[0]?.id, variationName: variationName, unitPrice: unitPrice,
       quantity: qty, extras: Array.from(selectedExtras.values()), notes: itemNotes.trim() || undefined,
     });
     onClose();
@@ -265,23 +265,23 @@ function ProductModal({
           </div>
         )}
 
-        {product.extra_groups?.map((group: any) => {
+        {product.extraGroups?.map((group: any) => {
           if (!group.extras?.length) return null;
           const selectedInGroup = group.extras.filter((e: any) => selectedExtras.has(e.id)).length;
           return (
             <div key={group.id}>
               <div className="flex items-center gap-2 mb-1">
                 <p className="text-sm font-semibold text-foreground">{group.name}</p>
-                {group.is_required && <span className="text-red-500 text-xs font-bold">*</span>}
+                {group.isRequired && <span className="text-red-500 text-xs font-bold">*</span>}
               </div>
               <p className="text-xs text-muted-foreground mb-2">
-                {group.is_required ? `De ${group.min_select || 1} a ${group.max_select}` : `Ate ${group.max_select}`}
-                {selectedInGroup > 0 && <span className="ml-1 font-semibold text-primary">({selectedInGroup}/{group.max_select})</span>}
+                {group.isRequired ? `De ${group.minSelect || 1} a ${group.maxSelect}` : `Ate ${group.maxSelect}`}
+                {selectedInGroup > 0 && <span className="ml-1 font-semibold text-primary">({selectedInGroup}/{group.maxSelect})</span>}
               </p>
               <div className="space-y-1">
                 {group.extras.map((extra: any) => {
                   const isSelected = selectedExtras.has(extra.id);
-                  const atMax = !isSelected && group.max_select && selectedInGroup >= group.max_select;
+                  const atMax = !isSelected && group.maxSelect && selectedInGroup >= group.maxSelect;
                   return (
                     <button key={extra.id} onClick={() => !atMax && toggleExtra(extra, group)} disabled={!!atMax} className={cn('w-full flex items-center justify-between px-3 py-2 rounded-lg border transition-all', atMax ? 'border-border opacity-50 cursor-not-allowed' : isSelected ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/30')}>
                       <div className="flex items-center gap-2">
@@ -391,8 +391,8 @@ export default function POS() {
 
   const filteredProducts = useMemo(() => {
     return products.filter((p: any) => {
-      if (p.is_active === false) return false;
-      if (selectedCategory && p.category_id !== selectedCategory) return false;
+      if (p.isActive === false) return false;
+      if (selectedCategory && p.categoryId !== selectedCategory) return false;
       if (search && !p.name.toLowerCase().includes(search.toLowerCase())) return false;
       return true;
     });
@@ -406,14 +406,14 @@ export default function POS() {
 
   const subtotal = cart.reduce((sum, item) => {
     const extrasTotal = item.extras.reduce((s, e) => s + e.price, 0);
-    return sum + (item.unit_price + extrasTotal) * item.quantity;
+    return sum + (item.unitPrice + extrasTotal) * item.quantity;
   }, 0);
   const total = subtotal;
   const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   // Generate PIX QR code when payment is PIX and has amount
   const isPix = paymentSplits.some((s) => s.method === 'pix');
-  const pixKey = tenant?.payment_config?.pix_key;
+  const pixKey = tenant?.paymentConfig?.pixKey;
   useEffect(() => {
     if (!isPix || !pixKey || total <= 0) {
       setPixQrUrl(null);
@@ -437,12 +437,12 @@ export default function POS() {
   }, [isPix, pixKey, total, tenant?.name]);
 
   const handleProductClick = (product: any) => {
-    const hasOptions = (product.variations?.length > 0) || product.extra_groups?.some((g: any) => g.extras?.length > 0);
+    const hasOptions = (product.variations?.length > 0) || product.extraGroups?.some((g: any) => g.extras?.length > 0);
     if (!hasOptions) {
       setCart((prev) => {
-        const existing = prev.find((item) => item.product_id === product.id && !item.variation_id);
+        const existing = prev.find((item) => item.productId === product.id && !item.variationId);
         if (existing) return prev.map((item) => item === existing ? { ...item, quantity: item.quantity + 1 } : item);
-        return [...prev, { product_id: product.id, product_name: product.name, product_image: product.image_url, unit_price: Number(product.base_price), quantity: 1, extras: [] }];
+        return [...prev, { productId: product.id, productName: product.name, productImage: product.imageUrl, unitPrice: Number(product.basePrice), quantity: 1, extras: [] }];
       });
     } else {
       setSelectedProduct(product);
@@ -461,21 +461,21 @@ export default function POS() {
     if (!isCashRegisterOpen) { setShowOpenRegister(true); return; }
 
     const data: any = {
-      items: cart.map((item) => ({ product_id: item.product_id, variation_id: item.variation_id || undefined, quantity: item.quantity, notes: item.notes || undefined, extras: item.extras.length > 0 ? item.extras : undefined })),
-      order_type: orderType, is_paid: true, table_id: orderType === 'dine_in' && selectedTableId ? selectedTableId : undefined, notes: [notes, deliveryNotes].filter(Boolean).join(' | ') || undefined,
+      items: cart.map((item) => ({ productId: item.productId, variationId: item.variationId || undefined, quantity: item.quantity, notes: item.notes || undefined, extras: item.extras.length > 0 ? item.extras : undefined })),
+      orderType: orderType, isPaid: true, tableId: orderType === 'dine_in' && selectedTableId ? selectedTableId : undefined, notes: [notes, deliveryNotes].filter(Boolean).join(' | ') || undefined,
     };
-    if (selectedCustomer) { data.customer_id = selectedCustomer.id; data.customer_name = selectedCustomer.name; }
+    if (selectedCustomer) { data.customerId = selectedCustomer.id; data.customerName = selectedCustomer.name; }
     if (paymentSplits.length === 1) {
-      data.payment_method = paymentSplits[0].method;
-      if (paymentSplits[0].method === 'cash' && changeFor) data.change_for = parseFloat(changeFor);
+      data.paymentMethod = paymentSplits[0].method;
+      if (paymentSplits[0].method === 'cash' && changeFor) data.changeFor = parseFloat(changeFor);
     } else {
-      data.payment_splits = paymentSplits.map((s) => ({ method: s.method, amount: s.amount || total / paymentSplits.length }));
-      data.payment_method = paymentSplits[0].method;
+      data.paymentSplits = paymentSplits.map((s) => ({ method: s.method, amount: s.amount || total / paymentSplits.length }));
+      data.paymentMethod = paymentSplits[0].method;
     }
 
     try {
       const order = await createOrder(data).unwrap();
-      setOrderSuccess(order.order_number);
+      setOrderSuccess(order.orderNumber);
       setCart([]); setSelectedCustomer(null); setNotes(''); setDeliveryNotes(''); setChangeFor(''); setSelectedTableId('');
       setPaymentSplits([{ method: 'cash', amount: 0 }]);
       setTimeout(() => setOrderSuccess(null), 4000);
@@ -497,7 +497,7 @@ export default function POS() {
               <>
                 <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
                 <span className="text-xs font-medium text-green-600 dark:text-green-400">Caixa aberto</span>
-                <span className="text-xs text-muted-foreground">({formatPrice(cashRegister.opening_balance)})</span>
+                <span className="text-xs text-muted-foreground">({formatPrice(cashRegister.openingBalance)})</span>
               </>
             ) : (
               <>
@@ -526,9 +526,9 @@ export default function POS() {
           <div className="space-y-4">
             <div>
               <label className="text-sm font-medium text-foreground mb-1 block">Valor de abertura (R$)</label>
-              <Input type="number" value={openingBalance} onChange={(e) => setOpeningBalance(e.target.value)} onKeyDown={async (e) => { if (e.key === 'Enter' && !openingRegister) { try { const bal = parseFloat(openingBalance) || 0; await openRegister({ opening_balance: bal }).unwrap(); setShowOpenRegister(false); setOpeningBalance(''); notify.success('Caixa aberto com sucesso!'); printCashReceipt('Abertura de Caixa', { 'Valor de abertura': 'R$ ' + bal.toFixed(2) }); } catch (err: any) { notify.error(err?.data?.message || 'Erro ao abrir o caixa'); } } }} placeholder="0.00" autoFocus />
+              <Input type="number" value={openingBalance} onChange={(e) => setOpeningBalance(e.target.value)} onKeyDown={async (e) => { if (e.key === 'Enter' && !openingRegister) { try { const bal = parseFloat(openingBalance) || 0; await openRegister({ openingBalance: bal }).unwrap(); setShowOpenRegister(false); setOpeningBalance(''); notify.success('Caixa aberto com sucesso!'); printCashReceipt('Abertura de Caixa', { 'Valor de abertura': 'R$ ' + bal.toFixed(2) }); } catch (err: any) { notify.error(err?.data?.message || 'Erro ao abrir o caixa'); } } }} placeholder="0.00" autoFocus />
             </div>
-            <Button className="w-full" loading={openingRegister} onClick={async () => { try { const bal = parseFloat(openingBalance) || 0; await openRegister({ opening_balance: bal }).unwrap(); setShowOpenRegister(false); setOpeningBalance(''); notify.success('Caixa aberto com sucesso!'); printCashReceipt('Abertura de Caixa', { 'Valor de abertura': 'R$ ' + bal.toFixed(2) }); } catch (err: any) { notify.error(err?.data?.message || 'Erro ao abrir o caixa'); } }}>
+            <Button className="w-full" loading={openingRegister} onClick={async () => { try { const bal = parseFloat(openingBalance) || 0; await openRegister({ openingBalance: bal }).unwrap(); setShowOpenRegister(false); setOpeningBalance(''); notify.success('Caixa aberto com sucesso!'); printCashReceipt('Abertura de Caixa', { 'Valor de abertura': 'R$ ' + bal.toFixed(2) }); } catch (err: any) { notify.error(err?.data?.message || 'Erro ao abrir o caixa'); } }}>
               Abrir Caixa
             </Button>
           </div>
@@ -539,19 +539,19 @@ export default function POS() {
           <div className="space-y-4">
             {cashRegister && (
               <div className="bg-muted/50 rounded-xl p-3 text-sm">
-                <p className="text-muted-foreground">Abertura: <span className="font-medium text-foreground">{formatPrice(cashRegister.opening_balance)}</span></p>
+                <p className="text-muted-foreground">Abertura: <span className="font-medium text-foreground">{formatPrice(cashRegister.openingBalance)}</span></p>
               </div>
             )}
             <div>
               <label className="text-sm font-medium text-foreground mb-1 block">Valor em caixa (R$)</label>
-              <Input type="number" value={closingBalance} onChange={(e) => setClosingBalance(e.target.value)} onKeyDown={async (e) => { if (e.key === 'Enter' && !closingRegister) { const result = await closeRegister({ closing_balance: parseFloat(closingBalance) || 0, notes: closingNotes || undefined }).unwrap(); setShowCloseRegister(false); setClosingBalance(''); setClosingNotes(''); setClosingSummary(result); } }} placeholder="0.00" autoFocus />
+              <Input type="number" value={closingBalance} onChange={(e) => setClosingBalance(e.target.value)} onKeyDown={async (e) => { if (e.key === 'Enter' && !closingRegister) { const result = await closeRegister({ closingBalance: parseFloat(closingBalance) || 0, notes: closingNotes || undefined }).unwrap(); setShowCloseRegister(false); setClosingBalance(''); setClosingNotes(''); setClosingSummary(result); } }} placeholder="0.00" autoFocus />
             </div>
             <div>
               <label className="text-sm font-medium text-foreground mb-1 block">Observacoes</label>
               <textarea value={closingNotes} onChange={(e) => setClosingNotes(e.target.value)} placeholder="Observacoes do fechamento..." rows={2} className="w-full px-3 py-2 rounded-xl border border-border bg-background text-sm text-foreground resize-none focus:border-primary focus:outline-none" />
             </div>
             <Button className="w-full" variant="danger" loading={closingRegister} onClick={async () => {
-              const result = await closeRegister({ closing_balance: parseFloat(closingBalance) || 0, notes: closingNotes || undefined }).unwrap();
+              const result = await closeRegister({ closingBalance: parseFloat(closingBalance) || 0, notes: closingNotes || undefined }).unwrap();
               setShowCloseRegister(false); setClosingBalance(''); setClosingNotes('');
               setClosingSummary(result);
             }}>Fechar Caixa</Button>
@@ -565,49 +565,49 @@ export default function POS() {
           <div id="closing-summary-print">
             <div className="text-center mb-4">
               <p className="text-lg font-bold text-foreground">Fechamento de Caixa</p>
-              <p className="text-xs text-muted-foreground">{new Date(closingSummary.closed_at).toLocaleString('pt-BR')}</p>
+              <p className="text-xs text-muted-foreground">{new Date(closingSummary.closedAt).toLocaleString('pt-BR')}</p>
             </div>
             <div className="space-y-3">
               <div className="flex justify-between text-sm border-b border-border pb-2">
                 <span className="text-muted-foreground">Abertura</span>
-                <span className="font-medium">{formatPrice(closingSummary.opening_balance)}</span>
+                <span className="font-medium">{formatPrice(closingSummary.openingBalance)}</span>
               </div>
               <div className="flex justify-between text-sm border-b border-border pb-2">
                 <span className="text-muted-foreground">Fechamento</span>
-                <span className="font-medium">{formatPrice(closingSummary.closing_balance)}</span>
+                <span className="font-medium">{formatPrice(closingSummary.closingBalance)}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Total Pedidos</span>
-                <span className="font-bold">{closingSummary.orders_count}</span>
+                <span className="font-bold">{closingSummary.ordersCount}</span>
               </div>
               <div className="h-px bg-border" />
               <p className="text-xs font-semibold text-muted-foreground uppercase">Vendas por método</p>
               <div className="space-y-1.5">
                 <div className="flex justify-between text-sm">
                   <span className="flex items-center gap-2"><Banknote className="w-3.5 h-3.5 text-green-600" /> Dinheiro</span>
-                  <span className="font-medium">{formatPrice(closingSummary.total_cash)}</span>
+                  <span className="font-medium">{formatPrice(closingSummary.totalCash)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="flex items-center gap-2"><CreditCard className="w-3.5 h-3.5 text-blue-600" /> Crédito</span>
-                  <span className="font-medium">{formatPrice(closingSummary.total_credit)}</span>
+                  <span className="font-medium">{formatPrice(closingSummary.totalCredit)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="flex items-center gap-2"><CreditCard className="w-3.5 h-3.5 text-indigo-600" /> Débito</span>
-                  <span className="font-medium">{formatPrice(closingSummary.total_debit)}</span>
+                  <span className="font-medium">{formatPrice(closingSummary.totalDebit)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="flex items-center gap-2"><QrCode className="w-3.5 h-3.5 text-teal-600" /> PIX</span>
-                  <span className="font-medium">{formatPrice(closingSummary.total_pix)}</span>
+                  <span className="font-medium">{formatPrice(closingSummary.totalPix)}</span>
                 </div>
               </div>
               <div className="h-px bg-border" />
               <div className="flex justify-between text-base font-bold">
                 <span>Total Geral</span>
-                <span className="text-primary">{formatPrice(Number(closingSummary.total_cash) + Number(closingSummary.total_credit) + Number(closingSummary.total_debit) + Number(closingSummary.total_pix))}</span>
+                <span className="text-primary">{formatPrice(Number(closingSummary.totalCash) + Number(closingSummary.totalCredit) + Number(closingSummary.totalDebit) + Number(closingSummary.totalPix))}</span>
               </div>
-              {closingSummary.closing_notes && (
+              {closingSummary.closingNotes && (
                 <div className="bg-muted/50 rounded-lg p-2 mt-2">
-                  <p className="text-xs text-muted-foreground">{closingSummary.closing_notes}</p>
+                  <p className="text-xs text-muted-foreground">{closingSummary.closingNotes}</p>
                 </div>
               )}
             </div>
@@ -620,25 +620,25 @@ export default function POS() {
               if (!win) return;
               win.document.write(`<html><head><title>Fechamento de Caixa</title><style>body{font-family:monospace;font-size:12px;padding:10px;max-width:300px;margin:0 auto}table{width:100%;border-collapse:collapse}td{padding:3px 0}.right{text-align:right}.bold{font-weight:bold}.center{text-align:center}.line{border-top:1px dashed #000;margin:8px 0}</style></head><body>`);
               win.document.write('<div class="center"><strong>FECHAMENTO DE CAIXA</strong></div>');
-              win.document.write('<div class="center">' + new Date(closingSummary.closed_at).toLocaleString('pt-BR') + '</div>');
+              win.document.write('<div class="center">' + new Date(closingSummary.closedAt).toLocaleString('pt-BR') + '</div>');
               win.document.write('<div class="line"></div>');
               win.document.write('<table>');
-              win.document.write('<tr><td>Abertura</td><td class="right">R$ ' + Number(closingSummary.opening_balance).toFixed(2) + '</td></tr>');
-              win.document.write('<tr><td>Fechamento</td><td class="right">R$ ' + Number(closingSummary.closing_balance).toFixed(2) + '</td></tr>');
-              win.document.write('<tr><td>Pedidos</td><td class="right">' + closingSummary.orders_count + '</td></tr>');
+              win.document.write('<tr><td>Abertura</td><td class="right">R$ ' + Number(closingSummary.openingBalance).toFixed(2) + '</td></tr>');
+              win.document.write('<tr><td>Fechamento</td><td class="right">R$ ' + Number(closingSummary.closingBalance).toFixed(2) + '</td></tr>');
+              win.document.write('<tr><td>Pedidos</td><td class="right">' + closingSummary.ordersCount + '</td></tr>');
               win.document.write('</table>');
               win.document.write('<div class="line"></div>');
               win.document.write('<div class="bold">VENDAS POR METODO</div>');
               win.document.write('<table>');
-              win.document.write('<tr><td>Dinheiro</td><td class="right">R$ ' + Number(closingSummary.total_cash).toFixed(2) + '</td></tr>');
-              win.document.write('<tr><td>Crédito</td><td class="right">R$ ' + Number(closingSummary.total_credit).toFixed(2) + '</td></tr>');
-              win.document.write('<tr><td>Débito</td><td class="right">R$ ' + Number(closingSummary.total_debit).toFixed(2) + '</td></tr>');
-              win.document.write('<tr><td>PIX</td><td class="right">R$ ' + Number(closingSummary.total_pix).toFixed(2) + '</td></tr>');
+              win.document.write('<tr><td>Dinheiro</td><td class="right">R$ ' + Number(closingSummary.totalCash).toFixed(2) + '</td></tr>');
+              win.document.write('<tr><td>Crédito</td><td class="right">R$ ' + Number(closingSummary.totalCredit).toFixed(2) + '</td></tr>');
+              win.document.write('<tr><td>Débito</td><td class="right">R$ ' + Number(closingSummary.totalDebit).toFixed(2) + '</td></tr>');
+              win.document.write('<tr><td>PIX</td><td class="right">R$ ' + Number(closingSummary.totalPix).toFixed(2) + '</td></tr>');
               win.document.write('</table>');
               win.document.write('<div class="line"></div>');
-              const grandTotal = Number(closingSummary.total_cash) + Number(closingSummary.total_credit) + Number(closingSummary.total_debit) + Number(closingSummary.total_pix);
+              const grandTotal = Number(closingSummary.totalCash) + Number(closingSummary.totalCredit) + Number(closingSummary.totalDebit) + Number(closingSummary.totalPix);
               win.document.write('<table><tr class="bold"><td>TOTAL GERAL</td><td class="right">R$ ' + grandTotal.toFixed(2) + '</td></tr></table>');
-              if (closingSummary.closing_notes) win.document.write('<div class="line"></div><div>Obs: ' + closingSummary.closing_notes + '</div>');
+              if (closingSummary.closingNotes) win.document.write('<div class="line"></div><div>Obs: ' + closingSummary.closingNotes + '</div>');
               win.document.write('</body></html>');
               win.document.close();
               win.print();
@@ -685,7 +685,7 @@ export default function POS() {
               <button onClick={() => setSelectedCategory(null)} className={cn('px-3 py-1 text-xs font-medium rounded-full whitespace-nowrap transition-colors', !selectedCategory ? 'bg-primary text-white' : 'bg-muted text-muted-foreground hover:bg-muted/80')}>
                 Todos
               </button>
-              {categories.filter((c: any) => c.is_active !== false).map((cat: any) => (
+              {categories.filter((c: any) => c.isActive !== false).map((cat: any) => (
                 <button key={cat.id} onClick={() => setSelectedCategory(cat.id)} className={cn('px-3 py-1 text-xs font-medium rounded-full whitespace-nowrap transition-colors', selectedCategory === cat.id ? 'bg-primary text-white' : 'bg-muted text-muted-foreground hover:bg-muted/80')}>
                   {cat.name}
                 </button>
@@ -696,8 +696,8 @@ export default function POS() {
           <div className="flex-1 overflow-y-auto p-3">
             <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
               {filteredProducts.map((product: any) => {
-                const hasOptions = (product.variations?.length > 0) || product.extra_groups?.some((g: any) => g.extras?.length > 0);
-                const inCart = cart.filter((c) => c.product_id === product.id).reduce((sum, c) => sum + c.quantity, 0);
+                const hasOptions = (product.variations?.length > 0) || product.extraGroups?.some((g: any) => g.extras?.length > 0);
+                const inCart = cart.filter((c) => c.productId === product.id).reduce((sum, c) => sum + c.quantity, 0);
                 return (
                   <button
                     key={product.id}
@@ -715,15 +715,15 @@ export default function POS() {
                     {hasOptions && !inCart && (
                       <span className="absolute top-2 right-2 bg-primary/10 text-primary text-[10px] font-bold px-1.5 py-0.5 rounded-md">+</span>
                     )}
-                    {product.image_url ? (
-                      <img src={product.image_url} alt={product.name} className="w-full aspect-square object-cover rounded-xl mb-2" />
+                    {product.imageUrl ? (
+                      <img src={product.imageUrl} alt={product.name} className="w-full aspect-square object-cover rounded-xl mb-2" />
                     ) : (
                       <div className="w-full aspect-square bg-muted rounded-xl mb-2 flex items-center justify-center">
                         <ShoppingBag className="w-10 h-10 text-muted-foreground/30" />
                       </div>
                     )}
                     <p className="text-sm font-semibold text-foreground leading-snug line-clamp-2">{product.name}</p>
-                    <p className="text-sm font-bold text-primary mt-1">{formatPrice(product.base_price)}</p>
+                    <p className="text-sm font-bold text-primary mt-1">{formatPrice(product.basePrice)}</p>
                   </button>
                 );
               })}
@@ -756,7 +756,7 @@ export default function POS() {
               {orderType === 'dine_in' && (
                 <select value={selectedTableId} onChange={(e) => setSelectedTableId(e.target.value)} className="w-full mt-2 px-3 py-2 rounded-lg border border-border bg-background text-xs text-foreground focus:border-primary focus:outline-none">
                   <option value="">Selecionar mesa...</option>
-                  {tables.filter((t: any) => t.is_active).map((t: any) => (
+                  {tables.filter((t: any) => t.isActive).map((t: any) => (
                     <option key={t.id} value={t.id}>Mesa {t.number}{t.label ? ` - ${t.label}` : ''}</option>
                   ))}
                 </select>
@@ -822,15 +822,15 @@ export default function POS() {
               ) : (
                 <div className="space-y-1.5">
                   {cart.map((item, index) => (
-                    <div key={`${item.product_id}-${index}`} className="flex items-start gap-2 rounded-lg bg-muted/40 p-2 group">
+                    <div key={`${item.productId}-${index}`} className="flex items-start gap-2 rounded-lg bg-muted/40 p-2 group">
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold text-foreground leading-tight">{item.product_name}</p>
-                        {item.variation_name && <p className="text-[10px] text-muted-foreground">{item.variation_name}</p>}
+                        <p className="text-xs font-semibold text-foreground leading-tight">{item.productName}</p>
+                        {item.variationName && <p className="text-[10px] text-muted-foreground">{item.variationName}</p>}
                         {item.extras.length > 0 && <p className="text-[10px] text-muted-foreground">+ {item.extras.map((e) => e.name).join(', ')}</p>}
                         {item.notes && <p className="text-[10px] text-muted-foreground italic">{item.notes}</p>}
                       </div>
                       <div className="flex flex-col items-end gap-1 shrink-0">
-                        <p className="text-xs font-bold text-primary">{formatPrice((item.unit_price + item.extras.reduce((s, e) => s + e.price, 0)) * item.quantity)}</p>
+                        <p className="text-xs font-bold text-primary">{formatPrice((item.unitPrice + item.extras.reduce((s, e) => s + e.price, 0)) * item.quantity)}</p>
                         <div className="flex items-center gap-1">
                           <button onClick={() => updateQuantity(index, -1)} className="w-5 h-5 rounded border border-border flex items-center justify-center hover:bg-muted text-muted-foreground"><Minus className="w-2.5 h-2.5" /></button>
                           <span className="text-[10px] font-bold w-4 text-center">{item.quantity}</span>

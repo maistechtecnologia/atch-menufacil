@@ -2,11 +2,11 @@ import { z } from 'zod';
 import { addressSchema } from './addressSchema';
 
 export const checkoutSchema = z.object({
-  payment_method: z.enum(['credit_card', 'debit_card', 'pix', 'cash'], {
+  paymentMethod: z.enum(['credit_card', 'debit_card', 'pix', 'cash'], {
     required_error: 'Selecione a forma de pagamento',
   }),
-  address_id: z.string().nullable().optional(),
-  new_address: addressSchema.optional(),
+  addressId: z.string().nullable().optional(),
+  newAddress: addressSchema.optional(),
   notes: z.string().optional(),
 });
 

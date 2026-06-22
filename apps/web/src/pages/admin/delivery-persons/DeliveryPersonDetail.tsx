@@ -59,8 +59,8 @@ export default function DeliveryPersonDetail() {
               </div>
               <div>
                 <h2 className="text-lg font-semibold text-foreground">{person.name}</h2>
-                <Badge className={person.is_active ? 'bg-green-100 text-green-700' : 'bg-muted text-muted-foreground'}>
-                  {person.is_active ? 'Ativo' : 'Inativo'}
+                <Badge className={person.isActive ? 'bg-green-100 text-green-700' : 'bg-muted text-muted-foreground'}>
+                  {person.isActive ? 'Ativo' : 'Inativo'}
                 </Badge>
               </div>
             </div>
@@ -120,7 +120,7 @@ export default function DeliveryPersonDetail() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                           <p className="font-medium text-foreground">
-                            #{order.order_number}
+                            #{order.orderNumber}
                           </p>
                           <Badge className={config.color}>
                             {config.icon}
@@ -130,7 +130,7 @@ export default function DeliveryPersonDetail() {
                         <p className="text-sm text-muted-foreground mt-0.5">
                           {order.customer?.name || 'Cliente'}
                           {' - '}
-                          {new Date(order.created_at).toLocaleDateString('pt-BR', {
+                          {new Date(order.createdAt).toLocaleDateString('pt-BR', {
                             day: '2-digit',
                             month: '2-digit',
                             hour: '2-digit',

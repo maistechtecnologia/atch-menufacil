@@ -8,13 +8,13 @@ export type ProfileFormData = z.infer<typeof profileSchema>;
 
 export const passwordChangeSchema = z
   .object({
-    current_password: z.string().min(1, 'Senha atual obrigatória'),
-    new_password: z.string().min(6, 'Nova senha deve ter pelo menos 6 caracteres'),
-    confirm_password: z.string().min(1, 'Confirmação obrigatória'),
+    currentPassword: z.string().min(1, 'Senha atual obrigatória'),
+    newPassword: z.string().min(6, 'Nova senha deve ter pelo menos 6 caracteres'),
+    confirmPassword: z.string().min(1, 'Confirmação obrigatória'),
   })
-  .refine((data) => data.new_password === data.confirm_password, {
+  .refine((data) => data.newPassword === data.confirmPassword, {
     message: 'Senhas não conferem',
-    path: ['confirm_password'],
+    path: ['confirmPassword'],
   });
 
 export type PasswordChangeFormData = z.infer<typeof passwordChangeSchema>;

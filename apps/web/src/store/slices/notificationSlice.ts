@@ -3,7 +3,7 @@ import type { RootState } from '../index';
 
 export interface OrderNotification {
   id: string;
-  type: 'new_order' | 'status_update';
+  type: 'new_order' | 'statusUpdate';
   title: string;
   message: string;
   orderId: string;

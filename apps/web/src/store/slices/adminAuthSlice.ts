@@ -5,8 +5,8 @@ export interface AdminUser {
   name: string;
   email: string;
   role: string;
-  tenant_id: string;
-  role_id?: string | null;
+  tenantId: string;
+  roleId?: string | null;
 }
 
 export interface PlanInfo {
@@ -22,6 +22,14 @@ interface AdminAuthState {
   permissions: string[];
   plan: PlanInfo | null;
   isAuthenticated: boolean;
+  /**
+   * Access token in-memory. Espelho do cookie HttpOnly `accessToken` — usado
+   * SOMENTE pelo client STOMP/WebSocket, que precisa enviar `Authorization: Bearer`
+   * no frame CONNECT (cookie HttpOnly nao chega ao JS). Nao e persistido em
+   * localStorage de proposito — perda no refresh forca um novo login OU sobe
+   * via refresh-token cookie (fluxo do axios continua funcionando).
+   */
+  accessToken: string | null;
 }
 
 const STORAGE_KEY = 'menufacil-admin-auth';
@@ -51,6 +59,7 @@ const initialState: AdminAuthState = {
   permissions: persisted.permissions ?? [],
   plan: persisted.plan ?? null,
   isAuthenticated: persisted.isAuthenticated ?? false,
+  accessToken: null,
 };
 
 const adminAuthSlice = createSlice({
@@ -65,15 +74,17 @@ const adminAuthSlice = createSlice({
         modules?: string[];
         permissions?: string[];
         plan?: PlanInfo | null;
+        accessToken?: string;
       }>,
     ) {
-      const { user, tenantSlug, modules = [], permissions = [], plan = null } = action.payload;
+      const { user, tenantSlug, modules = [], permissions = [], plan = null, accessToken } = action.payload;
       state.user = user;
       state.tenantSlug = tenantSlug;
       state.modules = modules.map((m: unknown) => (typeof m === 'string' ? m : (m as { key: string }).key));
       state.permissions = permissions;
       state.plan = plan;
       state.isAuthenticated = true;
+      if (accessToken) state.accessToken = accessToken;
     },
     adminLogout(state) {
       state.user = null;
@@ -82,6 +93,10 @@ const adminAuthSlice = createSlice({
       state.permissions = [];
       state.plan = null;
       state.isAuthenticated = false;
+      state.accessToken = null;
+    },
+    setAdminAccessToken(state, action: PayloadAction<string | null>) {
+      state.accessToken = action.payload;
     },
     setTenantSlug(state, action: PayloadAction<string>) {
       state.tenantSlug = action.payload;
@@ -89,5 +104,5 @@ const adminAuthSlice = createSlice({
   },
 });
 
-export const { adminLogin, adminLogout, setTenantSlug } = adminAuthSlice.actions;
+export const { adminLogin, adminLogout, setTenantSlug, setAdminAccessToken } = adminAuthSlice.actions;
 export default adminAuthSlice.reducer;

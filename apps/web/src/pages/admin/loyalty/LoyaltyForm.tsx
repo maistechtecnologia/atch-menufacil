@@ -39,18 +39,18 @@ export default function LoyaltyForm() {
     defaultValues: {
       name: existingReward?.name ?? '',
       description: existingReward?.description ?? '',
-      points_required: existingReward?.points_required ?? 100,
-      reward_type: existingReward?.reward_type ?? 'discount_percent',
-      reward_value: existingReward?.reward_value ?? 10,
-      is_active: existingReward?.is_active ?? true,
-      max_redemptions_per_customer: existingReward?.max_redemptions_per_customer ?? 0,
-      cooldown_hours: existingReward?.cooldown_hours ?? 24,
-      expiration_hours: existingReward?.expiration_hours ?? 72,
+      pointsRequired: existingReward?.pointsRequired ?? 100,
+      rewardType: existingReward?.rewardType ?? 'discountPercent',
+      rewardValue: existingReward?.rewardValue ?? 10,
+      isActive: existingReward?.isActive ?? true,
+      maxRedemptionsPerCustomer: existingReward?.maxRedemptionsPerCustomer ?? 0,
+      cooldownHours: existingReward?.cooldownHours ?? 24,
+      expirationHours: existingReward?.expirationHours ?? 72,
     },
   });
 
-  const isActive = watch('is_active');
-  const rewardType = watch('reward_type');
+  const isActive = watch('isActive');
+  const rewardType = watch('rewardType');
 
   const onSubmit = async (data: LoyaltyFormData) => {
     try {
@@ -104,7 +104,7 @@ export default function LoyaltyForm() {
               </div>
               <Toggle
                 checked={isActive ?? true}
-                onChange={(v) => setValue('is_active', v)}
+                onChange={(v) => setValue('isActive', v)}
               />
             </div>
 
@@ -120,31 +120,31 @@ export default function LoyaltyForm() {
               )}
             </FormField>
 
-            <FormField control={control} name="points_required" label="Pontos Necessarios" required>
+            <FormField control={control} name="pointsRequired" label="Pontos Necessarios" required>
               {(field) => (
                 <Input {...field} type="number" min={1} placeholder="100" />
               )}
             </FormField>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <FormField control={control} name="reward_type" label="Tipo de Recompensa" required>
+              <FormField control={control} name="rewardType" label="Tipo de Recompensa" required>
                 {(field) => (
                   <Select {...field}>
-                    <option value="discount_percent">Desconto %</option>
-                    <option value="discount_fixed">Desconto Fixo (R$)</option>
-                    <option value="free_product">Produto Gratis</option>
+                    <option value="discountPercent">Desconto %</option>
+                    <option value="discountFixed">Desconto Fixo (R$)</option>
+                    <option value="freeProduct">Produto Gratis</option>
                   </Select>
                 )}
               </FormField>
 
               <FormField
                 control={control}
-                name="reward_value"
-                label={rewardType === 'discount_percent' ? 'Valor (%)' : 'Valor (R$)'}
+                name="rewardValue"
+                label={rewardType === 'discountPercent' ? 'Valor (%)' : 'Valor (R$)'}
                 required
               >
                 {(field) => (
-                  rewardType === 'discount_percent' ? (
+                  rewardType === 'discountPercent' ? (
                     <Input {...field} type="number" min={1} max={100} placeholder="10" />
                   ) : (
                     <PriceInput {...field} placeholder="0.00" />
@@ -159,7 +159,7 @@ export default function LoyaltyForm() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <FormField
                 control={control}
-                name="cooldown_hours"
+                name="cooldownHours"
                 label="Intervalo entre resgates (horas)"
               >
                 {(field) => (
@@ -172,7 +172,7 @@ export default function LoyaltyForm() {
 
               <FormField
                 control={control}
-                name="max_redemptions_per_customer"
+                name="maxRedemptionsPerCustomer"
                 label="Limite de resgates por cliente"
               >
                 {(field) => (
@@ -185,7 +185,7 @@ export default function LoyaltyForm() {
 
               <FormField
                 control={control}
-                name="expiration_hours"
+                name="expirationHours"
                 label="Validade do cupom (horas)"
               >
                 {(field) => (

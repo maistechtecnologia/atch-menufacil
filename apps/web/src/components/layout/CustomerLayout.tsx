@@ -55,8 +55,8 @@ export function CustomerLayout({ children }: { children?: ReactNode }) {
       <header className="sticky top-0 z-40 bg-white border-b border-gray-100 shadow-sm">
         <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
           <Link to={`/${slug}`} className="flex items-center gap-3 min-w-0">
-            {tenant?.logo_url ? (
-              <img src={tenant.logo_url} alt={tenant.name} className="w-10 h-10 rounded-full object-cover ring-2 ring-gray-100" />
+            {tenant?.logoUrl ? (
+              <img src={tenant.logoUrl} alt={tenant.name} className="w-10 h-10 rounded-full object-cover ring-2 ring-gray-100" />
             ) : (
               <div
                 className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-lg"
@@ -69,9 +69,9 @@ export function CustomerLayout({ children }: { children?: ReactNode }) {
               <h1 className="font-bold text-gray-900 truncate text-lg leading-tight">
                 {tenant?.name || 'MenuFacil'}
               </h1>
-              {tenant?.is_open !== undefined && (
-                <span className={`text-xs font-medium ${tenant.is_open ? 'text-green-600' : 'text-red-500'}`}>
-                  {tenant.is_open ? 'Aberto agora' : 'Fechado'}
+              {tenant?.isOpen !== undefined && (
+                <span className={`text-xs font-medium ${tenant.isOpen ? 'text-green-600' : 'text-red-500'}`}>
+                  {tenant.isOpen ? 'Aberto agora' : 'Fechado'}
                 </span>
               )}
             </div>

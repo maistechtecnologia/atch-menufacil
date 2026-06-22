@@ -19,7 +19,6 @@ import {
   useGetOrderPerformanceStatsQuery,
 } from '@/api/adminApi';
 import { useSocket } from '@/hooks/useSocket';
-import { useAppSelector } from '@/store/hooks';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -54,7 +53,6 @@ function getTimeBadgeStyle(minutes: number): string {
 export default function DeliveryTracker() {
   const [, setTick] = useState(0);
 
-  const tenantSlug = useAppSelector((state) => state.adminAuth.tenantSlug);
   const { data: orders = [], isLoading, refetch } = useGetOrdersQuery();
   const [updateStatus, { isLoading: isUpdating }] = useUpdateOrderStatusMutation();
   const { data: perfStats } = useGetOrderPerformanceStatsQuery({ days: 7 });
@@ -66,25 +64,27 @@ export default function DeliveryTracker() {
   }, []);
 
   const handleRefetch = useCallback(() => { refetch(); }, [refetch]);
-  useSocket(tenantSlug, {
-    'order:new': handleRefetch,
-    'order:status-updated': handleRefetch,
+  useSocket({
+    handlers: {
+      'order:created': handleRefetch,
+      'order:updated': handleRefetch,
+    },
   });
 
   const activeDeliveries = useMemo(() =>
     orders
       .filter((o: any) => o.status === 'out_for_delivery')
       .sort((a: any, b: any) =>
-        new Date(a.out_for_delivery_at || a.created_at).getTime() -
-        new Date(b.out_for_delivery_at || b.created_at).getTime()
+        new Date(a.outForDeliveryAt || a.createdAt).getTime() -
+        new Date(b.outForDeliveryAt || b.createdAt).getTime()
       ),
     [orders],
   );
 
   const recentDelivered = useMemo(() =>
     orders
-      .filter((o: any) => o.status === 'delivered' && o.delivered_at)
-      .sort((a: any, b: any) => new Date(b.delivered_at).getTime() - new Date(a.delivered_at).getTime())
+      .filter((o: any) => o.status === 'delivered' && o.deliveredAt)
+      .sort((a: any, b: any) => new Date(b.deliveredAt).getTime() - new Date(a.deliveredAt).getTime())
       .slice(0, 10),
     [orders],
   );
@@ -95,8 +95,8 @@ export default function DeliveryTracker() {
 
   if (isLoading) return <ListPageSkeleton />;
 
-  const avgDeliveryTime = perfStats?.avg_delivery_time ?? 0;
-  const totalDelivered = perfStats?.total_completed ?? 0;
+  const avgDeliveryTime = perfStats?.avgDeliveryTime ?? 0;
+  const totalDelivered = perfStats?.totalCompleted ?? 0;
 
   return (
     <div>
@@ -137,7 +137,7 @@ export default function DeliveryTracker() {
           <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 flex items-center justify-center mx-auto mb-2">
             <Zap className="w-5 h-5" />
           </div>
-          <p className="text-2xl font-bold text-foreground">{formatMinutes(perfStats?.fastest_order ?? 0)}</p>
+          <p className="text-2xl font-bold text-foreground">{formatMinutes(perfStats?.fastestOrder ?? 0)}</p>
           <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Mais Rapido</p>
         </Card>
         <Card className="p-4 text-center">
@@ -165,7 +165,7 @@ export default function DeliveryTracker() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {activeDeliveries.map((order: any) => {
-              const startTime = order.out_for_delivery_at || order.created_at;
+              const startTime = order.outForDeliveryAt || order.createdAt;
               const elapsed = getElapsedMinutes(startTime);
               const urgency = getUrgencyStyle(elapsed);
               const timeBadge = getTimeBadgeStyle(elapsed);
@@ -181,7 +181,7 @@ export default function DeliveryTracker() {
                       to={`/admin/orders/${order.id}`}
                       className="text-lg font-bold text-foreground hover:text-primary transition-colors"
                     >
-                      #{order.order_number}
+                      #{order.orderNumber}
                     </Link>
                     <span className={`text-xs font-bold flex items-center gap-1 px-2.5 py-1 rounded-lg border ${timeBadge}`}>
                       {elapsed >= 45 && <AlertTriangle className="w-3 h-3" />}
@@ -203,17 +203,17 @@ export default function DeliveryTracker() {
                   </div>
 
                   {/* Address */}
-                  {order.address_snapshot && (
+                  {order.addressSnapshot && (
                     <div className="flex items-start gap-2 text-sm text-muted-foreground mb-3">
                       <MapPin className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
                       <div>
                         <p>
-                          {order.address_snapshot.street}
-                          {order.address_snapshot.number ? `, ${order.address_snapshot.number}` : ''}
+                          {order.addressSnapshot.street}
+                          {order.addressSnapshot.number ? `, ${order.addressSnapshot.number}` : ''}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {order.address_snapshot.neighborhood}
-                          {order.address_snapshot.city ? ` - ${order.address_snapshot.city}` : ''}
+                          {order.addressSnapshot.neighborhood}
+                          {order.addressSnapshot.city ? ` - ${order.addressSnapshot.city}` : ''}
                         </p>
                       </div>
                     </div>
@@ -225,7 +225,7 @@ export default function DeliveryTracker() {
                     <div className="space-y-0.5">
                       {order.items?.slice(0, 3).map((item: any, idx: number) => (
                         <p key={idx} className="text-xs text-muted-foreground truncate">
-                          {item.quantity}x {item.product_name || item.product?.name}
+                          {item.quantity}x {item.productName || item.product?.name}
                         </p>
                       ))}
                       {order.items?.length > 3 && (
@@ -238,20 +238,20 @@ export default function DeliveryTracker() {
                   </div>
 
                   {/* Delivery Person */}
-                  {order.delivery_person && (
+                  {order.deliveryPerson && (
                     <div className="flex items-center gap-2 text-sm bg-primary/5 border border-primary/10 rounded-xl px-3 py-2 mb-3">
                       <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
                         <Truck className="w-4 h-4 text-primary" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium text-foreground text-sm">{order.delivery_person.name}</p>
+                        <p className="font-medium text-foreground text-sm">{order.deliveryPerson.name}</p>
                         <p className="text-xs text-muted-foreground">
-                          {formatPhone(order.delivery_person.phone)}
-                          {order.delivery_person.vehicle && ` · ${order.delivery_person.vehicle}`}
+                          {formatPhone(order.deliveryPerson.phone)}
+                          {order.deliveryPerson.vehicle && ` · ${order.deliveryPerson.vehicle}`}
                         </p>
                       </div>
                       <a
-                        href={`tel:${order.delivery_person.phone}`}
+                        href={`tel:${order.deliveryPerson.phone}`}
                         className="p-2 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
                       >
                         <Phone className="w-4 h-4" />
@@ -298,22 +298,22 @@ export default function DeliveryTracker() {
                 </thead>
                 <tbody className="divide-y divide-border">
                   {recentDelivered.map((order: any) => {
-                    const deliveryTime = order.out_for_delivery_at && order.delivered_at
-                      ? Math.round((new Date(order.delivered_at).getTime() - new Date(order.out_for_delivery_at).getTime()) / 60000)
+                    const deliveryTime = order.outForDeliveryAt && order.deliveredAt
+                      ? Math.round((new Date(order.deliveredAt).getTime() - new Date(order.outForDeliveryAt).getTime()) / 60000)
                       : null;
 
                     return (
                       <tr key={order.id} className="hover:bg-accent transition-colors">
                         <td className="px-5 py-3">
                           <Link to={`/admin/orders/${order.id}`} className="font-medium text-primary hover:underline">
-                            #{order.order_number}
+                            #{order.orderNumber}
                           </Link>
                         </td>
                         <td className="px-5 py-3 text-sm text-foreground">
                           {order.customer?.name || '-'}
                         </td>
                         <td className="px-5 py-3 text-sm text-foreground">
-                          {order.delivery_person?.name || '-'}
+                          {order.deliveryPerson?.name || '-'}
                         </td>
                         <td className="px-5 py-3 text-sm font-medium text-foreground">
                           {formatPrice(order.total || 0)}
@@ -329,8 +329,8 @@ export default function DeliveryTracker() {
                           )}
                         </td>
                         <td className="px-5 py-3 text-sm text-muted-foreground">
-                          {order.delivered_at
-                            ? new Date(order.delivered_at).toLocaleString('pt-BR', {
+                          {order.deliveredAt
+                            ? new Date(order.deliveredAt).toLocaleString('pt-BR', {
                                 day: '2-digit',
                                 month: '2-digit',
                                 year: 'numeric',

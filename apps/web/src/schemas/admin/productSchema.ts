@@ -10,16 +10,16 @@ const variationSchema = z.object({
 export const productSchema = z.object({
   name: z.string().min(1, 'Nome obrigatório'),
   description: z.string().optional().default(''),
-  base_price: z.coerce.number().min(0, 'Preço inválido'),
-  category_id: z.string().min(1, 'Categoria obrigatória'),
-  image_url: z.string().nullable().optional().default(null),
-  is_active: z.boolean().default(true),
-  sort_order: z.coerce.number().int().min(0).default(0),
-  min_variations: z.coerce.number().int().min(0).default(0),
-  max_variations: z.coerce.number().int().min(0).default(0),
-  dietary_tags: z.array(z.string()).default([]),
+  basePrice: z.coerce.number().min(0, 'Preço inválido'),
+  categoryId: z.string().min(1, 'Categoria obrigatória'),
+  imageUrl: z.string().nullable().optional().default(null),
+  isActive: z.boolean().default(true),
+  sortOrder: z.coerce.number().int().min(0).default(0),
+  minVariations: z.coerce.number().int().min(0).default(0),
+  maxVariations: z.coerce.number().int().min(0).default(0),
+  dietaryTags: z.array(z.string()).default([]),
   variations: z.array(variationSchema).default([]),
-  extra_group_ids: z.array(z.string()).default([]),
+  extraGroupIds: z.array(z.string()).default([]),
 });
 
 export type ProductFormData = z.infer<typeof productSchema>;

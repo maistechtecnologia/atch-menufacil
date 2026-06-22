@@ -28,8 +28,8 @@ import { SmartSearch } from '@/components/ui/SmartSearch';
 const DIETARY_FILTERS = [
   { key: 'vegetariano', label: 'Vegetariano', emoji: '🥬' },
   { key: 'vegano', label: 'Vegano', emoji: '🌱' },
-  { key: 'sem_gluten', label: 'Sem Gluten', emoji: '🚫' },
-  { key: 'sem_lactose', label: 'Sem Lactose', emoji: '🥛' },
+  { key: 'semGluten', label: 'Sem Gluten', emoji: '🚫' },
+  { key: 'semLactose', label: 'Sem Lactose', emoji: '🥛' },
 ] as const;
 
 // Skeleton row for loading state
@@ -69,7 +69,7 @@ export default function Menu() {
   const [searchParams, setSearchParams] = useSearchParams();
   const dispatch = useAppDispatch();
   const tenant = useAppSelector((state) => state.tenant.tenant);
-  const isClosed = tenant ? !tenant.is_open : false;
+  const isClosed = tenant ? !tenant.isOpen : false;
   const totalCartItems = useAppSelector(selectTotalItems);
   const cartSubtotal = useAppSelector(selectSubtotal);
 
@@ -107,11 +107,11 @@ export default function Menu() {
     return () => clearTimeout(timer);
   }, []);
 
-  // Compute top 5 products by order_count for "Mais Pedido" badge
+  // Compute top 5 products by orderCount for "Mais Pedido" badge
   const topProductIds = useMemo(() => {
     const sorted = [...products]
-      .filter((p: any) => (p.order_count ?? 0) > 0)
-      .sort((a: any, b: any) => (b.order_count ?? 0) - (a.order_count ?? 0))
+      .filter((p: any) => (p.orderCount ?? 0) > 0)
+      .sort((a: any, b: any) => (b.orderCount ?? 0) - (a.orderCount ?? 0))
       .slice(0, 5)
       .map((p: any) => p.id);
     return new Set(sorted);
@@ -121,12 +121,12 @@ export default function Menu() {
   const searchItems = useMemo(
     () =>
       products
-        .filter((p: any) => p.is_active)
+        .filter((p: any) => p.isActive)
         .map((p: any) => ({
           id: p.id,
           label: p.name,
           description: p.description || undefined,
-          image: p.image_url || p.category?.image_url || undefined,
+          image: p.imageUrl || p.category?.imageUrl || undefined,
         })),
     [products],
   );
@@ -179,10 +179,10 @@ export default function Menu() {
   };
 
   const filteredProducts = products.filter((product: any) => {
-    if (!product.is_active) return false;
+    if (!product.isActive) return false;
 
     const matchesCategory = activeCategory
-      ? product.category_id === activeCategory
+      ? product.categoryId === activeCategory
       : true;
 
     const matchesSearch = searchQuery
@@ -194,7 +194,7 @@ export default function Menu() {
       activeDietaryFilters.length === 0
         ? true
         : activeDietaryFilters.every((tag) =>
-            (product.dietary_tags ?? []).includes(tag),
+            (product.dietaryTags ?? []).includes(tag),
           );
 
     return matchesCategory && matchesSearch && matchesDietary;
@@ -207,20 +207,20 @@ export default function Menu() {
       const productIds = promo.rules?.products || [];
       const categoryIds = promo.rules?.categories || [];
       const label =
-        promo.type === 'happy_hour'
-          ? `Happy Hour -${promo.discount_type === 'percent' ? `${promo.discount_value}%` : `R$${Number(promo.discount_value).toFixed(2)}`}`
+        promo.type === 'happyHour'
+          ? `Happy Hour -${promo.discountType === 'percent' ? `${promo.discountValue}%` : `R$${Number(promo.discountValue).toFixed(2)}`}`
           : promo.type === 'combo'
             ? `Combo: ${promo.name}`
-            : promo.type === 'buy_x_get_y'
-              ? `Compre ${promo.rules?.buy_quantity || ''} Leve ${(promo.rules?.buy_quantity || 0) + (promo.rules?.get_quantity || 0)}`
-              : `-${promo.discount_type === 'percent' ? `${promo.discount_value}%` : `R$${Number(promo.discount_value).toFixed(2)}`}`;
+            : promo.type === 'buyXGetY'
+              ? `Compre ${promo.rules?.buyQuantity || ''} Leve ${(promo.rules?.buyQuantity || 0) + (promo.rules?.getQuantity || 0)}`
+              : `-${promo.discountType === 'percent' ? `${promo.discountValue}%` : `R$${Number(promo.discountValue).toFixed(2)}`}`;
 
       for (const pid of productIds) {
         badges[pid] = label;
       }
       for (const cid of categoryIds) {
         for (const p of products) {
-          if ((p as any).category_id === cid && !badges[(p as any).id]) {
+          if ((p as any).categoryId === cid && !badges[(p as any).id]) {
             badges[(p as any).id] = label;
           }
         }
@@ -234,7 +234,7 @@ export default function Menu() {
     ? categories
         .map((cat: any) => ({
           ...cat,
-          items: filteredProducts.filter((p: any) => p.category_id === cat.id),
+          items: filteredProducts.filter((p: any) => p.categoryId === cat.id),
         }))
         .filter((group: any) => group.items.length > 0)
     : null;
@@ -243,8 +243,8 @@ export default function Menu() {
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     for (const p of products) {
-      if ((p as any).is_active) {
-        const catId = (p as any).category_id;
+      if ((p as any).isActive) {
+        const catId = (p as any).categoryId;
         counts[catId] = (counts[catId] || 0) + 1;
       }
     }
@@ -288,9 +288,9 @@ export default function Menu() {
         <div>
           {/* Cover image */}
           <div className="relative h-36 overflow-hidden">
-            {tenant?.banner_url ? (
+            {tenant?.bannerUrl ? (
               <img
-                src={tenant.banner_url}
+                src={tenant.bannerUrl}
                 alt={tenant.name}
                 className="w-full h-full object-cover"
               />
@@ -322,13 +322,13 @@ export default function Menu() {
             <div
               className="absolute -top-6 left-4 w-14 h-14 rounded-xl border-[3px] border-white shadow-sm overflow-hidden flex items-center justify-center text-white font-bold text-2xl"
               style={{
-                background: tenant?.logo_url
+                background: tenant?.logoUrl
                   ? undefined
                   : 'linear-gradient(135deg, var(--tenant-primary), var(--tenant-primary-dark))',
               }}
             >
-              {tenant?.logo_url ? (
-                <img src={tenant.logo_url} alt={tenant?.name} className="w-full h-full object-cover" />
+              {tenant?.logoUrl ? (
+                <img src={tenant.logoUrl} alt={tenant?.name} className="w-full h-full object-cover" />
               ) : (
                 tenant?.name?.charAt(0) || 'M'
               )}
@@ -347,7 +347,7 @@ export default function Menu() {
               <span
                 className={cn(
                   'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-bold text-[11px]',
-                  tenant?.is_open
+                  tenant?.isOpen
                     ? 'bg-green-50 text-green-700'
                     : 'bg-red-50 text-red-600',
                 )}
@@ -355,42 +355,42 @@ export default function Menu() {
                 <span
                   className={cn(
                     'w-1.5 h-1.5 rounded-full',
-                    tenant?.is_open ? 'bg-green-500' : 'bg-red-500',
+                    tenant?.isOpen ? 'bg-green-500' : 'bg-red-500',
                   )}
                 />
-                {tenant?.is_open
+                {tenant?.isOpen
                   ? 'Aberto agora'
-                  : tenant?.next_open_label
-                    ? `Abre ${tenant.next_open_label}`
+                  : tenant?.nextOpenLabel
+                    ? `Abre ${tenant.nextOpenLabel}`
                     : 'Fechado'}
               </span>
 
-              {tenant?.estimated_delivery_time && (
+              {tenant?.estimatedDeliveryTime && (
                 <>
                   <span className="w-1 h-1 rounded-full bg-gray-200" />
                   <span className="flex items-center gap-1">
                     <Timer className="w-3 h-3" />
-                    {tenant.estimated_delivery_time}
+                    {tenant.estimatedDeliveryTime}
                   </span>
                 </>
               )}
 
-              {tenant?.delivery_fee !== undefined && (
+              {tenant?.deliveryFee !== undefined && (
                 <>
                   <span className="w-1 h-1 rounded-full bg-gray-200" />
                   <span className="flex items-center gap-1">
                     <Bike className="w-3 h-3" />
-                    {tenant.delivery_fee === 0 ? 'Entrega grátis' : `Entrega ${formatPrice(tenant.delivery_fee)}`}
+                    {tenant.deliveryFee === 0 ? 'Entrega grátis' : `Entrega ${formatPrice(tenant.deliveryFee)}`}
                   </span>
                 </>
               )}
 
-              {tenant?.min_order_value !== undefined && tenant.min_order_value > 0 && (
+              {tenant?.minOrderValue !== undefined && tenant.minOrderValue > 0 && (
                 <>
                   <span className="w-1 h-1 rounded-full bg-gray-200" />
                   <span className="flex items-center gap-1">
                     <MapPin className="w-3 h-3" />
-                    Mín. {formatPrice(tenant.min_order_value)}
+                    Mín. {formatPrice(tenant.minOrderValue)}
                   </span>
                 </>
               )}
@@ -441,7 +441,7 @@ export default function Menu() {
                   !activeCategory ? 'bg-white/25 text-white' : 'bg-gray-100 text-gray-500',
                 )}
               >
-                {products.filter((p: any) => p.is_active).length}
+                {products.filter((p: any) => p.isActive).length}
               </span>
             </button>
             {categories.map((cat: any) => (
@@ -505,12 +505,12 @@ export default function Menu() {
       </div>
 
       {/* ── Closed banner ── */}
-      {isClosed && tenant?.next_open_label && (
+      {isClosed && tenant?.nextOpenLabel && (
         <div className="mx-4 mt-4 flex items-center gap-3 bg-gray-900 text-white rounded-2xl px-4 py-3">
           <Lock className="w-4 h-4 shrink-0 text-gray-400" />
           <div>
             <p className="text-sm font-bold">Loja fechada no momento</p>
-            <p className="text-xs text-gray-400 mt-0.5">Abre {tenant.next_open_label}</p>
+            <p className="text-xs text-gray-400 mt-0.5">Abre {tenant.nextOpenLabel}</p>
           </div>
         </div>
       )}
@@ -558,9 +558,9 @@ export default function Menu() {
                 {/* Dark promo block per mock */}
                 <div className="bg-gray-900 text-white rounded-2xl p-4 flex items-center gap-3">
                   <div className="p-2 rounded-xl bg-white/10 shrink-0">
-                    {promo.type === 'happy_hour' && <Clock className="w-4 h-4 text-white" />}
+                    {promo.type === 'happyHour' && <Clock className="w-4 h-4 text-white" />}
                     {promo.type === 'combo' && <Gift className="w-4 h-4 text-white" />}
-                    {promo.type === 'buy_x_get_y' && <Gift className="w-4 h-4 text-white" />}
+                    {promo.type === 'buyXGetY' && <Gift className="w-4 h-4 text-white" />}
                     {(promo.type === 'discount' || promo.type === 'weekday') && (
                       <Percent className="w-4 h-4 text-white" />
                     )}
@@ -572,9 +572,9 @@ export default function Menu() {
                     )}
                   </div>
                   <span className="shrink-0 bg-amber-400 text-amber-900 font-extrabold text-xs px-2.5 py-1.5 rounded-xl">
-                    {promo.discount_type === 'percent'
-                      ? `-${promo.discount_value}%`
-                      : `-R$${Number(promo.discount_value).toFixed(2)}`}
+                    {promo.discountType === 'percent'
+                      ? `-${promo.discountValue}%`
+                      : `-R$${Number(promo.discountValue).toFixed(2)}`}
                   </span>
                 </div>
               </div>
@@ -745,7 +745,7 @@ function ProductRow({
 
   const minPrice = hasVariations
     ? Math.min(...product.variations.map((v: any) => v.price))
-    : product.base_price;
+    : product.basePrice;
 
   const handleFavoriteClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -757,17 +757,17 @@ function ProductRow({
 
   // Dietary tag dots
   const dietaryDots = useMemo(() => {
-    const tags = product.dietary_tags ?? [];
+    const tags = product.dietaryTags ?? [];
     const dotMap: Record<string, string> = {
       vegetariano: '#22c55e',
       vegano: '#16a34a',
-      sem_gluten: '#f59e0b',
-      sem_lactose: '#3b82f6',
+      semGluten: '#f59e0b',
+      semLactose: '#3b82f6',
     };
     return tags
       .filter((t: string) => dotMap[t])
       .map((t: string) => ({ key: t, color: dotMap[t] }));
-  }, [product.dietary_tags]);
+  }, [product.dietaryTags]);
 
   // Staggered entrance
   const animationDelay = `${Math.min(index * 50, 350)}ms`;
@@ -782,9 +782,9 @@ function ProductRow({
             isClosed ? 'grayscale opacity-60' : '',
           )}
         >
-          {product.image_url || product.category?.image_url ? (
+          {product.imageUrl || product.category?.imageUrl ? (
             <img
-              src={product.image_url || product.category?.image_url}
+              src={product.imageUrl || product.category?.imageUrl}
               alt={product.name}
               className={cn(
                 'w-full h-full object-cover transition-transform duration-500',

@@ -7,14 +7,14 @@ export interface CartItemExtra {
 }
 
 export interface CartItem {
-  product_id: string;
-  product_name: string;
-  product_image?: string | null;
-  variation_id: string | null;
-  variation_ids?: string[];
-  variation_name: string | null;
-  variation_quantities?: Record<string, number>;
-  unit_price: number;
+  productId: string;
+  productName: string;
+  productImage?: string | null;
+  variationId: string | null;
+  variationIds?: string[];
+  variationName: string | null;
+  variationQuantities?: Record<string, number>;
+  unitPrice: number;
   quantity: number;
   extras: CartItemExtra[];
   notes?: string;
@@ -109,13 +109,13 @@ export const selectIsDrawerOpen = (state: RootState) => state.cart.isDrawerOpen;
 
 export const selectItemTotal = (_state: RootState, item: CartItem) => {
   const extrasTotal = item.extras.reduce((sum, e) => sum + e.price, 0);
-  return (item.unit_price + extrasTotal) * item.quantity;
+  return (item.unitPrice + extrasTotal) * item.quantity;
 };
 
 export const selectSubtotal = (state: RootState) => {
   return state.cart.items.reduce((sum, item) => {
     const extrasTotal = item.extras.reduce((s, e) => s + e.price, 0);
-    return sum + (item.unit_price + extrasTotal) * item.quantity;
+    return sum + (item.unitPrice + extrasTotal) * item.quantity;
   }, 0);
 };
 

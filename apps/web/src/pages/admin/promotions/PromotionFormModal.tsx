@@ -14,9 +14,9 @@ import { useNotify } from '@/hooks/useNotify';
 
 const PROMO_TYPES = [
   { value: 'combo', label: 'Combo' },
-  { value: 'happy_hour', label: 'Happy Hour' },
+  { value: 'happyHour', label: 'Happy Hour' },
   { value: 'weekday', label: 'Dia da Semana' },
-  { value: 'buy_x_get_y', label: 'Compre X Leve Y' },
+  { value: 'buyXGetY', label: 'Compre X Leve Y' },
   { value: 'discount', label: 'Desconto' },
 ];
 
@@ -68,19 +68,19 @@ export default function PromotionFormModal({ open, onClose, promotion }: Props) 
       setName(promotion.name || '');
       setDescription(promotion.description || '');
       setType(promotion.type || 'discount');
-      setDiscountType(promotion.discount_type || 'percent');
-      setDiscountValue(String(promotion.discount_value || ''));
-      setIsActive(promotion.is_active ?? true);
-      setValidFrom(promotion.valid_from ? promotion.valid_from.slice(0, 16) : '');
-      setValidTo(promotion.valid_to ? promotion.valid_to.slice(0, 16) : '');
+      setDiscountType(promotion.discountType || 'percent');
+      setDiscountValue(String(promotion.discountValue || ''));
+      setIsActive(promotion.isActive ?? true);
+      setValidFrom(promotion.validFrom ? promotion.validFrom.slice(0, 16) : '');
+      setValidTo(promotion.validTo ? promotion.validTo.slice(0, 16) : '');
       setSelectedProducts(promotion.rules?.products || []);
       setSelectedCategories(promotion.rules?.categories || []);
       setSelectedDays(promotion.schedule?.days || []);
-      setStartTime(promotion.schedule?.start_time || '');
-      setEndTime(promotion.schedule?.end_time || '');
-      setBuyQuantity(String(promotion.rules?.buy_quantity || ''));
-      setGetQuantity(String(promotion.rules?.get_quantity || ''));
-      setMinOrderValue(String(promotion.rules?.min_order_value || ''));
+      setStartTime(promotion.schedule?.startTime || '');
+      setEndTime(promotion.schedule?.endTime || '');
+      setBuyQuantity(String(promotion.rules?.buyQuantity || ''));
+      setGetQuantity(String(promotion.rules?.getQuantity || ''));
+      setMinOrderValue(String(promotion.rules?.minOrderValue || ''));
     } else {
       setName('');
       setDescription('');
@@ -126,22 +126,22 @@ export default function PromotionFormModal({ open, onClose, promotion }: Props) 
       name,
       description: description || null,
       type,
-      discount_type: discountType,
-      discount_value: Number(discountValue),
-      is_active: isActive,
-      valid_from: validFrom || null,
-      valid_to: validTo || null,
+      discountType: discountType,
+      discountValue: Number(discountValue),
+      isActive: isActive,
+      validFrom: validFrom || null,
+      validTo: validTo || null,
       rules: {
         products: selectedProducts.length > 0 ? selectedProducts : undefined,
         categories: selectedCategories.length > 0 ? selectedCategories : undefined,
-        buy_quantity: buyQuantity ? Number(buyQuantity) : undefined,
-        get_quantity: getQuantity ? Number(getQuantity) : undefined,
-        min_order_value: minOrderValue ? Number(minOrderValue) : undefined,
+        buyQuantity: buyQuantity ? Number(buyQuantity) : undefined,
+        getQuantity: getQuantity ? Number(getQuantity) : undefined,
+        minOrderValue: minOrderValue ? Number(minOrderValue) : undefined,
       },
       schedule: {
         days: selectedDays.length > 0 ? selectedDays : undefined,
-        start_time: startTime || undefined,
-        end_time: endTime || undefined,
+        startTime: startTime || undefined,
+        endTime: endTime || undefined,
       },
     };
 
@@ -158,9 +158,9 @@ export default function PromotionFormModal({ open, onClose, promotion }: Props) 
     }
   };
 
-  const needsProductSelection = ['combo', 'happy_hour', 'buy_x_get_y', 'discount'].includes(type);
-  const needsSchedule = ['happy_hour', 'weekday'].includes(type);
-  const needsBuyXGetY = type === 'buy_x_get_y';
+  const needsProductSelection = ['combo', 'happyHour', 'buyXGetY', 'discount'].includes(type);
+  const needsSchedule = ['happyHour', 'weekday'].includes(type);
+  const needsBuyXGetY = type === 'buyXGetY';
 
   return (
     <Modal

@@ -8,14 +8,14 @@ const STATUS_CONFIG: Record<string, { icon: typeof Bell; bg: string; border: str
   new_order: { icon: ShoppingCart, bg: 'bg-primary-50', border: 'border-primary-200', iconColor: 'text-primary', accent: 'bg-primary' },
   out_for_delivery: { icon: Truck, bg: 'bg-blue-50', border: 'border-blue-200', iconColor: 'text-blue-600', accent: 'bg-blue-500' },
   delivered: { icon: CheckCircle, bg: 'bg-green-50', border: 'border-green-200', iconColor: 'text-green-600', accent: 'bg-green-500' },
-  status_update: { icon: Bell, bg: 'bg-amber-50', border: 'border-amber-200', iconColor: 'text-amber-600', accent: 'bg-amber-500' },
+  statusUpdate: { icon: Bell, bg: 'bg-amber-50', border: 'border-amber-200', iconColor: 'text-amber-600', accent: 'bg-amber-500' },
 };
 
 function getConfig(toast: OrderNotification) {
   if (toast.type === 'new_order') return STATUS_CONFIG.new_order;
   if (toast.status === 'out_for_delivery') return STATUS_CONFIG.out_for_delivery;
   if (toast.status === 'delivered') return STATUS_CONFIG.delivered;
-  return STATUS_CONFIG.status_update;
+  return STATUS_CONFIG.statusUpdate;
 }
 
 export default function ToastContainer() {

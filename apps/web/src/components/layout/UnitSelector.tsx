@@ -15,7 +15,7 @@ const UNIT_SCOPED_TAGS = [
 
 export function UnitSelector() {
   const { hasModule } = usePermission();
-  // Always fetch units to auto-select headquarters, regardless of multi_unit module
+  // Always fetch units to auto-select headquarters, regardless of multiUnit module
   const { data: units } = useGetUnitsQuery();
   const dispatch = useAppDispatch();
   const selectedUnitId = useAppSelector(selectSelectedUnitId);
@@ -33,7 +33,7 @@ export function UnitSelector() {
   // Auto-select headquarters unit when no unit is selected
   useEffect(() => {
     if (units && units.length > 0 && !selectedUnitId) {
-      const hq = units.find((u: any) => u.is_headquarters);
+      const hq = units.find((u: any) => u.isHeadquarters);
       const defaultUnit = hq || units[0];
       dispatch(setSelectedUnit(defaultUnit.id));
     }
@@ -47,8 +47,8 @@ export function UnitSelector() {
 
   if (!units || units.length === 0) return null;
 
-  // Hide selector when there's only one unit or multi_unit module is not enabled
-  if (units.length <= 1 || !hasModule('multi_unit')) return null;
+  // Hide selector when there's only one unit or multiUnit module is not enabled
+  if (units.length <= 1 || !hasModule('multiUnit')) return null;
 
   const selected = units.find((u: any) => u.id === selectedUnitId);
 
@@ -77,7 +77,7 @@ export function UnitSelector() {
               )}
             >
               <span>{unit.name}</span>
-              {unit.is_headquarters && (
+              {unit.isHeadquarters && (
                 <span className="ml-1.5 text-[10px] text-muted-foreground">(Matriz)</span>
               )}
             </button>

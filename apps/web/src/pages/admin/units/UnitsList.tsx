@@ -25,7 +25,7 @@ export default function UnitsList() {
         <div className="flex items-center gap-2">
           <Building2 className="w-4 h-4 text-primary" />
           <span className="font-medium">{unit.name}</span>
-          {unit.is_headquarters && (
+          {unit.isHeadquarters && (
             <Badge variant="info">Matriz</Badge>
           )}
         </div>
@@ -44,11 +44,11 @@ export default function UnitsList() {
       render: (unit: any) => unit.address || '-',
     },
     {
-      key: 'is_active',
+      key: 'isActive',
       header: 'Status',
       render: (unit: any) => (
-        <Badge variant={unit.is_active ? 'success' : 'danger'}>
-          {unit.is_active ? 'Ativa' : 'Inativa'}
+        <Badge variant={unit.isActive ? 'success' : 'danger'}>
+          {unit.isActive ? 'Ativa' : 'Inativa'}
         </Badge>
       ),
     },

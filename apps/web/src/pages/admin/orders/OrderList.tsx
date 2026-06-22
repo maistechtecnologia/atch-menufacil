@@ -21,7 +21,6 @@ import {
   useBulkOrderStatusMutation,
 } from '@/api/adminApi';
 import { useSocket } from '@/hooks/useSocket';
-import { useAppSelector } from '@/store/hooks';
 import { usePermission } from '@/hooks/usePermission';
 import { SearchInput } from '@/components/ui/SearchInput';
 import { Button } from '@/components/ui/Button';
@@ -114,14 +113,14 @@ const STATUS_TABS = [
 ];
 
 function getElapsedTime(order: any): string | null {
-  if (order.status === 'delivered' && order.delivered_at && order.created_at) {
-    const diff = Math.round((new Date(order.delivered_at).getTime() - new Date(order.created_at).getTime()) / 60000);
+  if (order.status === 'delivered' && order.deliveredAt && order.createdAt) {
+    const diff = Math.round((new Date(order.deliveredAt).getTime() - new Date(order.createdAt).getTime()) / 60000);
     if (diff < 60) return `${diff}min`;
     return `${Math.floor(diff / 60)}h ${diff % 60}min`;
   }
   if (order.status === 'cancelled') return null;
-  if (!order.created_at) return null;
-  const diff = Math.round((Date.now() - new Date(order.created_at).getTime()) / 60000);
+  if (!order.createdAt) return null;
+  const diff = Math.round((Date.now() - new Date(order.createdAt).getTime()) / 60000);
   if (diff < 1) return 'agora';
   if (diff < 60) return `${diff}min`;
   return `${Math.floor(diff / 60)}h ${diff % 60}min`;
@@ -129,8 +128,8 @@ function getElapsedTime(order: any): string | null {
 
 function getTimeColor(order: any): string {
   if (order.status === 'delivered') return 'text-green-600';
-  if (!order.created_at) return 'text-gray-400';
-  const diff = Math.round((Date.now() - new Date(order.created_at).getTime()) / 60000);
+  if (!order.createdAt) return 'text-gray-400';
+  const diff = Math.round((Date.now() - new Date(order.createdAt).getTime()) / 60000);
   if (diff >= 30) return 'text-red-600';
   if (diff >= 15) return 'text-amber-600';
   return 'text-gray-500';
@@ -150,7 +149,6 @@ export default function OrderList() {
   const notify = useNotify();
 
   const navigate = useNavigate();
-  const tenantSlug = useAppSelector((state) => state.adminAuth.tenantSlug);
   const { hasPermission } = usePermission();
   const { data: orders = [], isLoading, refetch } = useGetOrdersQuery();
   const [updateStatus, { isLoading: isUpdating }] = useUpdateOrderStatusMutation();
@@ -166,9 +164,11 @@ export default function OrderList() {
     refetch();
   }, [refetch]);
 
-  useSocket(tenantSlug, {
-    'order:new': handleRefetch,
-    'order:status-updated': handleRefetch,
+  useSocket({
+    handlers: {
+      'order:created': handleRefetch,
+      'order:updated': handleRefetch,
+    },
   });
 
   const filtered = useMemo(() => {
@@ -183,7 +183,7 @@ export default function OrderList() {
       result = result.filter(
         (o: any) =>
           o.customer?.name?.toLowerCase().includes(term) ||
-          String(o.order_number)?.includes(term),
+          String(o.orderNumber)?.includes(term),
       );
     }
 
@@ -227,7 +227,7 @@ export default function OrderList() {
       await updateStatus({
         id: deliveryModal.orderId,
         status: 'out_for_delivery',
-        delivery_person_id: selectedDeliveryPerson,
+        deliveryPersonId: selectedDeliveryPerson,
       }).unwrap();
       notify.success('Pedido enviado para entrega!');
     } catch {
@@ -279,7 +279,7 @@ export default function OrderList() {
 
   const handleBulkStatusUpdate = async (status: string) => {
     try {
-      const result = await bulkOrderStatus({ action: 'update_status', ids: selectedIds, status }).unwrap();
+      const result = await bulkOrderStatus({ action: 'updateStatus', ids: selectedIds, status }).unwrap();
       if (result.errors?.length) {
         notify.warning(`${result.affected} pedido(s) atualizado(s), ${result.errors.length} erro(s).`);
       } else {
@@ -291,7 +291,7 @@ export default function OrderList() {
     }
   };
 
-  const activeDeliveryPersons = deliveryPersons.filter((p: any) => p.is_active);
+  const activeDeliveryPersons = deliveryPersons.filter((p: any) => p.isActive);
 
   if (isLoading) return <ListPageSkeleton />;
 
@@ -376,7 +376,7 @@ export default function OrderList() {
               <tbody className="divide-y divide-border">
                 {filtered.map((order: any) => {
                   const config = STATUS_CONFIG[order.status] || STATUS_CONFIG.pending;
-                  const flow = getStatusFlow(order.order_type);
+                  const flow = getStatusFlow(order.orderType);
                   const nextStatus = flow[order.status];
                   const isEligible = BULK_ELIGIBLE_STATUSES.includes(order.status);
                   const isSelected = selectedIds.includes(order.id);
@@ -411,11 +411,11 @@ export default function OrderList() {
                           to={`/admin/orders/${order.id}`}
                           className="font-medium text-primary hover:underline"
                         >
-                          #{order.order_number}
+                          #{order.orderNumber}
                         </Link>
                       </td>
                       <td className="px-6 py-4 text-sm text-foreground">
-                        {order.customer?.name || order.customer_name || (order.order_type === 'dine_in' && order.table ? `Mesa ${order.table.number}` : 'Cliente nao informado')}
+                        {order.customer?.name || order.customerName || (order.orderType === 'dine_in' && order.table ? `Mesa ${order.table.number}` : 'Cliente nao informado')}
                       </td>
                       <td className="px-6 py-4 text-sm text-muted-foreground">
                         {order.items?.length || 0} item(s)
@@ -443,8 +443,8 @@ export default function OrderList() {
                         })()}
                       </td>
                       <td className="px-6 py-4 text-sm text-muted-foreground">
-                        {order.created_at
-                          ? new Date(order.created_at).toLocaleDateString('pt-BR', {
+                        {order.createdAt
+                          ? new Date(order.createdAt).toLocaleDateString('pt-BR', {
                               day: '2-digit',
                               month: '2-digit',
                               year: '2-digit',
@@ -459,7 +459,7 @@ export default function OrderList() {
                             <Button
                               size="sm"
                               variant={order.status === 'pending' ? 'outline' : 'outline'}
-                              onClick={() => handleAdvanceStatus(order.id, order.status, order.order_type)}
+                              onClick={() => handleAdvanceStatus(order.id, order.status, order.orderType)}
                               disabled={isUpdating}
                             >
                               {order.status === 'pending' ? (
@@ -607,7 +607,7 @@ export default function OrderList() {
                     >
                       <input
                         type="radio"
-                        name="delivery_person"
+                        name="deliveryPerson"
                         value={person.id}
                         checked={selectedDeliveryPerson === person.id}
                         onChange={() => setSelectedDeliveryPerson(person.id)}

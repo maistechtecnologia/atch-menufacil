@@ -61,10 +61,10 @@ export default function DeliveryPersonForm() {
         phone: person.phone ?? '',
         vehicle: person.vehicle ?? '',
       });
-      setSelectedUserId(person.user_id ?? '');
-      setCommissionType(person.commission_type ?? 'none');
-      setCommissionValue(String(person.commission_value ?? 0));
-      setReceivesDeliveryFee(person.receives_delivery_fee ?? false);
+      setSelectedUserId(person.userId ?? '');
+      setCommissionType(person.commissionType ?? 'none');
+      setCommissionValue(String(person.commissionValue ?? 0));
+      setReceivesDeliveryFee(person.receivesDeliveryFee ?? false);
     }
   }, [person, reset]);
 
@@ -72,10 +72,10 @@ export default function DeliveryPersonForm() {
     try {
       const payload = {
         ...data,
-        user_id: selectedUserId || undefined,
-        commission_type: commissionType,
-        commission_value: parseFloat(commissionValue) || 0,
-        receives_delivery_fee: receivesDeliveryFee,
+        userId: selectedUserId || undefined,
+        commissionType: commissionType,
+        commissionValue: parseFloat(commissionValue) || 0,
+        receivesDeliveryFee: receivesDeliveryFee,
       };
       if (isEditing) {
         await updatePerson({ id: id!, data: payload }).unwrap();
@@ -163,7 +163,7 @@ export default function DeliveryPersonForm() {
               >
                 <input
                   type="radio"
-                  name="commission_type"
+                  name="commissionType"
                   value={ct.value}
                   checked={commissionType === ct.value}
                   onChange={(e) => {
@@ -243,7 +243,7 @@ export default function DeliveryPersonForm() {
           >
             <option value="">Nenhum (sem acesso ao sistema)</option>
             {staff
-              .filter((s: any) => s.is_active)
+              .filter((s: any) => s.isActive)
               .map((s: any) => (
                 <option key={s.id} value={s.id}>
                   {s.name} ({s.email})

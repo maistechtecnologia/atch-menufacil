@@ -22,7 +22,6 @@ import {
 } from '@/api/adminApi';
 import { useSocket } from '@/hooks/useSocket';
 import { useNotify } from '@/hooks/useNotify';
-import { useAppSelector } from '@/store/hooks';
 import { ListPageSkeleton } from '@/components/ui/Skeleton';
 import { printOrderReceipt } from '@/utils/printOrderReceipt';
 import { cn } from '@/utils/cn';
@@ -48,14 +47,14 @@ function formatMinutes(minutes: number): string {
 }
 
 function getCardTitle(order: any): string {
-  if (order.order_type === 'dine_in' && order.table?.number) return `Mesa ${String(order.table.number).padStart(2, '0')}`;
-  return order.customer?.name || `#${order.order_number || order.id?.slice(-4)}`;
+  if (order.orderType === 'dine_in' && order.table?.number) return `Mesa ${String(order.table.number).padStart(2, '0')}`;
+  return order.customer?.name || `#${order.orderNumber || order.id?.slice(-4)}`;
 }
 
 function getOrderTypeLabel(order: any): string {
-  if (order.order_type === 'dine_in') return 'QR Code';
-  if (order.order_type === 'delivery') return 'Delivery';
-  if (order.order_type === 'pickup') return 'Retirada';
+  if (order.orderType === 'dine_in') return 'QR Code';
+  if (order.orderType === 'delivery') return 'Delivery';
+  if (order.orderType === 'pickup') return 'Retirada';
   return 'Pedido';
 }
 
@@ -88,7 +87,7 @@ function TMABar({ orders }: { orders: any[] }) {
     if (active.length === 0) return { avg: 0, count: 0, oldest: 0 };
     let total = 0, oldest = 0;
     for (const o of active) {
-      const mins = getElapsedMinutes(o.created_at);
+      const mins = getElapsedMinutes(o.createdAt);
       total += mins;
       if (mins > oldest) oldest = mins;
     }
@@ -130,7 +129,7 @@ function KDSCard({
   checkedItems: Set<number>;
   onToggleItem: (orderId: string, itemIndex: number) => void;
 }) {
-  const minutes = getElapsedMinutes(order.created_at);
+  const minutes = getElapsedMinutes(order.createdAt);
   const isLate = order.status === 'preparing' && minutes >= 30;
   const config = isLate ? LATE_CONFIG : (STATUS_CONFIG[order.status] || STATUS_CONFIG.pending);
   const StatusIcon = config.icon;
@@ -153,7 +152,7 @@ function KDSCard({
             <span>{typeLabel}</span>
             <span>|</span>
             <span>{itemCount} {itemCount === 1 ? 'Item' : 'Itens'}</span>
-            {order.customer?.name && order.order_type !== 'dine_in' && (
+            {order.customer?.name && order.orderType !== 'dine_in' && (
               <>
                 <span>|</span>
                 <span>{order.customer.name}</span>
@@ -181,9 +180,9 @@ function KDSCard({
       {/* Items with checkboxes */}
       <div className="px-4 py-2 space-y-1.5">
         {order.items?.map((item: any, idx: number) => {
-          const name = item.product_name || item.product?.name || 'Produto';
-          const variation = item.variation_name || item.variation?.name;
-          const extras = item.extras?.filter((e: any) => e.extra_name || e.name) || [];
+          const name = item.productName || item.product?.name || 'Produto';
+          const variation = item.variationName || item.variation?.name;
+          const extras = item.extras?.filter((e: any) => e.extraName || e.name) || [];
           const isChecked = checkedItems.has(idx);
 
           return (
@@ -203,7 +202,7 @@ function KDSCard({
                 <p className="text-sm font-bold text-foreground">{item.quantity}x {name}</p>
                 {variation && <p className="text-xs text-muted-foreground ml-4">• {variation}</p>}
                 {extras.map((e: any, i: number) => (
-                  <p key={i} className="text-xs text-muted-foreground ml-4">• {e.extra_name || e.name}</p>
+                  <p key={i} className="text-xs text-muted-foreground ml-4">• {e.extraName || e.name}</p>
                 ))}
                 {item.notes && <p className="text-xs text-yellow-600 ml-4">Obs: {item.notes}</p>}
               </div>
@@ -220,10 +219,10 @@ function KDSCard({
       )}
 
       {/* Address */}
-      {order.order_type === 'delivery' && order.address_snapshot && (
+      {order.orderType === 'delivery' && order.addressSnapshot && (
         <div className="mx-4 mb-2 flex items-start gap-1.5 text-xs text-muted-foreground">
           <MapPin className="w-3 h-3 shrink-0 mt-0.5" />
-          <span>{order.address_snapshot.street}{order.address_snapshot.number ? `, ${order.address_snapshot.number}` : ''}{order.address_snapshot.neighborhood ? ` - ${order.address_snapshot.neighborhood}` : ''}</span>
+          <span>{order.addressSnapshot.street}{order.addressSnapshot.number ? `, ${order.addressSnapshot.number}` : ''}{order.addressSnapshot.neighborhood ? ` - ${order.addressSnapshot.neighborhood}` : ''}</span>
         </div>
       )}
 
@@ -267,29 +266,28 @@ export default function KDS() {
   useLiveTimer();
 
   const notify = useNotify();
-  const tenantSlug = useAppSelector((state) => state.adminAuth.tenantSlug);
   const { data: orders = [], isLoading, refetch } = useGetOrdersQuery();
   const { data: deliveryPersons = [] } = useGetDeliveryPersonsQuery();
   const [updateStatus] = useUpdateOrderStatusMutation();
   const [assignDeliveryPerson] = useAssignDeliveryPersonMutation();
 
   const handleRefetch = useCallback(() => { refetch(); }, [refetch]);
-  useSocket(tenantSlug, { 'order:new': handleRefetch, 'order:status-updated': handleRefetch });
+  useSocket({ handlers: { 'order:created': handleRefetch, 'order:updated': handleRefetch } });
 
   const activeOrders = useMemo(() =>
     orders.filter((o: any) => ['pending', 'confirmed', 'preparing', 'ready'].includes(o.status))
-      .sort((a: any, b: any) => parseUTC(a.created_at).getTime() - parseUTC(b.created_at).getTime()),
+      .sort((a: any, b: any) => parseUTC(a.createdAt).getTime() - parseUTC(b.createdAt).getTime()),
   [orders]);
 
   const finishedOrders = useMemo(() =>
     orders.filter((o: any) => ['delivered', 'picked_up', 'served', 'out_for_delivery'].includes(o.status))
-      .sort((a: any, b: any) => parseUTC(b.created_at).getTime() - parseUTC(a.created_at).getTime())
+      .sort((a: any, b: any) => parseUTC(b.createdAt).getTime() - parseUTC(a.createdAt).getTime())
       .slice(0, 20),
   [orders]);
 
   const cancelledOrders = useMemo(() =>
     orders.filter((o: any) => o.status === 'cancelled')
-      .sort((a: any, b: any) => parseUTC(b.created_at).getTime() - parseUTC(a.created_at).getTime())
+      .sort((a: any, b: any) => parseUTC(b.createdAt).getTime() - parseUTC(a.createdAt).getTime())
       .slice(0, 20),
   [orders]);
 
@@ -329,13 +327,13 @@ export default function KDS() {
     if (!deliveryModal || !selectedDeliveryPerson) return;
     setUpdatingOrderId(deliveryModal);
     try {
-      await assignDeliveryPerson({ orderId: deliveryModal, delivery_person_id: selectedDeliveryPerson }).unwrap();
+      await assignDeliveryPerson({ orderId: deliveryModal, deliveryPersonId: selectedDeliveryPerson }).unwrap();
       await updateStatus({ id: deliveryModal, status: 'out_for_delivery' }).unwrap();
     } catch (err: any) { notify.error(err?.data?.message || 'Erro ao atribuir entregador.'); }
     setUpdatingOrderId(null); setDeliveryModal(null); setSelectedDeliveryPerson('');
   };
 
-  const activeDeliveryPersons = deliveryPersons.filter((p: any) => p.is_active);
+  const activeDeliveryPersons = deliveryPersons.filter((p: any) => p.isActive);
   const displayOrders = activeTab === 'active' ? activeOrders : activeTab === 'finished' ? finishedOrders : cancelledOrders;
 
   if (isLoading) return <ListPageSkeleton />;

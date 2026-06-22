@@ -122,12 +122,12 @@ export default function DeliveryPersonList() {
                     <td className="px-6 py-4">
                       <Badge
                         className={
-                          person.is_active
+                          person.isActive
                             ? 'bg-green-100 text-green-700'
                             : 'bg-muted text-muted-foreground'
                         }
                       >
-                        {person.is_active ? 'Ativo' : 'Inativo'}
+                        {person.isActive ? 'Ativo' : 'Inativo'}
                       </Badge>
                     </td>
                     <td className="px-6 py-4">

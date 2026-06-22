@@ -16,12 +16,12 @@ import {
 
 const TEMPLATE_TYPES = [
   { value: 'welcome', label: 'Boas-vindas' },
-  { value: 'order_confirmed', label: 'Pedido Confirmado' },
-  { value: 'order_preparing', label: 'Em Preparo' },
-  { value: 'order_ready', label: 'Pronto' },
-  { value: 'order_out_for_delivery', label: 'Saiu para Entrega' },
-  { value: 'order_delivered', label: 'Entregue' },
-  { value: 'order_cancelled', label: 'Cancelado' },
+  { value: 'orderConfirmed', label: 'Pedido Confirmado' },
+  { value: 'orderPreparing', label: 'Em Preparo' },
+  { value: 'orderReady', label: 'Pronto' },
+  { value: 'orderOutForDelivery', label: 'Saiu para Entrega' },
+  { value: 'orderDelivered', label: 'Entregue' },
+  { value: 'orderCancelled', label: 'Cancelado' },
   { value: 'marketing', label: 'Marketing' },
   { value: 'custom', label: 'Personalizado' },
 ];
@@ -30,30 +30,30 @@ const PLACEHOLDER_GROUPS = [
   {
     label: 'Cliente & Pedido',
     items: [
-      { key: '{{customer_name}}', desc: 'Nome do cliente' },
-      { key: '{{order_number}}', desc: 'Número do pedido' },
+      { key: '{{customerName}}', desc: 'Nome do cliente' },
+      { key: '{{orderNumber}}', desc: 'Número do pedido' },
       { key: '{{total}}', desc: 'Valor total' },
       { key: '{{subtotal}}', desc: 'Subtotal' },
-      { key: '{{delivery_fee}}', desc: 'Taxa de entrega' },
+      { key: '{{deliveryFee}}', desc: 'Taxa de entrega' },
       { key: '{{discount}}', desc: 'Desconto' },
-      { key: '{{order_type}}', desc: 'Tipo (delivery/pickup)' },
-      { key: '{{payment_method}}', desc: 'Forma de pagamento' },
-      { key: '{{items_list}}', desc: 'Lista de itens' },
-      { key: '{{items_count}}', desc: 'Qtd de itens' },
+      { key: '{{orderType}}', desc: 'Tipo (delivery/pickup)' },
+      { key: '{{paymentMethod}}', desc: 'Forma de pagamento' },
+      { key: '{{itemsList}}', desc: 'Lista de itens' },
+      { key: '{{itemsCount}}', desc: 'Qtd de itens' },
       { key: '{{notes}}', desc: 'Observações' },
     ],
   },
   {
     label: 'Loja',
     items: [
-      { key: '{{store_name}}', desc: 'Nome da loja' },
-      { key: '{{store_phone}}', desc: 'Telefone' },
-      { key: '{{store_address}}', desc: 'Endereço' },
-      { key: '{{store_status}}', desc: 'Aberto/Fechado' },
-      { key: '{{store_status_message}}', desc: 'Msg de status com horário' },
-      { key: '{{store_hours_today}}', desc: 'Horario de hoje' },
-      { key: '{{store_hours}}', desc: 'Todos os horários' },
-      { key: '{{storefront_url}}', desc: 'Link do cardápio' },
+      { key: '{{storeName}}', desc: 'Nome da loja' },
+      { key: '{{storePhone}}', desc: 'Telefone' },
+      { key: '{{storeAddress}}', desc: 'Endereço' },
+      { key: '{{storeStatus}}', desc: 'Aberto/Fechado' },
+      { key: '{{storeStatusMessage}}', desc: 'Msg de status com horário' },
+      { key: '{{storeHoursToday}}', desc: 'Horario de hoje' },
+      { key: '{{storeHours}}', desc: 'Todos os horários' },
+      { key: '{{storefrontUrl}}', desc: 'Link do cardápio' },
     ],
   },
 ];
@@ -62,7 +62,7 @@ const schema = z.object({
   name: z.string().min(1, 'Nome obrigatório'),
   type: z.string().min(1, 'Tipo obrigatório'),
   content: z.string().min(1, 'Conteúdo obrigatório'),
-  is_active: z.boolean(),
+  isActive: z.boolean(),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -80,14 +80,14 @@ export default function TemplateFormModal({ open, onClose, template }: Props) {
 
   const { control, handleSubmit, reset, watch } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { name: '', type: 'custom', content: '', is_active: true },
+    defaultValues: { name: '', type: 'custom', content: '', isActive: true },
   });
 
   useEffect(() => {
     if (template) {
-      reset({ name: template.name, type: template.type, content: template.content, is_active: template.is_active });
+      reset({ name: template.name, type: template.type, content: template.content, isActive: template.isActive });
     } else {
-      reset({ name: '', type: 'custom', content: '', is_active: true });
+      reset({ name: '', type: 'custom', content: '', isActive: true });
     }
   }, [template, reset]);
 
@@ -103,26 +103,26 @@ export default function TemplateFormModal({ open, onClose, template }: Props) {
   };
 
   const previewValues: Record<string, string> = {
-    customer_name: 'Joao',
-    order_number: '42',
+    customerName: 'Joao',
+    orderNumber: '42',
     total: '59.90',
     subtotal: '52.90',
-    delivery_fee: '7.00',
+    deliveryFee: '7.00',
     discount: '0.00',
-    order_type: 'delivery',
-    payment_method: 'PIX',
-    items_list: '• 2x Pizza Margherita (Grande)\n• 1x Coca-Cola 2L',
-    items_count: '3',
+    orderType: 'delivery',
+    paymentMethod: 'PIX',
+    itemsList: '• 2x Pizza Margherita (Grande)\n• 1x Coca-Cola 2L',
+    itemsCount: '3',
     notes: 'Sem cebola',
-    store_name: 'Pizzaria do Joao',
-    store_phone: '(11) 99999-9999',
-    store_address: 'Rua das Flores, 123',
-    store_status: 'Aberto',
-    store_status_message: '🟢 Estamos *abertos* hoje ate as 22:00!',
-    store_hours_today: '09:00 - 22:00',
-    store_hours: 'Seg-Sex: 09:00-22:00\nSab: 10:00-23:00\nDom: Fechado',
-    storefront_url: 'menufacil.../restaurante',
-    next_open: 'Abrimos amanha as 09:00.',
+    storeName: 'Pizzaria do Joao',
+    storePhone: '(11) 99999-9999',
+    storeAddress: 'Rua das Flores, 123',
+    storeStatus: 'Aberto',
+    storeStatusMessage: '🟢 Estamos *abertos* hoje ate as 22:00!',
+    storeHoursToday: '09:00 - 22:00',
+    storeHours: 'Seg-Sex: 09:00-22:00\nSab: 10:00-23:00\nDom: Fechado',
+    storefrontUrl: 'menufacil.../restaurante',
+    nextOpen: 'Abrimos amanha as 09:00.',
   };
 
   const previewText = contentValue?.replace(
@@ -199,7 +199,7 @@ export default function TemplateFormModal({ open, onClose, template }: Props) {
         </div>
 
         <div className="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-gray-800">
-          <FormField control={control} name="is_active" label="Ativo">
+          <FormField control={control} name="isActive" label="Ativo">
             {(field) => <Toggle checked={field.value} onChange={field.onChange} />}
           </FormField>
           <div className="flex gap-3">

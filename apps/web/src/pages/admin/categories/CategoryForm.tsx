@@ -34,9 +34,9 @@ export default function CategoryForm() {
     defaultValues: {
       name: '',
       description: '',
-      image_url: null,
-      sort_order: 0,
-      is_active: true,
+      imageUrl: null,
+      sortOrder: 0,
+      isActive: true,
     },
   });
 
@@ -45,9 +45,9 @@ export default function CategoryForm() {
       reset({
         name: category.name ?? '',
         description: category.description ?? '',
-        image_url: category.image_url ?? null,
-        sort_order: category.sort_order ?? 0,
-        is_active: category.is_active ?? true,
+        imageUrl: category.imageUrl ?? null,
+        sortOrder: category.sortOrder ?? 0,
+        isActive: category.isActive ?? true,
       });
     }
   }, [category, reset]);
@@ -120,7 +120,7 @@ export default function CategoryForm() {
             )}
           </FormField>
 
-          <FormField control={control} name="image_url" label="Imagem">
+          <FormField control={control} name="imageUrl" label="Imagem">
             {(field) => (
               <ImageUpload
                 value={field.value}
@@ -129,7 +129,7 @@ export default function CategoryForm() {
             )}
           </FormField>
 
-          <FormField control={control} name="sort_order" label="Ordem de exibicao">
+          <FormField control={control} name="sortOrder" label="Ordem de exibicao">
             {(field) => (
               <Input
                 {...field}
@@ -140,7 +140,7 @@ export default function CategoryForm() {
             )}
           </FormField>
 
-          <FormField control={control} name="is_active" label="Categoria ativa">
+          <FormField control={control} name="isActive" label="Categoria ativa">
             {(field) => (
               <Toggle
                 checked={field.value}

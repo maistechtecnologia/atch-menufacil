@@ -74,8 +74,8 @@ export default function StoreFront() {
   );
 
   const isLoading = productsLoading || categoriesLoading;
-  const featuredProducts = products.filter((p: any) => p.is_active).slice(0, 6);
-  const isClosed = tenant ? !tenant.is_open : false;
+  const featuredProducts = products.filter((p: any) => p.isActive).slice(0, 6);
+  const isClosed = tenant ? !tenant.isOpen : false;
 
   return (
     <div className="pb-10">
@@ -87,9 +87,9 @@ export default function StoreFront() {
         <div>
           {/* Cover image / gradient */}
           <div className="relative h-36 overflow-hidden">
-            {tenant?.banner_url ? (
+            {tenant?.bannerUrl ? (
               <img
-                src={tenant.banner_url}
+                src={tenant.bannerUrl}
                 alt={tenant?.name}
                 className="w-full h-full object-cover"
               />
@@ -122,13 +122,13 @@ export default function StoreFront() {
             <div
               className="absolute -top-6 left-4 w-14 h-14 rounded-xl border-[3px] border-white shadow-sm overflow-hidden flex items-center justify-center text-white font-bold text-2xl"
               style={{
-                background: tenant?.logo_url
+                background: tenant?.logoUrl
                   ? undefined
                   : 'linear-gradient(135deg, var(--tenant-primary), var(--tenant-primary-dark))',
               }}
             >
-              {tenant?.logo_url ? (
-                <img src={tenant.logo_url} alt={tenant?.name} className="w-full h-full object-cover" />
+              {tenant?.logoUrl ? (
+                <img src={tenant.logoUrl} alt={tenant?.name} className="w-full h-full object-cover" />
               ) : (
                 tenant?.name?.charAt(0) || 'M'
               )}
@@ -150,7 +150,7 @@ export default function StoreFront() {
               <span
                 className={cn(
                   'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-bold text-[11px]',
-                  tenant?.is_open
+                  tenant?.isOpen
                     ? 'bg-green-50 text-green-700'
                     : 'bg-red-50 text-red-600',
                 )}
@@ -158,44 +158,44 @@ export default function StoreFront() {
                 <span
                   className={cn(
                     'w-1.5 h-1.5 rounded-full',
-                    tenant?.is_open ? 'bg-green-500 animate-pulse' : 'bg-red-500',
+                    tenant?.isOpen ? 'bg-green-500 animate-pulse' : 'bg-red-500',
                   )}
                 />
-                {tenant?.is_open
+                {tenant?.isOpen
                   ? 'Aberto agora'
-                  : tenant?.next_open_label
-                    ? `Abre ${tenant.next_open_label}`
+                  : tenant?.nextOpenLabel
+                    ? `Abre ${tenant.nextOpenLabel}`
                     : 'Fechado'}
               </span>
 
-              {tenant?.estimated_delivery_time && (
+              {tenant?.estimatedDeliveryTime && (
                 <>
                   <span className="w-1 h-1 rounded-full bg-gray-200" />
                   <span className="flex items-center gap-1">
                     <Timer className="w-3 h-3" />
-                    {tenant.estimated_delivery_time}
+                    {tenant.estimatedDeliveryTime}
                   </span>
                 </>
               )}
 
-              {tenant?.delivery_fee !== undefined && (
+              {tenant?.deliveryFee !== undefined && (
                 <>
                   <span className="w-1 h-1 rounded-full bg-gray-200" />
                   <span className="flex items-center gap-1">
                     <Bike className="w-3 h-3" />
-                    {tenant.delivery_fee === 0
+                    {tenant.deliveryFee === 0
                       ? 'Entrega grátis'
-                      : `Entrega ${formatPrice(tenant.delivery_fee)}`}
+                      : `Entrega ${formatPrice(tenant.deliveryFee)}`}
                   </span>
                 </>
               )}
 
-              {tenant?.min_order_value !== undefined && tenant.min_order_value > 0 && (
+              {tenant?.minOrderValue !== undefined && tenant.minOrderValue > 0 && (
                 <>
                   <span className="w-1 h-1 rounded-full bg-gray-200" />
                   <span className="flex items-center gap-1">
                     <MapPin className="w-3 h-3" />
-                    Mín. {formatPrice(tenant.min_order_value)}
+                    Mín. {formatPrice(tenant.minOrderValue)}
                   </span>
                 </>
               )}
@@ -210,8 +210,8 @@ export default function StoreFront() {
           <Lock className="w-4 h-4 shrink-0 text-gray-400" />
           <div>
             <p className="text-sm font-bold">Loja fechada no momento</p>
-            {tenant?.next_open_label && (
-              <p className="text-xs text-gray-400 mt-0.5">Abre {tenant.next_open_label}</p>
+            {tenant?.nextOpenLabel && (
+              <p className="text-xs text-gray-400 mt-0.5">Abre {tenant.nextOpenLabel}</p>
             )}
           </div>
         </div>
@@ -267,9 +267,9 @@ export default function StoreFront() {
                         <Lock className="w-3.5 h-3.5 text-gray-400" />
                       </div>
                     )}
-                    {category.image_url ? (
+                    {category.imageUrl ? (
                       <img
-                        src={category.image_url}
+                        src={category.imageUrl}
                         alt={category.name}
                         className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
@@ -334,7 +334,7 @@ export default function StoreFront() {
               const hasVariations = product.variations && product.variations.length > 0;
               const displayPrice = hasVariations
                 ? Math.min(...product.variations.map((v: any) => v.price))
-                : product.base_price;
+                : product.basePrice;
 
               return (
                 <Wrapper
@@ -363,9 +363,9 @@ export default function StoreFront() {
                       isClosed ? 'grayscale opacity-60' : '',
                     )}
                   >
-                    {product.image_url || product.category?.image_url ? (
+                    {product.imageUrl || product.category?.imageUrl ? (
                       <img
-                        src={product.image_url || product.category?.image_url}
+                        src={product.imageUrl || product.category?.imageUrl}
                         alt={product.name}
                         className={cn(
                           'w-full h-full object-cover transition-transform duration-300',

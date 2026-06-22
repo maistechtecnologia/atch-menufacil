@@ -26,7 +26,7 @@ export function CartDrawer() {
   const totalItems = useAppSelector(selectTotalItems);
   const tenant = useAppSelector((state) => state.tenant.tenant);
 
-  const deliveryFee = tenant?.delivery_fee || 0;
+  const deliveryFee = tenant?.deliveryFee || 0;
   const total = subtotal + deliveryFee;
 
   // Lock body scroll when drawer is open
@@ -48,7 +48,7 @@ export function CartDrawer() {
 
   const getItemTotalPrice = (item: CartItem) => {
     const extrasTotal = item.extras.reduce((sum, e) => sum + e.price, 0);
-    return (item.unit_price + extrasTotal) * item.quantity;
+    return (item.unitPrice + extrasTotal) * item.quantity;
   };
 
   return (
@@ -105,23 +105,23 @@ export function CartDrawer() {
             <div className="space-y-4">
               {items.map((item, index) => (
                 <div
-                  key={`${item.product_id}-${item.variation_id}-${index}`}
+                  key={`${item.productId}-${item.variationId}-${index}`}
                   className="flex gap-3 p-3 bg-gray-50 rounded-xl"
                 >
-                  {item.product_image && (
+                  {item.productImage && (
                     <img
-                      src={item.product_image}
-                      alt={item.product_name}
+                      src={item.productImage}
+                      alt={item.productName}
                       className="w-16 h-16 rounded-lg object-cover flex-shrink-0"
                     />
                   )}
                   <div className="flex-1 min-w-0">
                     <h4 className="font-semibold text-gray-900 text-sm truncate">
-                      {item.product_name}
+                      {item.productName}
                     </h4>
-                    {item.variation_name && (
+                    {item.variationName && (
                       <p className="text-xs text-gray-500">
-                        {item.variation_name}
+                        {item.variationName}
                       </p>
                     )}
                     {item.extras.length > 0 && (
@@ -202,11 +202,11 @@ export function CartDrawer() {
               <span>Total</span>
               <span>{formatPrice(total)}</span>
             </div>
-            {tenant && !tenant.is_open ? (
+            {tenant && !tenant.isOpen ? (
               <div className="w-full py-3 rounded-xl bg-gray-200 text-gray-500 font-semibold text-center text-sm">
                 <p>Loja fechada no momento</p>
-                {tenant.next_open_label && (
-                  <p className="text-xs font-medium mt-0.5">{tenant.next_open_label}</p>
+                {tenant.nextOpenLabel && (
+                  <p className="text-xs font-medium mt-0.5">{tenant.nextOpenLabel}</p>
                 )}
               </div>
             ) : (

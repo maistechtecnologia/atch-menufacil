@@ -71,7 +71,7 @@ const MODULE_LABELS: Record<string, string> = {
   loyalty: 'Fidelidade',
   kds: 'Cozinha (KDS)',
   reports: 'Relatórios',
-  delivery_driver: 'Entregadores',
+  deliveryDriver: 'Entregadores',
   pickup: 'Retirada',
   dine_in: 'Consumo no Local',
 };
@@ -103,8 +103,8 @@ function WhatsappSettingsTab() {
           <span className="text-sm font-medium text-foreground">
             {isConnected ? 'Conectado' : isConnecting ? 'Conectando...' : 'Desconectado'}
           </span>
-          {status?.phone_number && (
-            <span className="text-sm text-muted-foreground">({status.phone_number})</span>
+          {status?.phoneNumber && (
+            <span className="text-sm text-muted-foreground">({status.phoneNumber})</span>
           )}
         </div>
 
@@ -214,7 +214,7 @@ export default function Settings() {
       name: '',
       phone: '',
       address: '',
-      min_order_value: null,
+      minOrderValue: null,
     },
   });
 
@@ -225,25 +225,25 @@ export default function Settings() {
         slug: tenant.slug ?? '',
         phone: tenant.phone ?? '',
         address: tenant.address ?? '',
-        min_order_value: tenant.min_order_value ?? null,
+        minOrderValue: tenant.minOrderValue ?? null,
       });
-      if (tenant.order_modes) {
+      if (tenant.orderModes) {
         setOrderModes({
-          delivery: !!tenant.order_modes.delivery,
-          pickup: !!tenant.order_modes.pickup,
-          dine_in: !!tenant.order_modes.dine_in,
+          delivery: !!tenant.orderModes.delivery,
+          pickup: !!tenant.orderModes.pickup,
+          dine_in: !!tenant.orderModes.dine_in,
         });
       }
-      if (tenant.payment_config) {
-        setPaymentConfig(tenant.payment_config);
+      if (tenant.paymentConfig) {
+        setPaymentConfig(tenant.paymentConfig);
       }
-      if (tenant.cancel_time_limit !== undefined) {
-        setCancelTimeLimit(tenant.cancel_time_limit);
+      if (tenant.cancelTimeLimit !== undefined) {
+        setCancelTimeLimit(tenant.cancelTimeLimit);
       }
-      if (tenant.business_hours && Object.keys(tenant.business_hours).length > 0) {
+      if (tenant.businessHours && Object.keys(tenant.businessHours).length > 0) {
         // Normalize legacy format: { open: "11:00", close: "23:00" } → { open: true, openTime: "11:00", closeTime: "23:00" }
         const normalized: BusinessHours = {};
-        for (const [day, val] of Object.entries(tenant.business_hours as Record<string, any>)) {
+        for (const [day, val] of Object.entries(tenant.businessHours as Record<string, any>)) {
           if (typeof val.openTime === 'string') {
             // Already in correct format
             normalized[day] = val;
@@ -303,7 +303,7 @@ export default function Settings() {
           name: data.name,
           phone: data.phone || null,
           address: data.address || null,
-          min_order_value: data.min_order_value ?? null,
+          minOrderValue: data.minOrderValue ?? null,
         },
       }).unwrap();
       showSuccess('Configuracoes gerais salvas com sucesso!');
@@ -319,7 +319,7 @@ export default function Settings() {
       setHoursError('');
       await updateTenant({
         id: tenant.id,
-        data: { business_hours: businessHours },
+        data: { businessHours: businessHours },
       }).unwrap();
       showSuccess('Horarios de funcionamento salvos com sucesso!');
     } catch (err: any) {
@@ -348,7 +348,7 @@ export default function Settings() {
       setSavingModes(true);
       await updateTenant({
         id: tenant.id,
-        data: { order_modes: updated },
+        data: { orderModes: updated },
       }).unwrap();
       showSuccess('Modo de pedido atualizado com sucesso!');
     } catch (err: any) {
@@ -365,7 +365,7 @@ export default function Settings() {
       setSavingPayment(true);
       await updateTenant({
         id: tenant.id,
-        data: { payment_config: paymentConfig },
+        data: { paymentConfig: paymentConfig },
       }).unwrap();
       showSuccess('Configuracoes de pagamento salvas com sucesso!');
     } catch (err: any) {
@@ -381,7 +381,7 @@ export default function Settings() {
       setSavingParams(true);
       await updateTenant({
         id: tenant.id,
-        data: { cancel_time_limit: cancelTimeLimit },
+        data: { cancelTimeLimit: cancelTimeLimit },
       }).unwrap();
       showSuccess('Parametros salvos com sucesso!');
     } catch (err: any) { notify.error(err?.data?.message || 'Erro ao salvar parametros.'); }
@@ -474,7 +474,7 @@ export default function Settings() {
                   )}
                 </FormField>
 
-                <FormField control={control} name="min_order_value" label="Valor mínimo do pedido (R$)">
+                <FormField control={control} name="minOrderValue" label="Valor mínimo do pedido (R$)">
                   {(field) => (
                     <PriceInput
                       {...field}
@@ -747,8 +747,8 @@ export default function Settings() {
                   <div>
                     <label className="text-sm font-medium text-foreground mb-1 block">Tipo da chave PIX</label>
                     <select
-                      value={paymentConfig.pix_key_type || ''}
-                      onChange={(e) => setPaymentConfig((prev: Record<string, any>) => ({ ...prev, pix_key_type: e.target.value }))}
+                      value={paymentConfig.pixKeyType || ''}
+                      onChange={(e) => setPaymentConfig((prev: Record<string, any>) => ({ ...prev, pixKeyType: e.target.value }))}
                       className="w-full px-4 py-3 rounded-xl border border-border bg-background text-foreground text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
                     >
                       <option value="">Selecionar...</option>
@@ -762,8 +762,8 @@ export default function Settings() {
                   <div>
                     <label className="text-sm font-medium text-foreground mb-1 block">Chave PIX</label>
                     <Input
-                      value={paymentConfig.pix_key || ''}
-                      onChange={(e) => setPaymentConfig((prev: Record<string, any>) => ({ ...prev, pix_key: e.target.value }))}
+                      value={paymentConfig.pixKey || ''}
+                      onChange={(e) => setPaymentConfig((prev: Record<string, any>) => ({ ...prev, pixKey: e.target.value }))}
                       placeholder="CPF, CNPJ, email ou chave aleatoria"
                     />
                   </div>
@@ -771,8 +771,8 @@ export default function Settings() {
                   <div>
                     <label className="text-sm font-medium text-foreground mb-1 block">Link de pagamento (gateway)</label>
                     <Input
-                      value={paymentConfig.payment_link_url || ''}
-                      onChange={(e) => setPaymentConfig((prev: Record<string, any>) => ({ ...prev, payment_link_url: e.target.value }))}
+                      value={paymentConfig.paymentLinkUrl || ''}
+                      onChange={(e) => setPaymentConfig((prev: Record<string, any>) => ({ ...prev, paymentLinkUrl: e.target.value }))}
                       placeholder="https://..."
                     />
                     <p className="text-xs text-muted-foreground mt-1">URL do gateway de pagamento, se houver.</p>
@@ -784,8 +784,8 @@ export default function Settings() {
                       <p className="text-xs text-muted-foreground">Habilitar pagamento via boleto</p>
                     </div>
                     <Toggle
-                      checked={!!paymentConfig.accepts_boleto}
-                      onChange={(checked) => setPaymentConfig((prev: Record<string, any>) => ({ ...prev, accepts_boleto: checked }))}
+                      checked={!!paymentConfig.acceptsBoleto}
+                      onChange={(checked) => setPaymentConfig((prev: Record<string, any>) => ({ ...prev, acceptsBoleto: checked }))}
                     />
                   </div>
                 </div>
@@ -985,17 +985,17 @@ export default function Settings() {
                           setPrinterTestOk(null);
                           const testOrder = {
                             id: 'test',
-                            order_number: 999,
-                            order_type: 'delivery',
-                            created_at: new Date().toISOString(),
+                            orderNumber: 999,
+                            orderType: 'delivery',
+                            createdAt: new Date().toISOString(),
                             customer: { name: 'Teste Impressao', phone: '(11) 99999-0000' },
                             items: [
-                              { quantity: 2, product_name: 'X-Burger Especial', unit_price: 29.9, extras: [{ name: 'Bacon extra', price: 5 }] },
-                              { quantity: 1, product_name: 'Refrigerante 600ml', unit_price: 8.0, extras: [] },
+                              { quantity: 2, productName: 'X-Burger Especial', unitPrice: 29.9, extras: [{ name: 'Bacon extra', price: 5 }] },
+                              { quantity: 1, productName: 'Refrigerante 600ml', unitPrice: 8.0, extras: [] },
                             ],
                             subtotal: 72.8,
                             total: 72.8,
-                            payment_method: 'pix',
+                            paymentMethod: 'pix',
                           };
                           const ok = await printOrder(testOrder, tenant?.name);
                           setPrinterTestOk(ok);

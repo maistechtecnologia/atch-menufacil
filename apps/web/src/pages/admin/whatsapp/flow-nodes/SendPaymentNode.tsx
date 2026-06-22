@@ -3,14 +3,14 @@ import { CreditCard } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
 const PAYMENT_TYPE_LABELS: Record<string, string> = {
-  pix_qrcode: 'PIX QR Code',
-  pix_copy_paste: 'PIX Copia e Cola',
-  payment_link: 'Link de Pagamento',
+  pixQrcode: 'PIX QR Code',
+  pixCopyPaste: 'PIX Copia e Cola',
+  paymentLink: 'Link de Pagamento',
   boleto: 'Boleto',
 };
 
 export function SendPaymentNode({ data, selected }: NodeProps) {
-  const paymentType = (data.payment_type as string) || '';
+  const paymentType = (data.paymentType as string) || '';
   const label = PAYMENT_TYPE_LABELS[paymentType] || 'Pagamento';
   const content = (data.content as string) || '';
   const preview = content.length > 50 ? content.slice(0, 50) + '...' : content;

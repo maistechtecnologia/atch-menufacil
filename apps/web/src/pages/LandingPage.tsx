@@ -52,7 +52,7 @@ const GITHUB_REPO = 'alphatechma/menufacil';
 
 interface ReleaseAsset {
   name: string;
-  browser_download_url: string;
+  browserDownloadUrl: string;
   size: number;
 }
 
@@ -60,16 +60,16 @@ function getAssetInfo(assets: ReleaseAsset[]) {
   const result: { platform: string; label: string; icon: string; url: string; size: string }[] = [];
 
   const windows = assets.find((a) => a.name.endsWith('.exe') && !a.name.includes('.sig'));
-  if (windows) result.push({ platform: 'windows', label: 'Windows', icon: '🪟', url: windows.browser_download_url, size: formatSize(windows.size) });
+  if (windows) result.push({ platform: 'windows', label: 'Windows', icon: '🪟', url: windows.browserDownloadUrl, size: formatSize(windows.size) });
 
   const mac = assets.find((a) => a.name.endsWith('.dmg'));
-  if (mac) result.push({ platform: 'macos', label: 'macOS', icon: '🍎', url: mac.browser_download_url, size: formatSize(mac.size) });
+  if (mac) result.push({ platform: 'macos', label: 'macOS', icon: '🍎', url: mac.browserDownloadUrl, size: formatSize(mac.size) });
 
   const linux = assets.find((a) => a.name.endsWith('.AppImage'));
-  if (linux) result.push({ platform: 'linux', label: 'Linux', icon: '🐧', url: linux.browser_download_url, size: formatSize(linux.size) });
+  if (linux) result.push({ platform: 'linux', label: 'Linux', icon: '🐧', url: linux.browserDownloadUrl, size: formatSize(linux.size) });
 
   const deb = assets.find((a) => a.name.endsWith('.deb'));
-  if (deb) result.push({ platform: 'deb', label: 'Debian/Ubuntu', icon: '📦', url: deb.browser_download_url, size: formatSize(deb.size) });
+  if (deb) result.push({ platform: 'deb', label: 'Debian/Ubuntu', icon: '📦', url: deb.browserDownloadUrl, size: formatSize(deb.size) });
 
   return result;
 }
@@ -87,9 +87,9 @@ function DesktopDownloadSection() {
     fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`)
       .then((r) => r.json())
       .then((data) => {
-        if (data.tag_name) {
+        if (data.tagName) {
           setRelease({
-            version: data.tag_name.replace('desktop-v', 'v'),
+            version: data.tagName.replace('desktop-v', 'v'),
             assets: data.assets || [],
           });
         }
@@ -392,7 +392,7 @@ export default function LandingPage() {
         email,
         password,
         phone: phone.replace(/\D/g, '') || '',
-        plan_id: selectedPlanId,
+        planId: selectedPlanId,
       }).unwrap();
       setSubmitSuccess(true);
       setCreatedSlug(slug);

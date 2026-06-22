@@ -78,7 +78,7 @@ export default function ReviewList() {
               <span className="text-sm text-gray-500">Nota Media</span>
             </div>
             <p className="text-2xl font-bold text-gray-900">
-              {stats.average_rating}
+              {stats.averageRating}
             </p>
           </div>
           <div className="bg-white rounded-2xl border border-gray-100 p-4">
@@ -87,7 +87,7 @@ export default function ReviewList() {
               <span className="text-sm text-gray-500">Total</span>
             </div>
             <p className="text-2xl font-bold text-gray-900">
-              {stats.total_reviews}
+              {stats.totalReviews}
             </p>
           </div>
           <div className="bg-white rounded-2xl border border-gray-100 p-4">
@@ -97,9 +97,9 @@ export default function ReviewList() {
             </div>
             <p className={cn(
               'text-2xl font-bold',
-              stats.nps_score >= 0 ? 'text-green-600' : 'text-red-600',
+              stats.npsScore >= 0 ? 'text-green-600' : 'text-red-600',
             )}>
-              {stats.nps_score}
+              {stats.npsScore}
             </p>
           </div>
           <div className="bg-white rounded-2xl border border-gray-100 p-4">
@@ -110,7 +110,7 @@ export default function ReviewList() {
               {[5, 4, 3, 2, 1].map((star) => (
                 <div key={star} className="text-center">
                   <p className="text-xs font-medium text-gray-900">
-                    {stats.by_star[star]}
+                    {stats.byStar[star]}
                   </p>
                   <p className="text-[10px] text-gray-400">{star}★</p>
                 </div>
@@ -171,18 +171,18 @@ export default function ReviewList() {
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-1">
                     <span className="text-sm font-medium text-gray-900">
-                      {review.customer_name}
+                      {review.customerName}
                     </span>
                     <StarDisplay rating={review.rating} />
                     <span className="text-xs text-gray-400">
-                      Pedido #{review.order_number}
+                      Pedido #{review.orderNumber}
                     </span>
                   </div>
                   {review.comment && (
                     <p className="text-sm text-gray-600 mt-1">{review.comment}</p>
                   )}
                   <p className="text-xs text-gray-400 mt-1">
-                    {new Date(review.created_at).toLocaleDateString('pt-BR')}
+                    {new Date(review.createdAt).toLocaleDateString('pt-BR')}
                   </p>
                 </div>
 
@@ -208,7 +208,7 @@ export default function ReviewList() {
                   </p>
                   <p className="text-sm text-gray-700">{review.reply}</p>
                   <p className="text-xs text-gray-400 mt-1">
-                    {new Date(review.replied_at).toLocaleDateString('pt-BR')}
+                    {new Date(review.repliedAt).toLocaleDateString('pt-BR')}
                   </p>
                 </div>
               )}

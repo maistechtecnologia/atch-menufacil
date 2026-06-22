@@ -31,9 +31,9 @@ interface Plan {
   id: string;
   name: string;
   price: number;
-  max_users: number | null;
-  max_products: number | null;
-  is_active: boolean;
+  maxUsers: number | null;
+  maxProducts: number | null;
+  isActive: boolean;
   modules: PlanModule[];
 }
 
@@ -187,10 +187,10 @@ export default function MyPlan() {
                     </span>
                     <span className="text-muted-foreground">/mes</span>
                   </div>
-                  {plan.max_users ? (
+                  {plan.maxUsers ? (
                     <p className="text-xs text-muted-foreground mt-2">
-                      Ate {plan.max_users} usuario{plan.max_users > 1 ? 's' : ''}
-                      {plan.max_products ? ` · ${plan.max_products} produtos` : ' · Produtos ilimitados'}
+                      Ate {plan.maxUsers} usuario{plan.maxUsers > 1 ? 's' : ''}
+                      {plan.maxProducts ? ` · ${plan.maxProducts} produtos` : ' · Produtos ilimitados'}
                     </p>
                   ) : (
                     <p className="text-xs text-muted-foreground mt-2">

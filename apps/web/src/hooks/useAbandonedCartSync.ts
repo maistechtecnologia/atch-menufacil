@@ -31,11 +31,11 @@ export function useAbandonedCartSync() {
       saveCart({
         slug,
         items: items.map((item) => ({
-          product_id: item.product_id,
-          product_name: item.product_name,
-          product_image: item.product_image,
-          variation_name: item.variation_name,
-          unit_price: item.unit_price,
+          productId: item.productId,
+          productName: item.productName,
+          productImage: item.productImage,
+          variationName: item.variationName,
+          unitPrice: item.unitPrice,
           quantity: item.quantity,
           extras: item.extras,
         })),

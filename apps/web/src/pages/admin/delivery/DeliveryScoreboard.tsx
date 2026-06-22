@@ -126,7 +126,7 @@ export default function DeliveryScoreboard() {
                             <div>
                               <p className="font-medium text-gray-900">{person.name}</p>
                               <p className="text-xs text-gray-400">
-                                {person.vehicle || 'Sem veiculo'} {!person.is_active && '(Inativo)'}
+                                {person.vehicle || 'Sem veiculo'} {!person.isActive && '(Inativo)'}
                               </p>
                             </div>
                             {rankStyle && (
@@ -138,33 +138,33 @@ export default function DeliveryScoreboard() {
                         </td>
                         <td className="py-3 text-center">
                           <div className="flex flex-col items-center">
-                            <span className="font-semibold text-gray-900">{person.total_deliveries}</span>
-                            <span className="text-xs text-gray-400">de {person.total_assigned}</span>
+                            <span className="font-semibold text-gray-900">{person.totalDeliveries}</span>
+                            <span className="text-xs text-gray-400">de {person.totalAssigned}</span>
                           </div>
                         </td>
                         <td className="py-3 text-center">
                           <div className="flex items-center justify-center gap-1">
                             <Clock className="w-3.5 h-3.5 text-gray-400" />
                             <span className="font-medium text-gray-700">
-                              {person.avg_delivery_time > 0 ? `${person.avg_delivery_time} min` : '-'}
+                              {person.avgDeliveryTime > 0 ? `${person.avgDeliveryTime} min` : '-'}
                             </span>
                           </div>
                         </td>
                         <td className="py-3 text-center">
                           <Badge
                             variant={
-                              person.completion_rate >= 90
+                              person.completionRate >= 90
                                 ? 'success'
-                                : person.completion_rate >= 70
+                                : person.completionRate >= 70
                                   ? 'warning'
                                   : 'danger'
                             }
                           >
-                            {person.completion_rate}%
+                            {person.completionRate}%
                           </Badge>
                         </td>
                         <td className="py-3 text-right font-medium text-gray-700">
-                          {formatPrice(person.total_commission)}
+                          {formatPrice(person.totalCommission)}
                         </td>
                         <td className="py-3 text-center">
                           <div className="flex items-center justify-center gap-1">

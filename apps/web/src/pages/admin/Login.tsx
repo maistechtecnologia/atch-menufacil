@@ -36,16 +36,16 @@ export default function Login() {
     try {
       const result = await login(data).unwrap();
 
-      const { user, tenant_slug, modules, plan, permissions, access_token } = result;
+      const { user, tenantSlug, modules, plan, permissions, accessToken } = result;
 
       dispatch(
         adminLogin({
           user,
-          tenantSlug: tenant_slug,
+          tenantSlug: tenantSlug,
           modules: modules || [],
           permissions: permissions || [],
           plan: plan || null,
-          accessToken: access_token,
+          accessToken: accessToken,
         }),
       );
 

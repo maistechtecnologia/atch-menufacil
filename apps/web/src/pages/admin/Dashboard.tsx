@@ -196,7 +196,7 @@ export default function Dashboard() {
     ? `Pico às ${String(peakHour.hour).padStart(2, '0')}h`
     : 'Pedidos por hora';
 
-  const outOfStock = lowStockItems.filter((i: any) => Number(i.current_stock) === 0).length;
+  const outOfStock = lowStockItems.filter((i: any) => Number(i.currentStock) === 0).length;
 
   return (
     <div className="space-y-5 animate-fade-in">
@@ -538,7 +538,7 @@ export default function Dashboard() {
           {lowStockItems.length > 0 ? (
             <div className="divide-y divide-border">
               {lowStockItems.slice(0, 5).map((item: any, idx: number) => {
-                const isOut = Number(item.current_stock) === 0;
+                const isOut = Number(item.currentStock) === 0;
                 return (
                   <div key={idx} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
                     <div className="w-7 h-7 rounded-lg bg-amber-50 flex items-center justify-center flex-shrink-0">
@@ -546,8 +546,8 @@ export default function Dashboard() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-foreground truncate">{item.name}</p>
-                      {item.min_stock != null && (
-                        <p className="text-xs text-muted-foreground">Mín. {item.min_stock}</p>
+                      {item.minStock != null && (
+                        <p className="text-xs text-muted-foreground">Mín. {item.minStock}</p>
                       )}
                     </div>
                     <span
@@ -556,7 +556,7 @@ export default function Dashboard() {
                         isOut ? 'text-red-600' : 'text-amber-600',
                       )}
                     >
-                      {isOut ? 'Em falta' : item.current_stock}
+                      {isOut ? 'Em falta' : item.currentStock}
                     </span>
                   </div>
                 );

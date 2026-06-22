@@ -135,12 +135,12 @@ export default function CustomerList() {
                     </td>
                     <td className="px-6 py-4 text-sm text-foreground">
                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">
-                        {customer.loyalty_points || 0} pts
+                        {customer.loyaltyPoints || 0} pts
                       </span>
                     </td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">
-                      {customer.created_at
-                        ? new Date(customer.created_at).toLocaleDateString('pt-BR')
+                      {customer.createdAt
+                        ? new Date(customer.createdAt).toLocaleDateString('pt-BR')
                         : '-'}
                     </td>
                     <td className="px-6 py-4">

@@ -19,13 +19,13 @@ export function AdminProtectedRoute({ children }: { children: React.ReactNode })
       const data = JSON.parse(atob(impersonateParam));
 
       // Store token for API calls (Bearer auth)
-      localStorage.setItem('menufacil-impersonate-token', data.access_token);
+      localStorage.setItem('menufacil-impersonate-token', data.accessToken);
       localStorage.setItem('menufacil-impersonating', 'true');
 
       // Login with full impersonation data
       dispatch(adminLogin({
         user: data.user,
-        tenantSlug: data.tenant_slug,
+        tenantSlug: data.tenantSlug,
         modules: data.modules || [],
         permissions: data.permissions || [],
         plan: data.plan || null,

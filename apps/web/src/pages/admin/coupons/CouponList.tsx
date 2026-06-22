@@ -122,25 +122,25 @@ export default function CouponList() {
                       <span className="font-medium text-foreground">{coupon.code}</span>
                     </td>
                     <td className="px-6 py-4">
-                      {coupon.discount_type === 'percent' ? (
+                      {coupon.discountType === 'percent' ? (
                         <Badge variant="info">Percentual</Badge>
                       ) : (
                         <Badge variant="success">Fixo</Badge>
                       )}
                     </td>
                     <td className="px-6 py-4 text-sm text-foreground">
-                      {coupon.discount_type === 'percent'
-                        ? `${coupon.discount_value}%`
-                        : formatPrice(coupon.discount_value)}
+                      {coupon.discountType === 'percent'
+                        ? `${coupon.discountValue}%`
+                        : formatPrice(coupon.discountValue)}
                     </td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">
-                      {coupon.min_order ? formatPrice(coupon.min_order) : '-'}
+                      {coupon.minOrder ? formatPrice(coupon.minOrder) : '-'}
                     </td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">
-                      {coupon.current_uses ?? 0}/{coupon.max_uses ?? '\u221E'}
+                      {coupon.currentUses ?? 0}/{coupon.maxUses ?? '\u221E'}
                     </td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">
-                      {formatDate(coupon.valid_from)} - {formatDate(coupon.valid_until)}
+                      {formatDate(coupon.validFrom)} - {formatDate(coupon.validUntil)}
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center justify-end gap-1">

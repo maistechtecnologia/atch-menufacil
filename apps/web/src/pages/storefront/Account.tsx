@@ -87,7 +87,7 @@ interface Address {
   neighborhood: string;
   city: string;
   state: string;
-  zip_code: string;
+  zipCode: string;
 }
 
 type AccountTab = 'orders' | 'profile' | 'addresses' | 'rewards' | 'referrals';
@@ -142,7 +142,7 @@ export default function Account() {
 
   // Redeem states
   const [confirmReward, setConfirmReward] = useState<any>(null);
-  const [redeemResult, setRedeemResult] = useState<{ reward: any; coupon_code: string; expires_at: string } | null>(null);
+  const [redeemResult, setRedeemResult] = useState<{ reward: any; couponCode: string; expiresAt: string } | null>(null);
   const [redeemError, setRedeemError] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
 
@@ -179,7 +179,7 @@ export default function Account() {
     neighborhood: '',
     city: '',
     state: '',
-    zip_code: '',
+    zipCode: '',
   });
 
   // Active tab
@@ -233,7 +233,7 @@ export default function Account() {
 
   const handleAddressChange = (field: keyof Address, value: string) => {
     setNewAddress((prev) => ({ ...prev, [field]: value }));
-    if (field === 'zip_code' && value.replace(/\D/g, '').length === 8) {
+    if (field === 'zipCode' && value.replace(/\D/g, '').length === 8) {
       fetchViaCep(value);
     }
   };
@@ -252,7 +252,7 @@ export default function Account() {
           neighborhood: newAddress.neighborhood,
           city: newAddress.city,
           state: newAddress.state,
-          zipcode: newAddress.zip_code,
+          zipcode: newAddress.zipCode,
         },
       }).unwrap();
 
@@ -266,7 +266,7 @@ export default function Account() {
         neighborhood: '',
         city: '',
         state: '',
-        zip_code: '',
+        zipCode: '',
       });
     } catch (err: any) {
       notify.error(err?.data?.message || 'Erro ao adicionar endereco.');
@@ -358,11 +358,11 @@ export default function Account() {
     setProfileError('');
     setProfileSuccess('');
     try {
-      const data: { name?: string; email?: string; password?: string; birth_date?: string; gender?: string; cpf?: string } = {};
+      const data: { name?: string; email?: string; password?: string; birthDate?: string; gender?: string; cpf?: string } = {};
       if (profileName.trim() && profileName.trim() !== customer?.name) data.name = profileName.trim();
       if (profileEmail.trim() && profileEmail.trim() !== customer?.email) data.email = profileEmail.trim();
       if (profilePassword.trim()) data.password = profilePassword.trim();
-      if (profileBirthDate && profileBirthDate !== (customer?.birth_date || '')) data.birth_date = profileBirthDate;
+      if (profileBirthDate && profileBirthDate !== (customer?.birthDate || '')) data.birthDate = profileBirthDate;
       if (profileGender && profileGender !== (customer?.gender || '')) data.gender = profileGender;
       if (profileCpf.trim() && profileCpf.trim() !== (customer?.cpf || '')) data.cpf = profileCpf.trim();
 
@@ -396,8 +396,8 @@ export default function Account() {
       setConfirmReward(null);
       setRedeemResult({
         reward: result.reward,
-        coupon_code: result.redemption.coupon_code,
-        expires_at: result.redemption.expires_at,
+        couponCode: result.redemption.couponCode,
+        expiresAt: result.redemption.expiresAt,
       });
     } catch (err: any) {
       setRedeemError(err?.data?.message || 'Erro ao resgatar recompensa.');
@@ -421,8 +421,8 @@ export default function Account() {
   };
 
   const getRewardLabel = (reward: any) => {
-    if (reward.reward_type === 'discount_percent') return `${reward.reward_value}% de desconto`;
-    if (reward.reward_type === 'discount_fixed') return `R$ ${Number(reward.reward_value).toFixed(2)} de desconto`;
+    if (reward.rewardType === 'discountPercent') return `${reward.rewardValue}% de desconto`;
+    if (reward.rewardType === 'discountFixed') return `R$ ${Number(reward.rewardValue).toFixed(2)} de desconto`;
     return 'Produto gratis';
   };
 
@@ -740,7 +740,7 @@ export default function Account() {
                 <div className="flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 rounded-full border border-amber-100">
                   <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
                   <span className="text-xs font-bold text-amber-700">
-                    {customer?.loyalty_points || 0} pontos
+                    {customer?.loyaltyPoints || 0} pontos
                   </span>
                 </div>
                 {tierData?.tier && (
@@ -858,7 +858,7 @@ export default function Account() {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-1.5">
                               <span className="font-bold text-gray-900 text-sm">
-                                Pedido #{order.order_number || order.id.slice(0, 8)}
+                                Pedido #{order.orderNumber || order.id.slice(0, 8)}
                               </span>
                               <span
                                 className={cn(
@@ -872,7 +872,7 @@ export default function Account() {
                             <div className="flex items-center gap-3 text-xs text-gray-400">
                               <span className="flex items-center gap-1">
                                 <Clock className="w-3 h-3" />
-                                {formatDate(order.created_at)}
+                                {formatDate(order.createdAt)}
                               </span>
                               {order.items && (
                                 <span className="text-gray-400">
@@ -904,10 +904,10 @@ export default function Account() {
                                 <div key={idx} className="flex items-center justify-between text-sm">
                                   <div className="flex-1 min-w-0">
                                     <span className="text-gray-700">
-                                      {item.quantity}x {item.product_name}
+                                      {item.quantity}x {item.productName}
                                     </span>
-                                    {item.variation_name && (
-                                      <span className="text-xs text-gray-400 ml-1">({item.variation_name})</span>
+                                    {item.variationName && (
+                                      <span className="text-xs text-gray-400 ml-1">({item.variationName})</span>
                                     )}
                                     {item.extras?.length > 0 && (
                                       <p className="text-xs text-gray-400 mt-0.5">
@@ -916,7 +916,7 @@ export default function Account() {
                                     )}
                                   </div>
                                   <span className="text-gray-600 font-medium shrink-0 ml-3">
-                                    {formatPrice(Number(item.unit_price) * item.quantity)}
+                                    {formatPrice(Number(item.unitPrice) * item.quantity)}
                                   </span>
                                 </div>
                               ))}
@@ -941,12 +941,12 @@ export default function Account() {
                                     order.items.forEach((item: any) => {
                                       dispatch(
                                         addItem({
-                                          product_id: item.product_id,
-                                          product_name: item.product_name,
-                                          product_image: null,
-                                          variation_id: item.variation_id || null,
-                                          variation_name: item.variation_name || null,
-                                          unit_price: Number(item.unit_price),
+                                          productId: item.productId,
+                                          productName: item.productName,
+                                          productImage: null,
+                                          variationId: item.variationId || null,
+                                          variationName: item.variationName || null,
+                                          unitPrice: Number(item.unitPrice),
                                           quantity: item.quantity,
                                           extras: item.extras?.map((ex: any) => ({
                                             name: ex.name,
@@ -1044,7 +1044,7 @@ export default function Account() {
                     <ProfileField
                       icon={Calendar}
                       label="Data de Nascimento"
-                      value={customer?.birth_date ? new Date(customer.birth_date + 'T00:00:00').toLocaleDateString('pt-BR') : undefined}
+                      value={customer?.birthDate ? new Date(customer.birthDate + 'T00:00:00').toLocaleDateString('pt-BR') : undefined}
                       placeholder="-"
                     />
                     <ProfileField
@@ -1071,7 +1071,7 @@ export default function Account() {
                       setProfileName(customer?.name || '');
                       setProfileEmail(customer?.email || '');
                       setProfilePassword('');
-                      setProfileBirthDate(customer?.birth_date || '');
+                      setProfileBirthDate(customer?.birthDate || '');
                       setProfileGender(customer?.gender || '');
                       setProfileCpf(customer?.cpf || '');
                       setProfileError('');
@@ -1140,7 +1140,7 @@ export default function Account() {
                         <option value="male">Masculino</option>
                         <option value="female">Feminino</option>
                         <option value="other">Outro</option>
-                        <option value="prefer_not_to_say">Prefiro nao dizer</option>
+                        <option value="preferNotToSay">Prefiro nao dizer</option>
                       </select>
                     </div>
                   </div>
@@ -1157,13 +1157,13 @@ export default function Account() {
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-gray-500 mb-1.5">
-                      {customer?.password_hash ? 'Nova Senha (deixe vazio para manter)' : 'Criar Senha'}
+                      {customer?.passwordHash ? 'Nova Senha (deixe vazio para manter)' : 'Criar Senha'}
                     </label>
                     <input
                       type="password"
                       value={profilePassword}
                       onChange={(e) => setProfilePassword(e.target.value)}
-                      placeholder={customer?.password_hash ? 'Deixe vazio para manter a atual' : 'Minimo 6 caracteres'}
+                      placeholder={customer?.passwordHash ? 'Deixe vazio para manter a atual' : 'Minimo 6 caracteres'}
                       minLength={6}
                       className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:border-[var(--tenant-primary)] focus:ring-2 focus:ring-[var(--tenant-primary)]/20 outline-none transition-all text-sm"
                     />
@@ -1257,8 +1257,8 @@ export default function Account() {
                       <div className="relative">
                         <input
                           type="text"
-                          value={newAddress.zip_code}
-                          onChange={(e) => handleAddressChange('zip_code', maskCep(e.target.value))}
+                          value={newAddress.zipCode}
+                          onChange={(e) => handleAddressChange('zipCode', maskCep(e.target.value))}
                           placeholder="00000-000"
                           maxLength={9}
                           className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:border-[var(--tenant-primary)] focus:ring-2 focus:ring-[var(--tenant-primary)]/20 outline-none transition-all text-sm"
@@ -1434,7 +1434,7 @@ export default function Account() {
                     <Star className="w-6 h-6 text-white fill-white" />
                   </div>
                   <div>
-                    <p className="text-2xl font-bold text-gray-900">{customer?.loyalty_points || 0}</p>
+                    <p className="text-2xl font-bold text-gray-900">{customer?.loyaltyPoints || 0}</p>
                     <p className="text-xs text-gray-500">pontos disponiveis</p>
                   </div>
                 </div>
@@ -1457,19 +1457,19 @@ export default function Account() {
                 <div>
                   <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
                     <span>{tierData.tier?.name || 'Inicio'}</span>
-                    <span>{tierData.nextTier.name} ({tierData.nextTier.min_points} pts)</span>
+                    <span>{tierData.nextTier.name} ({tierData.nextTier.minPoints} pts)</span>
                   </div>
                   <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all duration-500"
                       style={{
-                        width: `${Math.min(100, (tierData.points / tierData.nextTier.min_points) * 100)}%`,
+                        width: `${Math.min(100, (tierData.points / tierData.nextTier.minPoints) * 100)}%`,
                         backgroundColor: tierData.tier?.color || 'var(--tenant-primary)',
                       }}
                     />
                   </div>
                   <p className="text-xs text-gray-400 mt-1">
-                    Faltam {tierData.nextTier.min_points - tierData.points} pontos para {tierData.nextTier.name}
+                    Faltam {tierData.nextTier.minPoints - tierData.points} pontos para {tierData.nextTier.name}
                   </p>
                 </div>
               )}
@@ -1517,7 +1517,7 @@ export default function Account() {
                 </div>
                 <div className="divide-y divide-gray-100">
                   {pendingRedemptions.map((r: any) => {
-                    const isExpiringSoon = r.expires_at && (new Date(r.expires_at).getTime() - Date.now()) < 12 * 3600000;
+                    const isExpiringSoon = r.expiresAt && (new Date(r.expiresAt).getTime() - Date.now()) < 12 * 3600000;
                     return (
                       <div key={r.id} className="p-4">
                         <div className="flex items-center justify-between mb-2">
@@ -1534,10 +1534,10 @@ export default function Account() {
                         <div className="flex items-center gap-2">
                           <div className="flex-1 bg-gray-50 border border-dashed border-gray-300 rounded-lg px-3 py-2 flex items-center justify-between">
                             <code className="text-sm font-mono font-bold text-gray-800 tracking-wider">
-                              {r.coupon_code}
+                              {r.couponCode}
                             </code>
                             <button
-                              onClick={() => handleCopyCode(r.coupon_code)}
+                              onClick={() => handleCopyCode(r.couponCode)}
                               className="p-1 rounded hover:bg-gray-200 transition-colors"
                             >
                               <Copy className="w-4 h-4 text-gray-500" />
@@ -1546,7 +1546,7 @@ export default function Account() {
                         </div>
                         <p className="text-[11px] text-gray-400 mt-2 flex items-center gap-1">
                           <Clock className="w-3 h-3" />
-                          Valido ate {r.expires_at ? formatDateShort(r.expires_at) : '-'}
+                          Valido ate {r.expiresAt ? formatDateShort(r.expiresAt) : '-'}
                         </p>
                       </div>
                     );
@@ -1575,9 +1575,9 @@ export default function Account() {
               ) : (
                 <div className="divide-y divide-gray-100">
                   {loyaltyRewards.map((reward: any) => {
-                    const canRedeem = (customer?.loyalty_points || 0) >= reward.points_required;
-                    const pointsNeeded = reward.points_required - (customer?.loyalty_points || 0);
-                    const progressPercent = Math.min(100, ((customer?.loyalty_points || 0) / reward.points_required) * 100);
+                    const canRedeem = (customer?.loyaltyPoints || 0) >= reward.pointsRequired;
+                    const pointsNeeded = reward.pointsRequired - (customer?.loyaltyPoints || 0);
+                    const progressPercent = Math.min(100, ((customer?.loyaltyPoints || 0) / reward.pointsRequired) * 100);
 
                     return (
                       <div key={reward.id} className="p-4">
@@ -1602,7 +1602,7 @@ export default function Account() {
                               <div className="mt-2">
                                 <div className="flex items-center justify-between mb-1">
                                   <span className="text-[10px] text-gray-400">
-                                    {customer?.loyalty_points || 0} / {reward.points_required} pontos
+                                    {customer?.loyaltyPoints || 0} / {reward.pointsRequired} pontos
                                   </span>
                                   <span className="text-[10px] text-gray-400">
                                     Faltam {pointsNeeded}
@@ -1624,10 +1624,10 @@ export default function Account() {
                             {canRedeem && (
                               <div className="flex items-center gap-1 mt-1.5">
                                 <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
-                                <span className="text-xs font-bold text-amber-700">{reward.points_required} pontos</span>
-                                {reward.expiration_hours && (
+                                <span className="text-xs font-bold text-amber-700">{reward.pointsRequired} pontos</span>
+                                {reward.expirationHours && (
                                   <span className="text-[10px] text-gray-400 ml-2">
-                                    Cupom valido por {reward.expiration_hours}h
+                                    Cupom valido por {reward.expirationHours}h
                                   </span>
                                 )}
                               </div>
@@ -1681,7 +1681,7 @@ export default function Account() {
                           {r.reward?.name || 'Recompensa'}
                         </p>
                         <p className="text-[11px] text-gray-400">
-                          {formatDateShort(r.created_at)} - {r.points_spent} pontos
+                          {formatDateShort(r.createdAt)} - {r.pointsSpent} pontos
                         </p>
                       </div>
                       <span className={cn(
@@ -1814,18 +1814,18 @@ export default function Account() {
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-500">Custo</span>
-                  <span className="font-bold text-amber-700">{confirmReward.points_required} pontos</span>
+                  <span className="font-bold text-amber-700">{confirmReward.pointsRequired} pontos</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-500">Saldo apos</span>
                   <span className="font-medium text-gray-900">
-                    {(customer?.loyalty_points || 0) - confirmReward.points_required} pontos
+                    {(customer?.loyaltyPoints || 0) - confirmReward.pointsRequired} pontos
                   </span>
                 </div>
-                {confirmReward.expiration_hours && (
+                {confirmReward.expirationHours && (
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500">Validade do cupom</span>
-                    <span className="font-medium text-gray-900">{confirmReward.expiration_hours}h</span>
+                    <span className="font-medium text-gray-900">{confirmReward.expirationHours}h</span>
                   </div>
                 )}
               </div>
@@ -1876,10 +1876,10 @@ export default function Account() {
                 <p className="text-[10px] text-gray-400 uppercase font-bold mb-2">Seu cupom</p>
                 <div className="flex items-center justify-center gap-3">
                   <code className="text-2xl font-mono font-bold text-gray-900 tracking-widest">
-                    {redeemResult.coupon_code}
+                    {redeemResult.couponCode}
                   </code>
                   <button
-                    onClick={() => handleCopyCode(redeemResult.coupon_code)}
+                    onClick={() => handleCopyCode(redeemResult.couponCode)}
                     className="p-2 rounded-lg hover:bg-gray-200 transition-colors"
                   >
                     {copiedCode ? (
@@ -1895,7 +1895,7 @@ export default function Account() {
               </div>
 
               <p className="text-xs text-gray-400">
-                Valido ate {redeemResult.expires_at ? formatDate(redeemResult.expires_at) : '-'}
+                Valido ate {redeemResult.expiresAt ? formatDate(redeemResult.expiresAt) : '-'}
               </p>
             </div>
 

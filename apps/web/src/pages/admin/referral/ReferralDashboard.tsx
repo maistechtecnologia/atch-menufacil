@@ -11,25 +11,25 @@ export default function ReferralDashboard() {
   const statCards = [
     {
       label: 'Total de Indicacoes',
-      value: stats?.total_referrals ?? 0,
+      value: stats?.totalReferrals ?? 0,
       icon: Users,
       color: 'text-blue-600 bg-blue-50',
     },
     {
       label: 'Convertidas',
-      value: stats?.successful_referrals ?? 0,
+      value: stats?.successfulReferrals ?? 0,
       icon: UserPlus,
       color: 'text-green-600 bg-green-50',
     },
     {
       label: 'Taxa de Conversao',
-      value: `${stats?.conversion_rate ?? 0}%`,
+      value: `${stats?.conversionRate ?? 0}%`,
       icon: TrendingUp,
       color: 'text-purple-600 bg-purple-50',
     },
     {
       label: 'Pontos Concedidos',
-      value: stats?.total_points_awarded ?? 0,
+      value: stats?.totalPointsAwarded ?? 0,
       icon: Gift,
       color: 'text-orange-600 bg-orange-50',
     },
@@ -65,7 +65,7 @@ export default function ReferralDashboard() {
         <div className="p-5 border-b border-gray-100">
           <h3 className="font-bold text-gray-900">Top Indicadores</h3>
         </div>
-        {stats?.top_referrers && stats.top_referrers.length > 0 ? (
+        {stats?.topReferrers && stats.topReferrers.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
@@ -78,14 +78,14 @@ export default function ReferralDashboard() {
                 </tr>
               </thead>
               <tbody>
-                {stats.top_referrers.map((referrer: any, idx: number) => (
-                  <tr key={referrer.referrer_id} className="border-b border-gray-50 last:border-b-0">
+                {stats.topReferrers.map((referrer: any, idx: number) => (
+                  <tr key={referrer.referrerId} className="border-b border-gray-50 last:border-b-0">
                     <td className="py-3 px-5 text-sm text-gray-500">{idx + 1}</td>
                     <td className="py-3 px-5 text-sm font-medium text-gray-900">{referrer.name || '-'}</td>
                     <td className="py-3 px-5 text-sm text-gray-500">{referrer.phone || '-'}</td>
                     <td className="py-3 px-5 text-sm text-right text-gray-900 font-semibold">{referrer.count}</td>
                     <td className="py-3 px-5 text-sm text-right text-primary font-semibold">
-                      {referrer.total_points || 0}
+                      {referrer.totalPoints || 0}
                     </td>
                   </tr>
                 ))}

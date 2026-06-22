@@ -120,7 +120,7 @@ export default function OrderDetail() {
   const [deliveryModal, setDeliveryModal] = useState(false);
   const [selectedDeliveryPerson, setSelectedDeliveryPerson] = useState('');
 
-  const isDeliveryOrder = !order?.order_type || order?.order_type === 'delivery';
+  const isDeliveryOrder = !order?.orderType || order?.orderType === 'delivery';
   const statusFlow = isDeliveryOrder ? STATUS_FLOW : STATUS_FLOW_PICKUP;
 
   const handleAdvanceStatus = async () => {
@@ -130,7 +130,7 @@ export default function OrderDetail() {
 
     // If ready -> out_for_delivery, open delivery person modal (only for delivery orders)
     if (nextStatus === 'out_for_delivery') {
-      setSelectedDeliveryPerson(order.delivery_person_id || '');
+      setSelectedDeliveryPerson(order.deliveryPersonId || '');
       setDeliveryModal(true);
       return;
     }
@@ -149,7 +149,7 @@ export default function OrderDetail() {
     await updateStatus({
       id: order.id,
       status: 'out_for_delivery',
-      delivery_person_id: selectedDeliveryPerson,
+      deliveryPersonId: selectedDeliveryPerson,
     }).unwrap();
     notify.success('Pedido enviado para entrega');
     setDeliveryModal(false);
@@ -166,12 +166,12 @@ export default function OrderDetail() {
 
   const config = STATUS_CONFIG[order.status] || STATUS_CONFIG.pending;
   const nextStatus = statusFlow[order.status];
-  const activeDeliveryPersons = deliveryPersons.filter((p: any) => p.is_active);
+  const activeDeliveryPersons = deliveryPersons.filter((p: any) => p.isActive);
 
   return (
     <div>
       <PageHeader
-        title={`Pedido #${order.order_number || order.id?.slice(0, 8)}`}
+        title={`Pedido #${order.orderNumber || order.id?.slice(0, 8)}`}
         backTo="/admin/orders"
         actions={
           <div className="flex gap-2">
@@ -217,19 +217,19 @@ export default function OrderDetail() {
                   <span className="ml-1">{config.label}</span>
                 </Badge>
               </div>
-              {order.order_type && (
+              {order.orderType && (
                 <div className="text-center">
                   <p className="text-sm text-muted-foreground mb-1">Tipo</p>
                   <Badge className="bg-muted text-foreground">
-                    {ORDER_TYPE_LABELS[order.order_type] || order.order_type}
+                    {ORDER_TYPE_LABELS[order.orderType] || order.orderType}
                   </Badge>
                 </div>
               )}
               <div className="text-right">
                 <p className="text-sm text-muted-foreground mb-1">Data do Pedido</p>
                 <p className="text-sm font-medium text-foreground">
-                  {order.created_at
-                    ? new Date(order.created_at).toLocaleDateString('pt-BR', {
+                  {order.createdAt
+                    ? new Date(order.createdAt).toLocaleDateString('pt-BR', {
                         day: '2-digit',
                         month: '2-digit',
                         year: 'numeric',
@@ -256,11 +256,11 @@ export default function OrderDetail() {
                   <div className="flex-1">
                     <p className="font-medium text-foreground">
                       {item.quantity}x{' '}
-                      {item.product_name || item.product?.name || item.name}
+                      {item.productName || item.product?.name || item.name}
                     </p>
-                    {(item.variation_name || item.variation?.name) && (
+                    {(item.variationName || item.variation?.name) && (
                       <p className="text-sm text-muted-foreground mt-0.5">
-                        Variacao: {item.variation_name || item.variation?.name}
+                        Variacao: {item.variationName || item.variation?.name}
                       </p>
                     )}
                     {item.extras && item.extras.length > 0 && (
@@ -269,7 +269,7 @@ export default function OrderDetail() {
                         {item.extras
                           .map(
                             (e: any) =>
-                              `${e.extra_name || e.name} (+${formatPrice(Number(e.extra_price || e.price || 0))})`,
+                              `${e.extraName || e.name} (+${formatPrice(Number(e.extraPrice || e.price || 0))})`,
                           )
                           .join(', ')}
                       </p>
@@ -283,9 +283,9 @@ export default function OrderDetail() {
                   <p className="text-sm font-medium text-foreground ml-4">
                     {formatPrice(
                       (() => {
-                        const unitPrice = Number(item.unit_price || item.price || 0);
+                        const unitPrice = Number(item.unitPrice || item.price || 0);
                         const extrasTotal = (item.extras || []).reduce(
-                          (s: number, e: any) => s + Number(e.extra_price || e.price || 0),
+                          (s: number, e: any) => s + Number(e.extraPrice || e.price || 0),
                           0,
                         );
                         return (unitPrice + extrasTotal) * (item.quantity || 1);
@@ -302,10 +302,10 @@ export default function OrderDetail() {
                 <span>Subtotal</span>
                 <span>{formatPrice(Number(order.subtotal) || 0)}</span>
               </div>
-              {Number(order.delivery_fee) > 0 && (
+              {Number(order.deliveryFee) > 0 && (
                 <div className="flex justify-between text-sm text-muted-foreground">
                   <span>Taxa de Entrega</span>
-                  <span>{formatPrice(Number(order.delivery_fee))}</span>
+                  <span>{formatPrice(Number(order.deliveryFee))}</span>
                 </div>
               )}
               {Number(order.discount) > 0 && (
@@ -365,7 +365,7 @@ export default function OrderDetail() {
           </Card>
 
           {/* Table Info (dine-in) */}
-          {order.order_type === 'dine_in' && (
+          {order.orderType === 'dine_in' && (
             <Card className="p-6">
               <div className="flex items-center gap-2 mb-4">
                 <UtensilsCrossed className="w-5 h-5 text-muted-foreground" />
@@ -381,13 +381,13 @@ export default function OrderDetail() {
                     {order.table?.label && ` (${order.table.label})`}
                   </p>
                 </div>
-                {order.customer_name && (
+                {order.customerName && (
                   <div>
                     <p className="text-xs text-muted-foreground uppercase tracking-wider">
                       Nome na Comanda
                     </p>
                     <p className="text-sm font-medium text-foreground">
-                      {order.customer_name}
+                      {order.customerName}
                     </p>
                   </div>
                 )}
@@ -402,33 +402,33 @@ export default function OrderDetail() {
               <h2 className="text-lg font-semibold text-foreground">Pagamento</h2>
             </div>
             <div className="space-y-2">
-              {order.payment_method && (
+              {order.paymentMethod && (
                 <div>
                   <p className="text-xs text-muted-foreground uppercase tracking-wider">
                     Método
                   </p>
                   <p className="text-sm font-medium text-foreground">
-                    {PAYMENT_LABELS[order.payment_method] || order.payment_method}
+                    {PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod}
                   </p>
                 </div>
               )}
-              {order.payment_status && (
+              {order.paymentStatus && (
                 <div>
                   <p className="text-xs text-muted-foreground uppercase tracking-wider">
                     Status
                   </p>
                   <p
                     className={`text-sm font-medium ${
-                      PAYMENT_STATUS_LABELS[order.payment_status]?.color ||
+                      PAYMENT_STATUS_LABELS[order.paymentStatus]?.color ||
                       'text-gray-700'
                     }`}
                   >
-                    {PAYMENT_STATUS_LABELS[order.payment_status]?.label ||
-                      order.payment_status}
+                    {PAYMENT_STATUS_LABELS[order.paymentStatus]?.label ||
+                      order.paymentStatus}
                   </p>
                 </div>
               )}
-              {Number(order.change_for) > 0 && (
+              {Number(order.changeFor) > 0 && (
                 <div className="mt-3 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl">
                   <p className="text-xs text-amber-600 uppercase tracking-wider font-medium mb-1">
                     Troco
@@ -436,7 +436,7 @@ export default function OrderDetail() {
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Cliente paga com</span>
                     <span className="font-medium text-foreground">
-                      {formatPrice(Number(order.change_for))}
+                      {formatPrice(Number(order.changeFor))}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm mt-1">
@@ -448,7 +448,7 @@ export default function OrderDetail() {
                   <div className="flex justify-between text-sm mt-1 pt-1 border-t border-amber-200 dark:border-amber-800">
                     <span className="font-semibold text-amber-700">Troco</span>
                     <span className="font-bold text-amber-700">
-                      {formatPrice(Number(order.change_for) - Number(order.total))}
+                      {formatPrice(Number(order.changeFor) - Number(order.total))}
                     </span>
                   </div>
                 </div>
@@ -457,38 +457,38 @@ export default function OrderDetail() {
           </Card>
 
           {/* Address */}
-          {order.address_snapshot && (
+          {order.addressSnapshot && (
             <Card className="p-6">
               <div className="flex items-center gap-2 mb-4">
                 <MapPin className="w-5 h-5 text-muted-foreground" />
                 <h2 className="text-lg font-semibold text-foreground">Endereço</h2>
               </div>
               <p className="text-sm text-foreground">
-                {order.address_snapshot.street}
-                {order.address_snapshot.number
-                  ? `, ${order.address_snapshot.number}`
+                {order.addressSnapshot.street}
+                {order.addressSnapshot.number
+                  ? `, ${order.addressSnapshot.number}`
                   : ''}
               </p>
-              {order.address_snapshot.complement && (
+              {order.addressSnapshot.complement && (
                 <p className="text-sm text-muted-foreground">
-                  {order.address_snapshot.complement}
+                  {order.addressSnapshot.complement}
                 </p>
               )}
               <p className="text-sm text-muted-foreground">
-                {order.address_snapshot.neighborhood}
-                {order.address_snapshot.city
-                  ? ` - ${order.address_snapshot.city}`
+                {order.addressSnapshot.neighborhood}
+                {order.addressSnapshot.city
+                  ? ` - ${order.addressSnapshot.city}`
                   : ''}
               </p>
-              {(order.address_snapshot.zip_code || order.address_snapshot.zipcode) && (
+              {(order.addressSnapshot.zipCode || order.addressSnapshot.zipcode) && (
                 <p className="text-sm text-muted-foreground">
-                  CEP: {order.address_snapshot.zip_code || order.address_snapshot.zipcode}
+                  CEP: {order.addressSnapshot.zipCode || order.addressSnapshot.zipcode}
                 </p>
               )}
             </Card>
           )}
 
-          {!order.address_snapshot && order.address && (
+          {!order.addressSnapshot && order.address && (
             <Card className="p-6">
               <div className="flex items-center gap-2 mb-4">
                 <MapPin className="w-5 h-5 text-muted-foreground" />
@@ -524,12 +524,12 @@ export default function OrderDetail() {
                 <>
                   <select
                     className="w-full rounded-xl border border-border px-3 py-2.5 text-sm bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                    value={order.delivery_person_id || ''}
+                    value={order.deliveryPersonId || ''}
                     onChange={async (e) => {
                       const value = e.target.value || null;
                       await assignDeliveryPerson({
                         orderId: order.id,
-                        delivery_person_id: value,
+                        deliveryPersonId: value,
                       });
                     }}
                   >
@@ -540,18 +540,18 @@ export default function OrderDetail() {
                       </option>
                     ))}
                   </select>
-                  {order.delivery_person && (
+                  {order.deliveryPerson && (
                     <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground bg-muted/50 rounded-lg px-3 py-2">
                       <Phone className="w-3.5 h-3.5 text-muted-foreground" />
                       <a
-                        href={`tel:${order.delivery_person.phone}`}
+                        href={`tel:${order.deliveryPerson.phone}`}
                         className="text-primary hover:underline"
                       >
-                        {formatPhone(order.delivery_person.phone)}
+                        {formatPhone(order.deliveryPerson.phone)}
                       </a>
-                      {order.delivery_person.vehicle && (
+                      {order.deliveryPerson.vehicle && (
                         <span className="text-muted-foreground">
-                          | {order.delivery_person.vehicle}
+                          | {order.deliveryPerson.vehicle}
                         </span>
                       )}
                     </div>
@@ -583,13 +583,13 @@ export default function OrderDetail() {
             </h2>
             <div className="space-y-3">
               {[
-                { key: 'created_at', label: 'Criado' },
-                { key: 'confirmed_at', label: 'Confirmado' },
-                { key: 'preparing_at', label: 'Em preparo' },
-                { key: 'ready_at', label: 'Pronto' },
-                ...(isDeliveryOrder ? [{ key: 'out_for_delivery_at', label: 'Saiu p/ entrega' }] : []),
-                { key: 'delivered_at', label: isDeliveryOrder ? 'Entregue' : 'Finalizado' },
-                { key: 'cancelled_at', label: 'Cancelado' },
+                { key: 'createdAt', label: 'Criado' },
+                { key: 'confirmedAt', label: 'Confirmado' },
+                { key: 'preparingAt', label: 'Em preparo' },
+                { key: 'readyAt', label: 'Pronto' },
+                ...(isDeliveryOrder ? [{ key: 'outForDeliveryAt', label: 'Saiu p/ entrega' }] : []),
+                { key: 'deliveredAt', label: isDeliveryOrder ? 'Entregue' : 'Finalizado' },
+                { key: 'cancelledAt', label: 'Cancelado' },
               ]
                 .filter((s) => order[s.key])
                 .map((s) => (
@@ -600,14 +600,14 @@ export default function OrderDetail() {
                     <span className="text-muted-foreground flex items-center gap-2">
                       <div
                         className={`w-2 h-2 rounded-full ${
-                          s.key === 'cancelled_at' ? 'bg-red-400' : 'bg-green-400'
+                          s.key === 'cancelledAt' ? 'bg-red-400' : 'bg-green-400'
                         }`}
                       />
                       {s.label}
                     </span>
                     <span
                       className={
-                        s.key === 'cancelled_at'
+                        s.key === 'cancelledAt'
                           ? 'text-red-600'
                           : 'text-foreground'
                       }
@@ -662,7 +662,7 @@ export default function OrderDetail() {
                     >
                       <input
                         type="radio"
-                        name="delivery_person"
+                        name="deliveryPerson"
                         value={person.id}
                         checked={selectedDeliveryPerson === person.id}
                         onChange={() => setSelectedDeliveryPerson(person.id)}
