@@ -42,7 +42,12 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                         "http://localhost:*",
                         "https://localhost:*",
                         "https://menufacil.maistechtecnologia.com.br",
-                        "https://*.menufacil.maistechtecnologia.com.br"
+                        "https://*.menufacil.maistechtecnologia.com.br",
+                        // App desktop (Tauri): macOS e Linux usam tauri://localhost; Windows, http(s)://tauri.localhost.
+                        // Ele conecta direto em /ws/websocket, sem SockJS.
+                        "tauri://localhost",
+                        "http://tauri.localhost",
+                        "https://tauri.localhost"
                 )
                 .withSockJS();
     }
