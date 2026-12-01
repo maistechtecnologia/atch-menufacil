@@ -8,6 +8,7 @@ import { api, useUpdateOrderStatusMutation } from '@/api/api';
 import { store } from '@/store';
 import { toSnakeKeys } from '@/lib/keyCase';
 import { orderJsonParaImpressao } from '@/lib/printOrder';
+import { renovarSessao, segundosAteVencer } from '@/lib/sessao';
 import { playNewOrderSound, playStatusUpdateSound } from '@/utils/sounds';
 
 /** Envelope que a API Java publica em /topic/tenant/{tenantId} (WebSocketService.notifyTenant). */
@@ -47,8 +48,10 @@ function invalidarPedidos() {
 export function useWebSocket() {
   const clientRef = useRef<Client | null>(null);
   const pendingOrdersRef = useRef<Set<string>>(new Set());
-  const token = useAppSelector((s) => s.auth.token);
-  const userTenantId = useAppSelector((s) => s.auth.user?.tenant_id ?? null);
+  // Só a loja entra nas dependências: a troca de token a cada renovação não derruba a conexão.
+  const tenantId = useAppSelector(
+    (s) => (s.auth.token ? tenantIdDoToken(s.auth.token) : null) ?? s.auth.user?.tenant_id ?? null,
+  );
   const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
   const [updateOrderStatus] = useUpdateOrderStatusMutation();
 
@@ -147,9 +150,7 @@ export function useWebSocket() {
   handlersRef.current = { handleOrderCreated, handleStatusUpdated };
 
   useEffect(() => {
-    if (!isAuthenticated || !token) return;
-    const tenantId = tenantIdDoToken(token) ?? userTenantId;
-    if (!tenantId) return;
+    if (!isAuthenticated || !tenantId) return;
 
     // Request notification permission
     if (Notification.permission === 'default') {
@@ -158,7 +159,20 @@ export function useWebSocket() {
 
     const client = new Client({
       brokerURL: brokerUrl(),
-      connectHeaders: { Authorization: `Bearer ${token}` },
+      // A API confere o token só no CONNECT: a cada (re)conexão usa o token atual,
+      // renovando antes se ele já venceu ou está para vencer.
+      beforeConnect: async () => {
+        let token = store.getState().auth.token;
+        const restante = token ? segundosAteVencer(token) : null;
+        if (token && restante !== null && restante < 30) {
+          try {
+            token = (await renovarSessao(store)) ?? token;
+          } catch {
+            // sem conexão: tenta com o que tem; o STOMP reconecta em 5 s
+          }
+        }
+        client.connectHeaders = token ? { Authorization: `Bearer ${token}` } : {};
+      },
       reconnectDelay: 5_000,
       heartbeatIncoming: 10_000,
       heartbeatOutgoing: 10_000,
@@ -195,7 +209,7 @@ export function useWebSocket() {
       void client.deactivate();
       clientRef.current = null;
     };
-  }, [isAuthenticated, token, userTenantId]);
+  }, [isAuthenticated, tenantId]);
 
   // Intermittent sound for pending orders (every 5 seconds)
   useEffect(() => {
