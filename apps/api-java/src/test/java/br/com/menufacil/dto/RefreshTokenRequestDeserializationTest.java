@@ -6,9 +6,9 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Garante que o {@link RefreshTokenRequest} aceita o body em snake_case
- * ({@code refresh_token}) emitido pelos clients legados (web, manager, waiter
- * ainda apontando para o contrato NestJS), alem do camelCase padrao novo.
+ * O contrato JSON da API e camelCase (da853de). Os clients que ainda usam
+ * snake_case (manager, waiter, desktop) convertem as chaves na propria camada
+ * de API antes de chamar {@code /auth/refresh}.
  */
 class RefreshTokenRequestDeserializationTest {
 
@@ -21,15 +21,6 @@ class RefreshTokenRequestDeserializationTest {
         RefreshTokenRequest request = mapper.readValue(json, RefreshTokenRequest.class);
 
         assertThat(request.getRefreshToken()).isEqualTo("token-camel");
-    }
-
-    @Test
-    void shouldDeserializarBodyEmSnakeCaseViaJsonAlias() throws Exception {
-        String json = "{\"refresh_token\":\"token-snake\"}";
-
-        RefreshTokenRequest request = mapper.readValue(json, RefreshTokenRequest.class);
-
-        assertThat(request.getRefreshToken()).isEqualTo("token-snake");
     }
 
     @Test
