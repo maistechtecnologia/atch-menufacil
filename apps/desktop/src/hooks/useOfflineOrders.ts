@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { store } from '@/store';
 import { baseApi } from '@/api/baseApi';
-import { env } from '@/config/env';
+import { fetchComSessao } from '@/lib/sessao';
 import { toCamelKeys } from '@/lib/keyCase';
 import { getDb, EVENTO_FILA_OFFLINE } from '@/lib/offlineDb';
 
@@ -84,18 +84,12 @@ export function useOfflineOrders() {
       const { token, tenantSlug } = store.getState().auth;
       if (!token || !tenantSlug) return;
 
-      const headers: Record<string, string> = {
-        'Authorization': `Bearer ${token}`,
-        'X-Tenant-Slug': tenantSlug,
-        'Content-Type': 'application/json',
-      };
-
       let enviados = 0;
       for (const order of pending) {
         try {
-          const res = await fetch(`${env.apiUrl}/orders/admin`, {
+          const res = await fetchComSessao(store, '/orders/admin', {
             method: 'POST',
-            headers,
+            headers: { 'Content-Type': 'application/json' },
             // O pedido foi guardado com os nomes antigos; a API Java espera camelCase.
             body: JSON.stringify(toCamelKeys(JSON.parse(order.data))),
           });

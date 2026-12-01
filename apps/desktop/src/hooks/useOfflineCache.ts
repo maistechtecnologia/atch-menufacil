@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { store } from '@/store';
-import { env } from '@/config/env';
+import { fetchComSessao } from '@/lib/sessao';
 import { toSnakeKeys } from '@/lib/keyCase';
 import { getDb, readCache, type CacheTable } from '@/lib/offlineDb';
 
@@ -65,16 +65,11 @@ export function useOfflineCache() {
         return;
       }
 
-      const headers: Record<string, string> = {
-        'Authorization': `Bearer ${token}`,
-        'X-Tenant-Slug': tenantSlug,
-      };
-
-      // Mesmo endereço do resto do app (VITE_API_URL); '/api' fixo não chega na API no app instalado.
+      // Mesmo endereço e mesma renovação de sessão do resto do app.
       const responses = await Promise.allSettled([
-        fetch(`${env.apiUrl}/products/all`, { headers }),
-        fetch(`${env.apiUrl}/categories/all`, { headers }),
-        fetch(`${env.apiUrl}/customers`, { headers }),
+        fetchComSessao(store, '/products/all'),
+        fetchComSessao(store, '/categories/all'),
+        fetchComSessao(store, '/customers'),
       ]);
       const [productsRes, categoriesRes, customersRes] = responses;
 

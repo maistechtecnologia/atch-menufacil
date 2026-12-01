@@ -9,6 +9,7 @@ import type { RootState } from '@/store';
 import { env } from '@/config/env';
 import { toCamelKeys, toSnakeKeys } from '@/lib/keyCase';
 import { CACHE_POR_ENDPOINT, readCache } from '@/lib/offlineDb';
+import { tokenAposRecusa } from '@/lib/sessao';
 
 const rawBaseQuery = fetchBaseQuery({
   baseUrl: env.apiUrl,
@@ -42,7 +43,16 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> =
           body: args.body === undefined ? undefined : toCamelKeys(args.body),
           params: args.params === undefined ? undefined : toCamelKeys(args.params),
         };
-  const result = await rawBaseQuery(request, api, extraOptions);
+  const tokenUsado = (api.getState() as RootState).auth.token;
+  let result = await rawBaseQuery(request, api, extraOptions);
+
+  // Token de acesso vencido: renova a sessão e repete a chamada uma vez.
+  // As rotas /auth/* ficam de fora (login errado também responde 401).
+  if (result.error?.status === 401 && tokenUsado && !isRotaDeAuth(args)) {
+    const novo = await tokenAposRecusa(api, tokenUsado);
+    if (novo) result = await rawBaseQuery(request, api, extraOptions);
+  }
+
   if (result.error?.status === 'FETCH_ERROR') {
     const cached = await fromOfflineCache(args);
     if (cached) return { data: cached };
@@ -53,6 +63,11 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> =
   }
   return result;
 };
+
+function isRotaDeAuth(args: string | FetchArgs): boolean {
+  const url = typeof args === 'string' ? args : args.url;
+  return url.startsWith('/auth/');
+}
 
 /**
  * Sem conexão com a API, o cardápio e os clientes vêm da última cópia guardada
