@@ -89,17 +89,23 @@ export default function DesktopLayout() {
     localStorage.setItem('desktop-theme', next ? 'dark' : 'light');
   };
 
-  const socketRef = useWebSocket();
+  useWebSocket();
   const { syncStatus, lastSyncTime, syncCache } = useOfflineCache();
   const { pendingCount: pendingOfflineOrders, syncPendingOrders, isSyncing: isSyncingOrders } = useOfflineOrders();
 
+  // Envia os pedidos guardados offline quando a conexão volta e, enquanto houver
+  // pedido na fila, tenta de novo a cada 30 s (a rede pode voltar sem o evento
+  // 'online', por exemplo quando só a API estava fora do ar).
   useEffect(() => {
-    const socket = socketRef.current;
-    if (!socket) return;
-    const handleConnect = () => { if (pendingOfflineOrders > 0) syncPendingOrders(); };
-    socket.on('connect', handleConnect);
-    return () => { socket.off('connect', handleConnect); };
-  }, [socketRef, pendingOfflineOrders, syncPendingOrders]);
+    if (pendingOfflineOrders === 0) return;
+    syncPendingOrders();
+    const interval = setInterval(syncPendingOrders, 30_000);
+    window.addEventListener('online', syncPendingOrders);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('online', syncPendingOrders);
+    };
+  }, [pendingOfflineOrders, syncPendingOrders]);
 
   const { data: tenant } = useGetTenantBySlugQuery(tenantSlug!, { skip: !tenantSlug });
   const { data: orders } = useGetOrdersQuery(undefined, { pollingInterval: 5000 });
