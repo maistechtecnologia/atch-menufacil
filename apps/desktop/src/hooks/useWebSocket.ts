@@ -1,18 +1,54 @@
-import { useEffect, useRef, useCallback, useState } from 'react';
-import { io, type Socket } from 'socket.io-client';
+import { useEffect, useRef, useCallback } from 'react';
+import { Client, type IMessage } from '@stomp/stompjs';
 import { invoke } from '@tauri-apps/api/core';
 import { useAppSelector } from '@/store/hooks';
 import { baseApi } from '@/api/baseApi';
 import { env } from '@/config/env';
-import { useUpdateOrderStatusMutation } from '@/api/api';
+import { api, useUpdateOrderStatusMutation } from '@/api/api';
 import { store } from '@/store';
+import { toSnakeKeys } from '@/lib/keyCase';
+import { orderJsonParaImpressao } from '@/lib/printOrder';
 import { playNewOrderSound, playStatusUpdateSound } from '@/utils/sounds';
 
+/** Envelope que a API Java publica em /topic/tenant/{tenantId} (WebSocketService.notifyTenant). */
+interface TenantEnvelope {
+  event: string;
+  data: unknown;
+  timestamp: string;
+}
+
+/**
+ * Endereço do STOMP: o endpoint /ws da API, direto pelo WebSocket nativo
+ * (/ws/websocket), sem o SockJS que o app web usa.
+ */
+function brokerUrl(): string {
+  const url = new URL(env.apiUrl, window.location.href);
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  url.pathname = `${url.pathname.replace(/\/$/, '')}/ws/websocket`;
+  url.search = '';
+  return url.toString();
+}
+
+/** tenant_id do JWT: é o mesmo que a API confere ao autorizar o SUBSCRIBE. */
+function tenantIdDoToken(token: string): string | null {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const json = JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, '=')));
+    return typeof json.tenant_id === 'string' ? json.tenant_id : null;
+  } catch {
+    return null;
+  }
+}
+
+function invalidarPedidos() {
+  store.dispatch(baseApi.util.invalidateTags(['Orders', 'CashRegister', 'Dashboard']));
+}
+
 export function useWebSocket() {
-  const socketRef = useRef<Socket | null>(null);
+  const clientRef = useRef<Client | null>(null);
   const pendingOrdersRef = useRef<Set<string>>(new Set());
-  const tenantSlug = useAppSelector((s) => s.auth.tenantSlug);
   const token = useAppSelector((s) => s.auth.token);
+  const userTenantId = useAppSelector((s) => s.auth.user?.tenant_id ?? null);
   const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
   const [updateOrderStatus] = useUpdateOrderStatusMutation();
 
@@ -43,7 +79,7 @@ export function useWebSocket() {
         const kitchenPrinter = localStorage.getItem('menufacil_kitchen_printer');
         const tenantName = localStorage.getItem('menufacil_tenant_name') || 'MenuFacil';
         const paperWidth = parseInt(localStorage.getItem('menufacil_paper_width') || '80');
-        const orderJson = JSON.stringify(order);
+        const orderJson = orderJsonParaImpressao(order);
 
         if (defaultPrinter) {
           invoke('print_receipt', {
@@ -65,57 +101,101 @@ export function useWebSocket() {
       }
 
       // Track pending orders for intermittent sound
-      if (order.status === 'pending') {
+      if (order.status === 'pending' && order.id) {
         pendingOrdersRef.current.add(order.id);
       }
 
-      // Invalidate RTK Query cache
-      store.dispatch(baseApi.util.invalidateTags(['Orders', 'CashRegister']));
+      invalidarPedidos();
     },
     [updateOrderStatus],
   );
 
-  const handleStatusUpdated = useCallback((data: any) => {
+  const handleStatusUpdated = useCallback((data: { id?: string; status?: string }) => {
     const soundEnabled = localStorage.getItem('desktop_sound') !== 'false';
     if (soundEnabled) playStatusUpdateSound();
 
     // Remove from pending if no longer pending
-    if (data?.id && data?.status !== 'pending') {
+    if (data.id && data.status !== 'pending') {
       pendingOrdersRef.current.delete(data.id);
     }
 
-    // Invalidate RTK Query cache
-    store.dispatch(baseApi.util.invalidateTags(['Orders', 'CashRegister']));
+    invalidarPedidos();
   }, []);
 
+  /** O aviso traz só id e número; a impressão e a confirmação precisam do pedido inteiro. */
+  const handleOrderCreated = useCallback(
+    async (data: { order_id?: string; order_number?: number }) => {
+      if (!data.order_id) return;
+      try {
+        const order = await store
+          .dispatch(api.endpoints.getOrder.initiate(data.order_id, { subscribe: false, forceRefetch: true }))
+          .unwrap();
+        handleNewOrder(order);
+      } catch {
+        // Sem o pedido completo, avisa sem imprimir.
+        const soundEnabled = localStorage.getItem('desktop_sound') !== 'false';
+        if (soundEnabled) playNewOrderSound();
+        pendingOrdersRef.current.add(data.order_id);
+        invalidarPedidos();
+      }
+    },
+    [handleNewOrder],
+  );
+
+  // Handlers atualizados sem reconectar a cada render
+  const handlersRef = useRef({ handleOrderCreated, handleStatusUpdated });
+  handlersRef.current = { handleOrderCreated, handleStatusUpdated };
+
   useEffect(() => {
-    if (!isAuthenticated || !tenantSlug) return;
+    if (!isAuthenticated || !token) return;
+    const tenantId = tenantIdDoToken(token) ?? userTenantId;
+    if (!tenantId) return;
 
     // Request notification permission
     if (Notification.permission === 'default') {
       Notification.requestPermission();
     }
 
-    const socket = io(env.wsUrl, {
-      path: '/socket.io',
-      query: { tenantSlug },
-      auth: { token },
+    const client = new Client({
+      brokerURL: brokerUrl(),
+      connectHeaders: { Authorization: `Bearer ${token}` },
+      reconnectDelay: 5_000,
+      heartbeatIncoming: 10_000,
+      heartbeatOutgoing: 10_000,
     });
 
-    socketRef.current = socket;
+    client.onConnect = () => {
+      client.subscribe(`/topic/tenant/${tenantId}`, (message: IMessage) => {
+        let envelope: TenantEnvelope;
+        try {
+          envelope = JSON.parse(message.body);
+        } catch {
+          console.warn('[WebSocket] mensagem inválida');
+          return;
+        }
+        const data = toSnakeKeys(envelope.data ?? {}) as Record<string, any>;
+        if (envelope.event === 'order:created') {
+          void handlersRef.current.handleOrderCreated(data);
+        } else if (envelope.event === 'order:updated') {
+          handlersRef.current.handleStatusUpdated({ id: data.order_id, status: data.status });
+        }
+      });
+      // Ao (re)conectar, busca o que mudou enquanto a conexão estava fora.
+      invalidarPedidos();
+    };
 
-    socket.on('connect', () => {
-      socket.emit('join-tenant', tenantSlug);
-    });
+    client.onStompError = (frame) => {
+      console.error('[WebSocket] erro STOMP', frame.headers['message']);
+    };
 
-    socket.on('order:new', handleNewOrder);
-    socket.on('order:status-updated', handleStatusUpdated);
+    client.activate();
+    clientRef.current = client;
 
     return () => {
-      socket.disconnect();
-      socketRef.current = null;
+      void client.deactivate();
+      clientRef.current = null;
     };
-  }, [isAuthenticated, tenantSlug, token, handleNewOrder, handleStatusUpdated]);
+  }, [isAuthenticated, token, userTenantId]);
 
   // Intermittent sound for pending orders (every 5 seconds)
   useEffect(() => {
@@ -128,5 +208,5 @@ export function useWebSocket() {
     return () => clearInterval(interval);
   }, []);
 
-  return socketRef;
+  return clientRef;
 }
