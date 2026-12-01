@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -18,6 +20,9 @@ public class WebSocketService {
 
     /**
      * Envia evento genérico para um tenant específico.
+     *
+     * <p>Dentro de uma transação, o envio espera o commit: quem recebe o aviso busca o
+     * pedido na API, e antes do commit ele ainda não existe (ou o rollback o descarta).
      */
     public void notifyTenant(UUID tenantId, String event, Object data) {
         String destination = "/topic/tenant/" + tenantId;
@@ -26,6 +31,19 @@ public class WebSocketService {
                 "data", data,
                 "timestamp", LocalDateTime.now().toString()
         );
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    send(destination, payload, event, tenantId);
+                }
+            });
+        } else {
+            send(destination, payload, event, tenantId);
+        }
+    }
+
+    private void send(String destination, Map<String, Object> payload, String event, UUID tenantId) {
         messagingTemplate.convertAndSend(destination, payload);
         log.debug("WebSocket evento '{}' enviado para tenant {}", event, tenantId);
     }
