@@ -1,46 +1,10 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import Database from '@tauri-apps/plugin-sql';
 import { store } from '@/store';
-import { baseApi } from '@/api/baseApi';
+import { env } from '@/config/env';
 import { toSnakeKeys } from '@/lib/keyCase';
+import { getDb, readCache, type CacheTable } from '@/lib/offlineDb';
 
 export type SyncStatus = 'synced' | 'syncing' | 'offline' | 'error';
-
-let db: Database | null = null;
-
-async function getDb(): Promise<Database> {
-  if (!db) {
-    db = await Database.load('sqlite:menufacil_cache.db');
-    await db.execute(`
-      CREATE TABLE IF NOT EXISTS products_cache (
-        id TEXT PRIMARY KEY,
-        data TEXT NOT NULL,
-        updated_at INTEGER NOT NULL
-      )
-    `);
-    await db.execute(`
-      CREATE TABLE IF NOT EXISTS categories_cache (
-        id TEXT PRIMARY KEY,
-        data TEXT NOT NULL,
-        updated_at INTEGER NOT NULL
-      )
-    `);
-    await db.execute(`
-      CREATE TABLE IF NOT EXISTS customers_cache (
-        id TEXT PRIMARY KEY,
-        data TEXT NOT NULL,
-        updated_at INTEGER NOT NULL
-      )
-    `);
-    await db.execute(`
-      CREATE TABLE IF NOT EXISTS sync_meta (
-        key TEXT PRIMARY KEY,
-        value TEXT NOT NULL
-      )
-    `);
-  }
-  return db;
-}
 
 async function setSyncMeta(key: string, value: string) {
   const database = await getDb();
@@ -57,6 +21,23 @@ async function getSyncMeta(key: string): Promise<string | null> {
     [key],
   );
   return rows.length > 0 ? rows[0].value : null;
+}
+
+/** Troca o conteúdo da tabela pelo que veio da API (só se veio uma lista). */
+async function replaceCache(table: CacheTable, res: PromiseSettledResult<Response>) {
+  if (res.status !== 'fulfilled' || !res.value.ok) return false;
+  const rows = toSnakeKeys(await res.value.json());
+  if (!Array.isArray(rows)) return false;
+  const database = await getDb();
+  const now = Date.now();
+  await database.execute(`DELETE FROM ${table}`);
+  for (const row of rows) {
+    await database.execute(
+      `INSERT OR REPLACE INTO ${table} (id, data, updated_at) VALUES ($1, $2, $3)`,
+      [row.id, JSON.stringify(row), now],
+    );
+  }
+  return true;
 }
 
 export function useOfflineCache() {
@@ -77,80 +58,43 @@ export function useOfflineCache() {
     setSyncStatus('syncing');
 
     try {
-      const database = await getDb();
-      const state = store.getState();
-      const { token, tenantSlug } = state.auth;
+      const { token, tenantSlug } = store.getState().auth;
 
       if (!token || !tenantSlug) {
         setSyncStatus('error');
-        syncingRef.current = false;
         return;
       }
 
       const headers: Record<string, string> = {
         'Authorization': `Bearer ${token}`,
         'X-Tenant-Slug': tenantSlug,
-        'Content-Type': 'application/json',
       };
 
-      const baseUrl = '/api';
-
-      // Fetch products, categories, customers in parallel
-      const [productsRes, categoriesRes, customersRes] = await Promise.allSettled([
-        fetch(`${baseUrl}/products/all`, { headers }),
-        fetch(`${baseUrl}/categories/all`, { headers }),
-        fetch(`${baseUrl}/customers`, { headers }),
+      // Mesmo endereço do resto do app (VITE_API_URL); '/api' fixo não chega na API no app instalado.
+      const responses = await Promise.allSettled([
+        fetch(`${env.apiUrl}/products/all`, { headers }),
+        fetch(`${env.apiUrl}/categories/all`, { headers }),
+        fetch(`${env.apiUrl}/customers`, { headers }),
       ]);
+      const [productsRes, categoriesRes, customersRes] = responses;
 
-      // Cache products
-      if (productsRes.status === 'fulfilled' && productsRes.value.ok) {
-        const products = toSnakeKeys(await productsRes.value.json());
-        if (Array.isArray(products)) {
-          await database.execute('DELETE FROM products_cache');
-          const now = Date.now();
-          for (const product of products) {
-            await database.execute(
-              'INSERT OR REPLACE INTO products_cache (id, data, updated_at) VALUES ($1, $2, $3)',
-              [product.id, JSON.stringify(product), now],
-            );
-          }
-        }
-      }
+      const results = [
+        await replaceCache('products_cache', productsRes),
+        await replaceCache('categories_cache', categoriesRes),
+        await replaceCache('customers_cache', customersRes),
+      ];
 
-      // Cache categories
-      if (categoriesRes.status === 'fulfilled' && categoriesRes.value.ok) {
-        const categories = toSnakeKeys(await categoriesRes.value.json());
-        if (Array.isArray(categories)) {
-          await database.execute('DELETE FROM categories_cache');
-          const now = Date.now();
-          for (const category of categories) {
-            await database.execute(
-              'INSERT OR REPLACE INTO categories_cache (id, data, updated_at) VALUES ($1, $2, $3)',
-              [category.id, JSON.stringify(category), now],
-            );
-          }
-        }
-      }
-
-      // Cache customers
-      if (customersRes.status === 'fulfilled' && customersRes.value.ok) {
-        const customers = toSnakeKeys(await customersRes.value.json());
-        if (Array.isArray(customers)) {
-          await database.execute('DELETE FROM customers_cache');
-          const now = Date.now();
-          for (const customer of customers) {
-            await database.execute(
-              'INSERT OR REPLACE INTO customers_cache (id, data, updated_at) VALUES ($1, $2, $3)',
-              [customer.id, JSON.stringify(customer), now],
-            );
-          }
-        }
+      if (results.every((ok) => !ok)) {
+        // Nenhuma resposta: sem conexão. Resposta com erro: problema na API ou no login.
+        const semResposta = responses.every((r) => r.status === 'rejected');
+        setSyncStatus(semResposta ? 'offline' : 'error');
+        return;
       }
 
       const syncTime = new Date().toISOString();
       await setSyncMeta('last_sync', syncTime);
       setLastSyncTime(syncTime);
-      setSyncStatus('synced');
+      setSyncStatus(results.every(Boolean) ? 'synced' : 'error');
     } catch (err) {
       console.error('[OfflineCache] Sync failed:', err);
       setSyncStatus('offline');
@@ -159,41 +103,18 @@ export function useOfflineCache() {
     }
   }, []);
 
-  const getProductsFromCache = useCallback(async (): Promise<any[]> => {
-    try {
-      const database = await getDb();
-      const rows = await database.select<{ data: string }[]>(
-        'SELECT data FROM products_cache',
-      );
-      return rows.map((r) => JSON.parse(r.data));
-    } catch {
-      return [];
-    }
-  }, []);
-
-  const getCategoriesFromCache = useCallback(async (): Promise<any[]> => {
-    try {
-      const database = await getDb();
-      const rows = await database.select<{ data: string }[]>(
-        'SELECT data FROM categories_cache',
-      );
-      return rows.map((r) => JSON.parse(r.data));
-    } catch {
-      return [];
-    }
-  }, []);
-
-  const getCustomersFromCache = useCallback(async (): Promise<any[]> => {
-    try {
-      const database = await getDb();
-      const rows = await database.select<{ data: string }[]>(
-        'SELECT data FROM customers_cache',
-      );
-      return rows.map((r) => JSON.parse(r.data));
-    } catch {
-      return [];
-    }
-  }, []);
+  const getProductsFromCache = useCallback(
+    () => readCache('products_cache').catch(() => [] as any[]),
+    [],
+  );
+  const getCategoriesFromCache = useCallback(
+    () => readCache('categories_cache').catch(() => [] as any[]),
+    [],
+  );
+  const getCustomersFromCache = useCallback(
+    () => readCache('customers_cache').catch(() => [] as any[]),
+    [],
+  );
 
   // Auto-sync every 5 minutes
   useEffect(() => {
@@ -206,9 +127,13 @@ export function useOfflineCache() {
       syncCache();
     }, 3000);
 
+    // Atualiza a cópia assim que a conexão volta
+    window.addEventListener('online', syncCache);
+
     return () => {
       clearInterval(interval);
       clearTimeout(timeout);
+      window.removeEventListener('online', syncCache);
     };
   }, [syncCache]);
 
@@ -221,6 +146,3 @@ export function useOfflineCache() {
     getCustomersFromCache,
   };
 }
-
-// Export getDb for use in offline orders hook
-export { getDb };

@@ -8,6 +8,7 @@ import {
 import type { RootState } from '@/store';
 import { env } from '@/config/env';
 import { toCamelKeys, toSnakeKeys } from '@/lib/keyCase';
+import { CACHE_POR_ENDPOINT, readCache } from '@/lib/offlineDb';
 
 const rawBaseQuery = fetchBaseQuery({
   baseUrl: env.apiUrl,
@@ -42,12 +43,33 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> =
           params: args.params === undefined ? undefined : toCamelKeys(args.params),
         };
   const result = await rawBaseQuery(request, api, extraOptions);
+  if (result.error?.status === 'FETCH_ERROR') {
+    const cached = await fromOfflineCache(args);
+    if (cached) return { data: cached };
+  }
   if (result.data !== undefined) result.data = toSnakeKeys(result.data);
   if (result.error && 'data' in result.error && result.error.data !== undefined) {
     result.error.data = toSnakeKeys(result.error.data);
   }
   return result;
 };
+
+/**
+ * Sem conexão com a API, o cardápio e os clientes vêm da última cópia guardada
+ * no aparelho (useOfflineCache), para o PDV abrir e vender mesmo offline.
+ */
+async function fromOfflineCache(args: string | FetchArgs): Promise<any[] | null> {
+  const url = typeof args === 'string' ? args : args.url;
+  const method = typeof args === 'string' ? 'GET' : (args.method ?? 'GET').toUpperCase();
+  const table = CACHE_POR_ENDPOINT[url];
+  if (method !== 'GET' || !table) return null;
+  try {
+    const rows = await readCache(table);
+    return rows.length > 0 ? rows : null;
+  } catch {
+    return null; // sem banco local (fora do Tauri)
+  }
+}
 
 export const baseApi = createApi({
   reducerPath: 'api',

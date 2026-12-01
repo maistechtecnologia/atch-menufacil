@@ -25,6 +25,7 @@ import {
 } from '@/api/api';
 import { useAppSelector } from '@/store/hooks';
 import { useNotify } from '@/hooks/useNotify';
+import { useOfflineOrders } from '@/hooks/useOfflineOrders';
 import { formatPrice } from '@/utils/formatPrice';
 import { generatePixPayload, generatePixQrCodeDataUrl } from '@/utils/pixQrCode';
 
@@ -82,7 +83,12 @@ export default function PDV() {
   const [createOrder, { isLoading: creating }] = useCreateAdminOrderMutation();
   const [createCustomer, { isLoading: creatingCustomer }] =
     useCreateCustomerMutation();
-  const { data: cashRegister, refetch: refetchCashRegister } = useGetCashRegisterQuery(undefined, {
+  const { queueOrder } = useOfflineOrders();
+  const {
+    data: cashRegister,
+    error: cashRegisterError,
+    refetch: refetchCashRegister,
+  } = useGetCashRegisterQuery(undefined, {
     pollingInterval: 5000,
     refetchOnMountOrArgChange: true,
   });
@@ -108,7 +114,10 @@ export default function PDV() {
   const [openingBalance, setOpeningBalance] = useState('');
   const [closingBalance, setClosingBalance] = useState('');
   const [closingNotes, setClosingNotes] = useState('');
-  const isCashRegisterOpen = !!cashRegister;
+  // Sem conexão não dá para saber o estado do caixa: deixa vender e a API confere no envio da fila.
+  const semConexaoComCaixa =
+    !cashRegister && !!cashRegisterError && 'status' in cashRegisterError && cashRegisterError.status === 'FETCH_ERROR';
+  const isCashRegisterOpen = !!cashRegister || semConexaoComCaixa;
 
   // Product grid state
   const [search, setSearch] = useState('');
@@ -363,6 +372,17 @@ export default function PDV() {
       clearCart();
       setTimeout(() => setOrderSuccess(null), 4000);
     } catch (err: any) {
+      if (err?.status === 'FETCH_ERROR') {
+        // Sem conexão com a API: guarda o pedido no aparelho e envia quando a conexão voltar.
+        try {
+          await queueOrder(data);
+          clearCart();
+          notify.warning('Sem conexão. O pedido foi guardado e será enviado quando a internet voltar.');
+        } catch {
+          notify.error('Sem conexão, e não foi possível guardar o pedido neste computador.');
+        }
+        return;
+      }
       notify.error(err?.data?.message || 'Erro ao criar pedido.');
     }
   }, [
@@ -377,6 +397,7 @@ export default function PDV() {
     changeFor,
     total,
     createOrder,
+    queueOrder,
     clearCart,
     notify,
   ]);
@@ -483,7 +504,14 @@ export default function PDV() {
           </div>
           <div className="h-6 w-px bg-gray-200" />
           <div className="flex items-center gap-2">
-            {isCashRegisterOpen ? (
+            {semConexaoComCaixa ? (
+              <>
+                <div className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+                <span className="text-sm font-medium text-amber-700">
+                  Sem conexão: os pedidos ficam guardados
+                </span>
+              </>
+            ) : isCashRegisterOpen ? (
               <>
                 <div className="w-2.5 h-2.5 rounded-full bg-success animate-pulse" />
                 <span className="text-sm font-medium text-success">
@@ -520,7 +548,7 @@ export default function PDV() {
           <span>Pagamento</span>
         </div>
 
-        <div>
+        <div className={semConexaoComCaixa ? 'invisible' : undefined}>
           {isCashRegisterOpen ? (
             <button
               onClick={async () => {

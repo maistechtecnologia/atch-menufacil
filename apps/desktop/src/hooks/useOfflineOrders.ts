@@ -1,8 +1,9 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { getDb } from './useOfflineCache';
 import { store } from '@/store';
 import { baseApi } from '@/api/baseApi';
+import { env } from '@/config/env';
 import { toCamelKeys } from '@/lib/keyCase';
+import { getDb, EVENTO_FILA_OFFLINE } from '@/lib/offlineDb';
 
 interface PendingOrder {
   id: string;
@@ -12,23 +13,17 @@ interface PendingOrder {
   last_error: string | null;
 }
 
-async function initOfflineOrdersTable() {
-  const db = await getDb();
-  await db.execute(`
-    CREATE TABLE IF NOT EXISTS offline_orders (
-      id TEXT PRIMARY KEY,
-      data TEXT NOT NULL,
-      created_at INTEGER NOT NULL,
-      retry_count INTEGER DEFAULT 0,
-      last_error TEXT
-    )
-  `);
+/** Envio em andamento, compartilhado entre as telas que usam o hook. */
+let enviando = false;
+
+function avisarMudancaNaFila() {
+  window.dispatchEvent(new Event(EVENTO_FILA_OFFLINE));
 }
 
 export function useOfflineOrders() {
   const [pendingCount, setPendingCount] = useState(0);
   const [isSyncing, setIsSyncing] = useState(false);
-  const initRef = useRef(false);
+  const montadoRef = useRef(true);
 
   const refreshCount = useCallback(async () => {
     try {
@@ -36,35 +31,34 @@ export function useOfflineOrders() {
       const rows = await db.select<{ count: number }[]>(
         'SELECT COUNT(*) as count FROM offline_orders',
       );
-      setPendingCount(rows[0]?.count ?? 0);
+      if (montadoRef.current) setPendingCount(rows[0]?.count ?? 0);
     } catch {
-      // Table might not exist yet
+      // Sem banco local (ex.: rodando no navegador, fora do Tauri)
     }
   }, []);
 
-  // Initialize table and load count
+  // Carrega a contagem e acompanha a fila quando outra tela muda
   useEffect(() => {
-    if (initRef.current) return;
-    initRef.current = true;
-    initOfflineOrdersTable().then(() => refreshCount());
+    montadoRef.current = true;
+    refreshCount();
+    window.addEventListener(EVENTO_FILA_OFFLINE, refreshCount);
+    return () => {
+      montadoRef.current = false;
+      window.removeEventListener(EVENTO_FILA_OFFLINE, refreshCount);
+    };
   }, [refreshCount]);
 
+  /** Guarda o pedido (nos nomes em snake_case das telas) para enviar quando a conexão voltar. */
   const queueOrder = useCallback(async (orderData: any) => {
-    try {
-      await initOfflineOrdersTable();
-      const db = await getDb();
-      const id = `offline_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      await db.execute(
-        'INSERT INTO offline_orders (id, data, created_at, retry_count) VALUES ($1, $2, $3, 0)',
-        [id, JSON.stringify(orderData), Date.now()],
-      );
-      await refreshCount();
-      return id;
-    } catch (err) {
-      console.error('[OfflineOrders] Failed to queue order:', err);
-      throw err;
-    }
-  }, [refreshCount]);
+    const db = await getDb();
+    const id = `offline_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    await db.execute(
+      'INSERT INTO offline_orders (id, data, created_at, retry_count) VALUES ($1, $2, $3, 0)',
+      [id, JSON.stringify(orderData), Date.now()],
+    );
+    avisarMudancaNaFila();
+    return id;
+  }, []);
 
   const getPendingOrders = useCallback(async (): Promise<PendingOrder[]> => {
     try {
@@ -78,25 +72,17 @@ export function useOfflineOrders() {
   }, []);
 
   const syncPendingOrders = useCallback(async () => {
-    if (isSyncing) return;
+    if (enviando) return;
+    enviando = true;
     setIsSyncing(true);
 
     try {
       const db = await getDb();
       const pending = await getPendingOrders();
+      if (pending.length === 0) return;
 
-      if (pending.length === 0) {
-        setIsSyncing(false);
-        return;
-      }
-
-      const state = store.getState();
-      const { token, tenantSlug } = state.auth;
-
-      if (!token || !tenantSlug) {
-        setIsSyncing(false);
-        return;
-      }
+      const { token, tenantSlug } = store.getState().auth;
+      if (!token || !tenantSlug) return;
 
       const headers: Record<string, string> = {
         'Authorization': `Bearer ${token}`,
@@ -104,9 +90,10 @@ export function useOfflineOrders() {
         'Content-Type': 'application/json',
       };
 
+      let enviados = 0;
       for (const order of pending) {
         try {
-          const res = await fetch('/api/orders/admin', {
+          const res = await fetch(`${env.apiUrl}/orders/admin`, {
             method: 'POST',
             headers,
             // O pedido foi guardado com os nomes antigos; a API Java espera camelCase.
@@ -115,40 +102,45 @@ export function useOfflineOrders() {
 
           if (res.ok) {
             await db.execute('DELETE FROM offline_orders WHERE id = $1', [order.id]);
+            enviados++;
           } else {
-            const errText = await res.text().catch(() => 'Unknown error');
+            const errText = await res.text().catch(() => `HTTP ${res.status}`);
             await db.execute(
               'UPDATE offline_orders SET retry_count = retry_count + 1, last_error = $1 WHERE id = $2',
               [errText, order.id],
             );
           }
         } catch (err) {
+          // Continua sem conexão: para aqui e tenta de novo na próxima rodada, na mesma ordem.
           await db.execute(
             'UPDATE offline_orders SET retry_count = retry_count + 1, last_error = $1 WHERE id = $2',
             [String(err), order.id],
           );
+          break;
         }
       }
 
-      // Invalidate orders cache after sync
-      store.dispatch(baseApi.util.invalidateTags(['Orders', 'CashRegister']));
-      await refreshCount();
+      if (enviados > 0) {
+        store.dispatch(baseApi.util.invalidateTags(['Orders', 'CashRegister', 'Dashboard']));
+      }
     } catch (err) {
       console.error('[OfflineOrders] Sync failed:', err);
     } finally {
-      setIsSyncing(false);
+      enviando = false;
+      if (montadoRef.current) setIsSyncing(false);
+      avisarMudancaNaFila();
     }
-  }, [isSyncing, getPendingOrders, refreshCount]);
+  }, [getPendingOrders]);
 
   const removeOrder = useCallback(async (id: string) => {
     try {
       const db = await getDb();
       await db.execute('DELETE FROM offline_orders WHERE id = $1', [id]);
-      await refreshCount();
+      avisarMudancaNaFila();
     } catch (err) {
       console.error('[OfflineOrders] Failed to remove order:', err);
     }
-  }, [refreshCount]);
+  }, []);
 
   return {
     pendingCount,
