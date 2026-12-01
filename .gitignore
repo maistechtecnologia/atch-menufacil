@@ -56,3 +56,6 @@ apps/api-java/.idea/
 
 # Superpowers scratch (brainstorm + sdd)
 .superpowers/
+
+# Cópias locais de worktree dos agentes
+.claude/worktrees/
