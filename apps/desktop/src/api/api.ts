@@ -272,6 +272,9 @@ export const api = baseApi.injectEndpoints({
       query: () => ({ url: '/orders' }),
       providesTags: ['Orders'],
     }),
+    getOrder: builder.query<any, string>({
+      query: (id) => ({ url: `/orders/${id}` }),
+    }),
     updateOrderStatus: builder.mutation<void, { id: string; status: string }>({
       query: ({ id, ...body }) => ({ url: `/orders/${id}/status`, method: 'PUT', body }),
       invalidatesTags: ['Orders', 'Dashboard'],

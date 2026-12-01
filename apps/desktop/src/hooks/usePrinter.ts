@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { orderJsonParaImpressao } from '@/lib/printOrder';
 
 export interface PrinterInfo {
   name: string;
@@ -105,7 +106,7 @@ export function usePrinter() {
         const savedPaperWidth = paperWidth || parseInt(localStorage.getItem('menufacil_paper_width') || '80');
 
         const jobId = await invoke<string>('print_receipt', {
-          orderJson,
+          orderJson: orderJsonParaImpressao(orderJson),
           printerKey,
           tenantName: savedTenantName,
           paperWidth: savedPaperWidth,
