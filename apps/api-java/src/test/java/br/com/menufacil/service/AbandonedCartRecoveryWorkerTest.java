@@ -240,7 +240,7 @@ class AbandonedCartRecoveryWorkerTest {
         cart.setTenantId(tenantId);
         cart.setCustomerId(customerId);
         cart.setTotal(total);
-        cart.setItems("[]");
+        cart.setItems(List.of());
         cart.setRecovered(false);
         cart.setNotificationSent(false);
         return cart;

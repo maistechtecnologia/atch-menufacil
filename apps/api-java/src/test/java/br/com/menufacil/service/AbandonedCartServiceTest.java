@@ -17,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -46,7 +47,7 @@ class AbandonedCartServiceTest {
         UUID customerId = UUID.randomUUID();
         SaveAbandonedCartRequest request = new SaveAbandonedCartRequest();
         request.setCustomerId(customerId);
-        request.setItems("[{\"productId\":\"1\"}]");
+        request.setItems(List.of(Map.of("productId", "1")));
         request.setTotal(new BigDecimal("50.00"));
 
         AbandonedCart entity = new AbandonedCart();
@@ -80,14 +81,14 @@ class AbandonedCartServiceTest {
         UUID customerId = UUID.randomUUID();
         SaveAbandonedCartRequest request = new SaveAbandonedCartRequest();
         request.setCustomerId(customerId);
-        request.setItems("[{\"productId\":\"novo\"}]");
+        request.setItems(List.of(Map.of("productId", "novo")));
         request.setTotal(new BigDecimal("120.00"));
 
         AbandonedCart existing = new AbandonedCart();
         existing.setId(UUID.randomUUID());
         existing.setTenantId(tenantId);
         existing.setCustomerId(customerId);
-        existing.setItems("[{\"productId\":\"antigo\"}]");
+        existing.setItems(List.of(Map.of("productId", "antigo")));
         existing.setTotal(new BigDecimal("50.00"));
 
         AbandonedCartResponse response = AbandonedCartResponse.builder().build();
@@ -103,7 +104,7 @@ class AbandonedCartServiceTest {
 
         // Assert
         assertThat(result).isNotNull();
-        assertThat(existing.getItems()).isEqualTo("[{\"productId\":\"novo\"}]");
+        assertThat(existing.getItems()).isEqualTo(List.of(Map.of("productId", "novo")));
         assertThat(existing.getTotal()).isEqualByComparingTo(new BigDecimal("120.00"));
         verify(abandonedCartRepository).save(existing);
     }

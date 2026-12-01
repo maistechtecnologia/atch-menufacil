@@ -61,9 +61,9 @@ class AuthControllerTest {
         request.setPassword("senha123");
 
         LoginResponse expected = LoginResponse.builder()
-                .access_token("admin-token")
-                .refresh_token("admin-refresh")
-                .tenant_slug("teste")
+                .accessToken("admin-token")
+                .refreshToken("admin-refresh")
+                .tenantSlug("teste")
                 .modules(List.of())
                 .permissions(List.of())
                 .build();
@@ -78,7 +78,7 @@ class AuthControllerTest {
         // Assert
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(result.getBody()).isNotNull();
-        assertThat(result.getBody().getAccess_token()).isEqualTo("admin-token");
+        assertThat(result.getBody().getAccessToken()).isEqualTo("admin-token");
         verify(authService).adminLogin(any(LoginRequest.class));
     }
 

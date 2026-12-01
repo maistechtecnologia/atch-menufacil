@@ -12,8 +12,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -78,7 +76,7 @@ class AbandonedCartControllerTest {
         // Arrange
         SaveAbandonedCartRequest request = new SaveAbandonedCartRequest();
         request.setCustomerId(UUID.randomUUID());
-        request.setItems("[]");
+        request.setItems(List.of());
         request.setTotal(new BigDecimal("10.00"));
 
         AbandonedCartResponse response = AbandonedCartResponse.builder().build();
@@ -152,18 +150,17 @@ class AbandonedCartControllerTest {
     }
 
     @Test
-    void shouldListarCarrinhosAbandonadosPaginados() {
+    void shouldListarCarrinhosAbandonados() {
         // Arrange
-        Page<AbandonedCartResponse> page = new PageImpl<>(List.of(AbandonedCartResponse.builder().build()));
-        when(abandonedCartService.findAll(tenantId, 0, 20)).thenReturn(page);
+        when(abandonedCartService.findAllList(tenantId))
+                .thenReturn(List.of(AbandonedCartResponse.builder().build()));
 
         // Act
-        ResponseEntity<Page<AbandonedCartResponse>> result = abandonedCartController.findAll(0, 20);
+        ResponseEntity<List<AbandonedCartResponse>> result = abandonedCartController.findAll();
 
         // Assert
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(result.getBody()).isNotNull();
-        assertThat(result.getBody().getContent()).hasSize(1);
+        assertThat(result.getBody()).hasSize(1);
     }
 
     @Test
