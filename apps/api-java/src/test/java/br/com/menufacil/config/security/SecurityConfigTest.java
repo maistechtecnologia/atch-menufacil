@@ -11,12 +11,14 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -40,6 +42,13 @@ class SecurityConfigTest {
 
         @GetMapping("/super-admin/teste")
         String soSuperAdmin() {
+            return "ok";
+        }
+
+        /** Fora de /super-admin: quem barra é a anotação, dentro do controller. */
+        @GetMapping("/teste-anotacao")
+        @PreAuthorize("hasRole('SUPER_ADMIN')")
+        String soSuperAdminPorAnotacao() {
             return "ok";
         }
     }
@@ -74,6 +83,23 @@ class SecurityConfigTest {
 
         mockMvc.perform(get("/super-admin/teste").header("Authorization", "Bearer valido"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void shouldResponder403QuandoAAnotacaoRecusa() throws Exception {
+        aceitarToken("valido", "admin");
+
+        mockMvc.perform(get("/teste-anotacao").header("Authorization", "Bearer valido"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.statusCode").value(403));
+    }
+
+    @Test
+    void shouldPassarNaAnotacaoComOPapelCerto() throws Exception {
+        aceitarToken("super", "super_admin");
+
+        mockMvc.perform(get("/teste-anotacao").header("Authorization", "Bearer super"))
+                .andExpect(status().isOk());
     }
 
     private void aceitarToken(String token, String role) {

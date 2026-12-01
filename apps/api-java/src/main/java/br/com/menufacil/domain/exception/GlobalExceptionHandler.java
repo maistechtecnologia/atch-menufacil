@@ -4,6 +4,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -44,6 +46,20 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleAiUnavailable(AiUnavailableException ex) {
         log.warn("DeepSeek indisponível: {}", ex.getMessage());
         return buildResponse(HttpStatus.BAD_GATEWAY, ex.getMessage(), null);
+    }
+
+    /**
+     * Recusa do Spring Security dentro do controller (@PreAuthorize, @Secured). Sem este
+     * handler, cairia no genérico e viraria 500.
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> handleAccessDenied(AccessDeniedException ex) {
+        return buildResponse(HttpStatus.FORBIDDEN, "Sem permissão para esta ação", null);
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<Map<String, Object>> handleAuthentication(AuthenticationException ex) {
+        return buildResponse(HttpStatus.UNAUTHORIZED, "Autenticação requerida", null);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
