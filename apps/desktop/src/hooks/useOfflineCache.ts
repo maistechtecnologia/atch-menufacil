@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import Database from '@tauri-apps/plugin-sql';
 import { store } from '@/store';
 import { baseApi } from '@/api/baseApi';
+import { toSnakeKeys } from '@/lib/keyCase';
 
 export type SyncStatus = 'synced' | 'syncing' | 'offline' | 'error';
 
@@ -103,7 +104,7 @@ export function useOfflineCache() {
 
       // Cache products
       if (productsRes.status === 'fulfilled' && productsRes.value.ok) {
-        const products = await productsRes.value.json();
+        const products = toSnakeKeys(await productsRes.value.json());
         if (Array.isArray(products)) {
           await database.execute('DELETE FROM products_cache');
           const now = Date.now();
@@ -118,7 +119,7 @@ export function useOfflineCache() {
 
       // Cache categories
       if (categoriesRes.status === 'fulfilled' && categoriesRes.value.ok) {
-        const categories = await categoriesRes.value.json();
+        const categories = toSnakeKeys(await categoriesRes.value.json());
         if (Array.isArray(categories)) {
           await database.execute('DELETE FROM categories_cache');
           const now = Date.now();
@@ -133,7 +134,7 @@ export function useOfflineCache() {
 
       // Cache customers
       if (customersRes.status === 'fulfilled' && customersRes.value.ok) {
-        const customers = await customersRes.value.json();
+        const customers = toSnakeKeys(await customersRes.value.json());
         if (Array.isArray(customers)) {
           await database.execute('DELETE FROM customers_cache');
           const now = Date.now();
