@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { getDb } from './useOfflineCache';
 import { store } from '@/store';
 import { baseApi } from '@/api/baseApi';
+import { toCamelKeys } from '@/lib/keyCase';
 
 interface PendingOrder {
   id: string;
@@ -108,7 +109,8 @@ export function useOfflineOrders() {
           const res = await fetch('/api/orders/admin', {
             method: 'POST',
             headers,
-            body: order.data,
+            // O pedido foi guardado com os nomes antigos; a API Java espera camelCase.
+            body: JSON.stringify(toCamelKeys(JSON.parse(order.data))),
           });
 
           if (res.ok) {
