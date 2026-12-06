@@ -15,10 +15,10 @@ Flyway e alteração automática de schema estão desligados. Antes de habilitar
 
 ## Imagens da primeira publicação
 
-- API: `docker.io/alphatechia/menufacil-api@sha256:60b6353204bee373dcbc2c55f2582ed6bb3957a9fbf714ec8b3b484e48d44c8d`
+- API: `docker.io/alphatechia/menufacil-api@sha256:6b52119aab4be677119386b76b7e0c4841ed8ac758646ec3583db48f92704e93`
 - Web: `docker.io/alphatechia/menufacil-web@sha256:314e3bdc1709b5164d7fc5e23f504116a4786c50bb0d3ae7327073db919f1aab`
 
-Fonte: branch `redesign/screens-verde-fresco`, HEAD `8393011`, com correção do perfil Garçom no seed e ajustes locais de build. O Dockerfile.runtime usa o JAR produzido por `mvn package` com Java 21. Validação: 435 testes Java aprovados e build TypeScript/Vite aprovado. Publicações seguintes devem gerar nova tag e atualizar os digests no GitOps.
+Fonte: branch `redesign/screens-verde-fresco`, HEAD `8393011`, com correção do perfil Garçom no seed e ajustes locais de build. O Dockerfile.runtime usa o JAR produzido por `mvn package` com Java 21. Validação: 436 testes Java aprovados, incluindo regressão de acesso anônimo somente às duas probes e build TypeScript/Vite aprovado. Publicações seguintes devem gerar nova tag e atualizar os digests no GitOps.
 
 ## Operação
 

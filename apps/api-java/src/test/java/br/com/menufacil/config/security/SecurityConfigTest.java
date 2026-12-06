@@ -45,6 +45,11 @@ class SecurityConfigTest {
             return "ok";
         }
 
+        @GetMapping({"/actuator/health/liveness", "/actuator/health/readiness", "/actuator/metrics", "/actuator/health"})
+        String monitoramento() {
+            return "ok";
+        }
+
         /** Fora de /super-admin: quem barra é a anotação, dentro do controller. */
         @GetMapping("/teste-anotacao")
         @PreAuthorize("hasRole('SUPER_ADMIN')")
@@ -100,6 +105,14 @@ class SecurityConfigTest {
 
         mockMvc.perform(get("/teste-anotacao").header("Authorization", "Bearer super"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void shouldLiberarApenasAsProbesSemToken() throws Exception {
+        mockMvc.perform(get("/actuator/health/liveness")).andExpect(status().isOk());
+        mockMvc.perform(get("/actuator/health/readiness")).andExpect(status().isOk());
+        mockMvc.perform(get("/actuator/metrics")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/actuator/health")).andExpect(status().isUnauthorized());
     }
 
     private void aceitarToken(String token, String role) {
