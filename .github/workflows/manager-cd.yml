@@ -1,13 +1,7 @@
 name: manager CD
 
 on:
-  push:
-    branches: [main, develop]
-    paths:
-      - 'apps/manager/**'
-      - 'packages/shared/**'
-      - 'infra/docker/manager/**'
-      - '.github/workflows/manager-cd.yml'
+  # Legado: publicacao atual pelo repositorio menufacil-gitops.
   workflow_dispatch:
 
 permissions:

@@ -19,7 +19,7 @@ public class DeepSeekProperties {
     private String baseUrl = "https://api.deepseek.com";
 
     /** Modelo padrão a ser utilizado. */
-    private String model = "deepseek-chat";
+    private String model = "deepseek-flash";
 
     /** Timeout em segundos para chamadas HTTP ao DeepSeek. */
     private int timeoutSeconds = 30;

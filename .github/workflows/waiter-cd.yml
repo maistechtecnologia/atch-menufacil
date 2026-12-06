@@ -1,13 +1,7 @@
 name: waiter CD
 
 on:
-  push:
-    branches: [main, develop]
-    paths:
-      - 'apps/waiter/**'
-      - 'packages/shared/**'
-      - 'infra/docker/waiter/**'
-      - '.github/workflows/waiter-cd.yml'
+  # Legado: publicacao atual pelo repositorio menufacil-gitops.
   workflow_dispatch:
 
 permissions:
