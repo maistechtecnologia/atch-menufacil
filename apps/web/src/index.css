@@ -22,6 +22,31 @@
   --color-warning: #F59E0B;
   --color-danger: #DC2626;
 
+
+  --radius-lg: 0.75rem;
+  --radius-md: calc(var(--radius-lg) - 2px);
+  --radius-sm: calc(var(--radius-lg) - 4px);
+
+  --animate-fade-in: fade-in 0.3s ease-out;
+  --animate-slide-up: slide-up 0.3s ease-out;
+  --animate-scale-in: scale-in 0.2s ease-out;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes slide-up {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes scale-in {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+}
+
+/* Resolve semantic colors where utilities are used, including sidebar scope. */
+@theme inline {
   /* shadcn semantic colors — mapped from CSS variables */
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -49,47 +74,28 @@
   --color-chart-4: hsl(var(--chart-4));
   --color-chart-5: hsl(var(--chart-5));
 
-  --radius-lg: 0.75rem;
-  --radius-md: calc(var(--radius-lg) - 2px);
-  --radius-sm: calc(var(--radius-lg) - 4px);
-
-  --animate-fade-in: fade-in 0.3s ease-out;
-  --animate-slide-up: slide-up 0.3s ease-out;
-  --animate-scale-in: scale-in 0.2s ease-out;
-
-  @keyframes fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-  @keyframes slide-up {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  @keyframes scale-in {
-    from { opacity: 0; transform: scale(0.95); }
-    to { opacity: 1; transform: scale(1); }
-  }
 }
 
 :root {
-  --background: 150 14% 97%;
-  --foreground: 150 18% 11%;
+  color-scheme: light;
+  --background: 210 20% 98%;
+  --foreground: 220 20% 15%;
   --card: 0 0% 100%;
-  --card-foreground: 150 18% 11%;
+  --card-foreground: 220 20% 15%;
   --popover: 0 0% 100%;
-  --popover-foreground: 150 18% 11%;
+  --popover-foreground: 220 20% 15%;
   --primary-hsl: 142 76% 36%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 150 14% 96%;
-  --secondary-foreground: 150 18% 11%;
-  --muted: 150 14% 96%;
-  --muted-foreground: 150 6% 44%;
-  --accent: 150 14% 94%;
-  --accent-foreground: 150 18% 11%;
+  --secondary: 210 16% 95%;
+  --secondary-foreground: 220 20% 15%;
+  --muted: 210 16% 95%;
+  --muted-foreground: 215 14% 40%;
+  --accent: 210 16% 93%;
+  --accent-foreground: 220 20% 15%;
   --destructive: 0 72% 50%;
   --destructive-foreground: 0 0% 100%;
-  --border: 150 10% 90%;
-  --input: 150 10% 90%;
+  --border: 214 14% 87%;
+  --input: 214 10% 57%;
   --ring: 142 76% 36%;
   --sidebar-background: 147 27% 8%;
   --sidebar-foreground: 0 0% 100%;
@@ -104,6 +110,11 @@
   --tenant-primary-dark: #15803D;
   --tenant-primary-light: #22C55E;
   --tenant-gradient: #16A34A;
+}
+
+:root:not(.dark) {
+  --color-primary: #15803D;
+  --color-primary-dark: #166534;
 }
 
 .dark {
@@ -139,6 +150,8 @@
 
 /* Admin sidebar — dark scope: overrides semantic tokens within the sidebar subtree */
 .admin-sidebar {
+  color: hsl(var(--foreground));
+  color-scheme: dark;
   --card: 147 27% 8%;
   --foreground: 0 0% 100%;
   --muted: 150 16% 12%;
