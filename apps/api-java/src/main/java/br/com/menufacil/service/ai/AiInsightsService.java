@@ -154,6 +154,12 @@ public class AiInsightsService {
                     ));
 
             Map<String, Object> data = new LinkedHashMap<>();
+            LocalDate referenceDate = LocalDate.now(ZoneOffset.UTC);
+            data.put("dataReferencia", referenceDate.toString());
+            data.put("fusoHorario", "UTC");
+            data.put("geradoEm", Instant.now().toString());
+            data.put("diasParaPrevisao", java.util.stream.IntStream.rangeClosed(1, 7)
+                    .mapToObj(day -> referenceDate.plusDays(day).toString()).toList());
             data.put("periodo", "últimos 90 dias");
             data.put("totalPedidos", completed.size());
             data.put("totalCancelados", orders.size() - completed.size());
@@ -186,7 +192,8 @@ public class AiInsightsService {
                 Regras:
                 - bestDays: top 3 dias com maior volume, score 0-100 normalizado
                 - bestHours: top 3 horas com maior volume, score 0-100 normalizado
-                - demandForecast: próximos 7 dias baseado nos padrões históricos
+                - demandForecast: use EXATAMENTE as 7 datas de diasParaPrevisao, baseado nos padrões históricos
+                - A data atual é dataReferencia e o fuso é fusoHorario; não invente outra data de referência
                 - promotionSuggestions: 2-3 sugestões específicas para aumentar receita nos horários fracos
                 - Toda a resposta deve estar em português brasileiro
                 - generatedAt deve ser o timestamp atual em ISO-8601 UTC
@@ -196,7 +203,9 @@ public class AiInsightsService {
     private SalesInsightsResponse parseSalesInsights(String json) {
         String cleaned = stripMarkdownFences(json);
         try {
-            return objectMapper.readValue(cleaned, SalesInsightsResponse.class);
+            SalesInsightsResponse parsed = objectMapper.readValue(cleaned, SalesInsightsResponse.class);
+            return new SalesInsightsResponse(Instant.now(), parsed.bestDays(), parsed.bestHours(),
+                    parsed.demandForecast(), parsed.promotionSuggestions(), parsed.summary());
         } catch (Exception e) {
             log.error("Falha ao parsear resposta DeepSeek (sales): {} | raw='{}'", e.getMessage(), cleaned);
             return new SalesInsightsResponse(
