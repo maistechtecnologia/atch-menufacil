@@ -1,6 +1,7 @@
 package br.com.menufacil.service.ai;
 
 import br.com.menufacil.domain.enums.OrderStatus;
+import br.com.menufacil.domain.exception.AiUnavailableException;
 import br.com.menufacil.domain.models.Customer;
 import br.com.menufacil.domain.models.LoyaltyTier;
 import br.com.menufacil.domain.models.Order;
@@ -68,7 +69,7 @@ public class AiInsightsService {
         // adicionamos 1h de folga no until para nunca excluir pedidos recém-criados.
         LocalDateTime since = LocalDate.now(ZoneOffset.UTC).minusDays(90).atStartOfDay();
         LocalDateTime until = LocalDateTime.now(ZoneOffset.UTC).plusHours(1);
-        List<Order> orders = orderRepository.findByTenantIdAndCreatedAtBetween(tenantId, since, until);
+        List<Order> orders = orderRepository.findWithItemsByTenantIdAndCreatedAtBetween(tenantId, since, until);
 
         SalesInsightsResponse response;
         if (orders.size() < MIN_ORDERS_FOR_INSIGHTS) {
@@ -166,7 +167,7 @@ public class AiInsightsService {
             return objectMapper.writeValueAsString(data);
         } catch (Exception e) {
             log.error("Erro ao serializar dados de vendas: {}", e.getMessage(), e);
-            return "{\"erro\": \"Falha ao preparar dados\"}";
+            throw new AiUnavailableException("Não foi possível preparar os dados de vendas para a IA.", e);
         }
     }
 

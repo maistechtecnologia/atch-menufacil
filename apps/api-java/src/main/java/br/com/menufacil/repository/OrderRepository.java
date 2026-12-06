@@ -3,6 +3,7 @@ package br.com.menufacil.repository;
 import br.com.menufacil.domain.enums.OrderStatus;
 import br.com.menufacil.domain.models.Order;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
@@ -17,6 +18,8 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     List<Order> findByTenantIdAndCustomerIdOrderByCreatedAtDesc(UUID tenantId, UUID customerId);
     List<Order> findByTenantIdAndIdIn(UUID tenantId, List<UUID> ids);
     List<Order> findByTenantIdAndCreatedAtBetween(UUID tenantId, LocalDateTime from, LocalDateTime to);
+    @EntityGraph(attributePaths = "items")
+    List<Order> findWithItemsByTenantIdAndCreatedAtBetween(UUID tenantId, LocalDateTime from, LocalDateTime to);
     List<Order> findByTableIdAndCreatedAtBetween(UUID tableId, LocalDateTime from, LocalDateTime to);
     List<Order> findByTableIdAndCreatedAtAfter(UUID tableId, LocalDateTime from);
     long countByTenantId(UUID tenantId);
