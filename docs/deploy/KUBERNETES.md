@@ -31,3 +31,7 @@ kubectl get application menufacil -n argocd
 Rollback: restaurar os digests anteriores no GitOps e sincronizar a aplicação manualmente, preservando os dados. Não aplicar rollback de schema sem analisar compatibilidade.
 
 Modo claro: tokens semânticos inline para respeitar o escopo escuro da barra lateral; contraste reforçado em navegação, campos e superfícies. Build TypeScript/Vite aprovado; dashboard e PDV conferidos no navegador publicado, com alternância claro/escuro e menu móvel a 390 px.
+
+## DeepSeek
+
+Modelo fixado no ConfigMap como `DEEPSEEK_MODEL=deepseek-flash`. Chave armazenada somente no Secret `menufacil-runtime`, key `DEEPSEEK_API_KEY`; arquivo local de entrada `.env.deepseek` ignorado pelo Git. Os workflows CD legados passaram a acionamento manual, pois ainda publicam na estrutura antiga; CI de testes segue automática e o ambiente atual continua gerenciado pelo GitOps privado.

@@ -77,7 +77,7 @@ s3:
 deepseek:
   api-key: ${DEEPSEEK_API_KEY:}
   base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
-  model: ${DEEPSEEK_MODEL:deepseek-chat}
+  model: ${DEEPSEEK_MODEL:deepseek-flash}
   timeout-seconds: ${DEEPSEEK_TIMEOUT_SECONDS:30}
 
 # Evolution API (WhatsApp)

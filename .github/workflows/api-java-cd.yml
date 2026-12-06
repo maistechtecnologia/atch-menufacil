@@ -8,12 +8,7 @@
 name: api-java CD
 
 on:
-  push:
-    branches: [main, develop]
-    paths:
-      - 'apps/api-java/**'
-      - 'infra/docker/api-java/**'
-      - '.github/workflows/api-java-cd.yml'
+  # Legado: publicacao atual pelo repositorio menufacil-gitops.
   workflow_dispatch:
     inputs:
       release_type:

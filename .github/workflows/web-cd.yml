@@ -1,13 +1,7 @@
 name: web CD
 
 on:
-  push:
-    branches: [main, develop]
-    paths:
-      - 'apps/web/**'
-      - 'packages/shared/**'
-      - 'infra/docker/web/**'
-      - '.github/workflows/web-cd.yml'
+  # Legado: publicacao atual pelo repositorio menufacil-gitops.
   workflow_dispatch:
 
 permissions:
