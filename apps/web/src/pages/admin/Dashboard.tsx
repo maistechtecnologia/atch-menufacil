@@ -78,8 +78,8 @@ function DeltaBadge({ value, invert }: { value: number; invert?: boolean }) {
       className={cn(
         'inline-flex items-center gap-0.5 text-xs font-semibold rounded-full px-1.5 py-0.5',
         isPositive
-          ? 'bg-primary-100 text-primary-700'
-          : 'bg-red-50 text-red-700',
+          ? 'bg-primary-100 text-primary-700 dark:bg-primary/15 dark:text-primary'
+          : 'bg-red-50 text-red-700 dark:bg-red-400/15 dark:text-red-300',
       )}
     >
       {isPositive ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />}
@@ -217,7 +217,7 @@ export default function Dashboard() {
                 className={cn(
                   'px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors duration-150',
                   preset === p.key
-                    ? 'bg-primary text-white'
+                    ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted',
                 )}
               >
