@@ -256,7 +256,7 @@ export default function AdminLayout() {
             <span className="text-sm font-bold text-white whitespace-nowrap leading-tight tracking-tight">
               MenuFacil
             </span>
-            <span className="text-[10px] text-white/35 font-medium tracking-widest uppercase">
+            <span className="text-[10px] text-white/55 font-medium tracking-widest uppercase">
               Painel Admin
             </span>
           </div>
@@ -286,7 +286,7 @@ export default function AdminLayout() {
                           'flex items-center justify-center w-full p-2.5 rounded-xl transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-1 focus-visible:ring-offset-transparent',
                           itemActive
                             ? 'bg-primary/20 text-primary-light shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                            : 'text-white/40 hover:bg-white/8 hover:text-white/85',
+                            : 'text-white/65 hover:bg-white/8 hover:text-white/85',
                         )
                       }
                     >
@@ -312,7 +312,7 @@ export default function AdminLayout() {
                         'relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-1 focus-visible:ring-offset-transparent',
                         itemActive
                           ? 'bg-primary/20 text-primary-light font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                          : 'text-white/50 hover:bg-white/8 hover:text-white/90',
+                          : 'text-white/65 hover:bg-white/8 hover:text-white/90',
                       )
                     }
                   >
@@ -337,7 +337,7 @@ export default function AdminLayout() {
               <div
                 className={cn(
                   'flex items-center gap-2 px-2 py-1 mb-0.5 text-[10px] font-semibold uppercase tracking-widest select-none',
-                  isActive ? 'text-primary-light/60' : 'text-white/30',
+                  isActive ? 'text-primary-light/80' : 'text-white/55',
                 )}
               >
                 <group.icon className="w-3 h-3 shrink-0" />
@@ -357,7 +357,7 @@ export default function AdminLayout() {
                         'relative flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-1 focus-visible:ring-offset-transparent',
                         itemActive
                           ? 'bg-primary/20 text-primary-light font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                          : 'text-white/45 hover:bg-white/8 hover:text-white/88',
+                          : 'text-white/65 hover:bg-white/8 hover:text-white/88',
                       )
                     }
                   >
@@ -424,11 +424,11 @@ export default function AdminLayout() {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-white/90 truncate leading-tight">{user?.name || 'Admin'}</p>
-              <p className="text-[11px] text-white/35 truncate leading-tight mt-0.5">{user?.email}</p>
+              <p className="text-[11px] text-white/55 truncate leading-tight mt-0.5">{user?.email}</p>
             </div>
             <button
               onClick={handleLogout}
-              className="p-1.5 rounded-lg text-white/30 hover:bg-red-500/15 hover:text-red-400 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50"
+              className="p-1.5 rounded-lg text-white/55 hover:bg-red-500/15 hover:text-red-400 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50"
               title="Sair"
             >
               <LogOut className="w-4 h-4" />
@@ -438,7 +438,7 @@ export default function AdminLayout() {
           <SidebarTooltip label="Sair" show>
             <button
               onClick={handleLogout}
-              className="flex items-center justify-center w-full p-2.5 rounded-xl text-white/30 hover:bg-red-500/15 hover:text-red-400 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50"
+              className="flex items-center justify-center w-full p-2.5 rounded-xl text-white/55 hover:bg-red-500/15 hover:text-red-400 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50"
             >
               <LogOut className="w-5 h-5" />
             </button>

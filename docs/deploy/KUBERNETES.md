@@ -16,7 +16,7 @@ Flyway e alteração automática de schema estão desligados. Antes de habilitar
 ## Imagens da primeira publicação
 
 - API: `docker.io/alphatechia/menufacil-api@sha256:6b52119aab4be677119386b76b7e0c4841ed8ac758646ec3583db48f92704e93`
-- Web: `docker.io/alphatechia/menufacil-web@sha256:314e3bdc1709b5164d7fc5e23f504116a4786c50bb0d3ae7327073db919f1aab`
+- Web: `docker.io/alphatechia/menufacil-web@sha256:e27d99050ae558ffbcf8f81e70c1fbe1982eb52563d6e9f438e725a463c56f24`
 
 Fonte: branch `redesign/screens-verde-fresco`, HEAD `8393011`, com correção do perfil Garçom no seed e ajustes locais de build. O Dockerfile.runtime usa o JAR produzido por `mvn package` com Java 21. Validação: 436 testes Java aprovados, incluindo regressão de acesso anônimo somente às duas probes e build TypeScript/Vite aprovado. Publicações seguintes devem gerar nova tag e atualizar os digests no GitOps.
 
@@ -29,3 +29,5 @@ kubectl get application menufacil -n argocd
 ```
 
 Rollback: restaurar os digests anteriores no GitOps e sincronizar a aplicação manualmente, preservando os dados. Não aplicar rollback de schema sem analisar compatibilidade.
+
+Modo claro: tokens semânticos inline para respeitar o escopo escuro da barra lateral; contraste reforçado em navegação, campos e superfícies. Build TypeScript/Vite aprovado; dashboard e PDV conferidos no navegador publicado, com alternância claro/escuro e menu móvel a 390 px.
