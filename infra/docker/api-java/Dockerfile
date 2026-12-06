@@ -13,7 +13,7 @@
 # Os ARGs APP_VERSION/VCS_REF/BUILD_DATE sao opcionais — CI passa via --build-arg.
 
 # ===== Stage 1: Build =====
-FROM maven:3.9.9-eclipse-temurin-21-alpine AS builder
+FROM --platform=$BUILDPLATFORM maven:3.9.9-eclipse-temurin-21-alpine AS builder
 
 WORKDIR /build
 
