@@ -1,0 +1,31 @@
+# MenuFácil no Kubernetes MaisTech
+
+- URL: https://menufacil.maistechtecnologia.com.br
+- Cluster: do-nyc1-alphatech-k8s; namespace: menufacil.
+- GitOps privado: https://github.com/maistechtecnologia/menufacil-gitops
+- Aplicação ArgoCD: menufacil; sincronização manual.
+- Frontend React em `/`; API Java 21 em `/api`; TLS via letsencrypt-prod. Probes: liveness em `/api/actuator/health/liveness`; readiness em `/api/actuator/health/readiness`, incluindo banco.
+- Banco `menufacil`, usuário `menufacil`, no servidor compartilhado `db-alphatechia`; TLS verify-full com CA montada em `/db-ca/ca.crt`. Credenciais somente no Secret `menufacil-runtime`. Pool máximo 2 e mínimo ocioso 0; atualização Recreate evita sobreposição de conexões entre versões da API.
+
+## Estado inicial
+
+Esta instalação contém os dados demonstrativos locais já compatibilizados com Java. Não contém migração dos dados do servidor legado. As senhas remotas de demonstração foram trocadas e o acesso está em `.env.kubernetes-access` (ignorado pelo Git). Uploads S3, e-mail SES e WhatsApp ainda não estão configurados.
+
+Flyway e alteração automática de schema estão desligados. Antes de habilitar migrações futuras, corrigir e validar a transição do schema Node/Java; não executar o seed Node no banco remoto. O script `scripts/local-java-demo-compat.sql` documenta os ajustes usados na cópia local antes da transferência.
+
+## Imagens da primeira publicação
+
+- API: `docker.io/alphatechia/menufacil-api@sha256:60b6353204bee373dcbc2c55f2582ed6bb3957a9fbf714ec8b3b484e48d44c8d`
+- Web: `docker.io/alphatechia/menufacil-web@sha256:314e3bdc1709b5164d7fc5e23f504116a4786c50bb0d3ae7327073db919f1aab`
+
+Fonte: branch `redesign/screens-verde-fresco`, HEAD `8393011`, com correção do perfil Garçom no seed e ajustes locais de build. O Dockerfile.runtime usa o JAR produzido por `mvn package` com Java 21. Validação: 435 testes Java aprovados e build TypeScript/Vite aprovado. Publicações seguintes devem gerar nova tag e atualizar os digests no GitOps.
+
+## Operação
+
+```sh
+kubectl get deployment,pods,ingress,certificate -n menufacil
+kubectl logs -n menufacil deployment/menufacil-api --tail=100
+kubectl get application menufacil -n argocd
+```
+
+Rollback: restaurar os digests anteriores no GitOps e sincronizar a aplicação manualmente, preservando os dados. Não aplicar rollback de schema sem analisar compatibilidade.

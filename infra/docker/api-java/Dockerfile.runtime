@@ -1,0 +1,9 @@
+# Contexto: apps/api-java/target, depois de mvn verify com Java 21.
+FROM eclipse-temurin:21-jre-alpine
+RUN addgroup -g 1000 spring && adduser -D -u 1000 -G spring spring
+WORKDIR /app
+COPY --chown=spring:spring menufacil-api-*.jar app.jar
+USER spring:spring
+ENV API_PORT=3001
+EXPOSE 3001
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
