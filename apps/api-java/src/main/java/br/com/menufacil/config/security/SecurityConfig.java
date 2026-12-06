@@ -33,6 +33,8 @@ public class SecurityConfig {
     private static final String[] PUBLIC_ROUTES = {
             "/auth/**",
             "/health/**",
+            "/actuator/health/liveness",
+            "/actuator/health/readiness",
             "/tenants/slug/**",
             "/products",
             "/products/{id}",
