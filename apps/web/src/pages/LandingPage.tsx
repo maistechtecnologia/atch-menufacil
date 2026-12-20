@@ -48,7 +48,7 @@ import {
   useRegisterTenantMutation,
 } from '@/api/customerApi';
 
-const GITHUB_REPO = 'alphatechma/menufacil';
+const GITHUB_REPO = 'maistechtecnologia/atch-menufacil';
 
 interface ReleaseAsset {
   name: string;

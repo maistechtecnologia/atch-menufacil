@@ -12,7 +12,7 @@
   ---
   Servico 1: api
 
-  - Source: GitHub → alphatechma/menufacil
+  - Source: GitHub → maistechtecnologia/atch-menufacil
   - Branch: main
   - Build: Dockerfile
   - Dockerfile Path: apps/api/Dockerfile
@@ -45,7 +45,7 @@
   ---
   Servico 2: customer
 
-  - Source: GitHub → alphatechma/menufacil
+  - Source: GitHub → maistechtecnologia/atch-menufacil
   - Branch: main
   - Build: Dockerfile
   - Dockerfile Path: apps/customer/Dockerfile
@@ -58,7 +58,7 @@
   ---
   Servico 3: admin
 
-  - Source: GitHub → alphatechma/menufacil
+  - Source: GitHub → maistechtecnologia/atch-menufacil
   - Branch: main
   - Build: Dockerfile
   - Dockerfile Path: apps/admin/Dockerfile
@@ -74,7 +74,7 @@
   ---
   Servico 4: manager
 
-  - Source: GitHub → alphatechma/menufacil
+  - Source: GitHub → maistechtecnologia/atch-menufacil
   - Branch: main
   - Build: Dockerfile
   - Dockerfile Path: apps/manager/Dockerfile
